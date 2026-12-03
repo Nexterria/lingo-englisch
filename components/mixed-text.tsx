@@ -1,0 +1,41 @@
+import { Fragment } from "react";
+
+import { locale } from "@/lib/i18n";
+
+/**
+ * Renders text that mixes Persian (right-to-left) and Latin script
+ * (English/German, left-to-right). Every run in the "other" direction is
+ * isolated, so punctuation and blanks ("I ___ a student.") stay in place.
+ */
+const LATIN_RUN =
+  /([A-Za-zÄÖÜäöüß][A-Za-zÄÖÜäöüß0-9'’_\-\s/.,!?]*[A-Za-zÄÖÜäöüß0-9_.!?]|[A-Za-z])/g;
+const PERSIAN_RUN = /([؀-ۿ‌][؀-ۿ‌\s،؛؟!.:«»()۰-۹0-9\-]*[؀-ۿ‌؟!.»)]|[؀-ۿ])/g;
+
+type MixedTextProps = {
+  text: string;
+  /** Direction of the surrounding text. Default: the UI direction. */
+  base?: "ltr" | "rtl";
+};
+
+export const MixedText = ({ text, base = locale.dir }: MixedTextProps) => {
+  const rtlPage = base === "rtl";
+  const parts = text.split(rtlPage ? LATIN_RUN : PERSIAN_RUN);
+
+  return (
+    <>
+      {parts.map((part, i) =>
+        i % 2 === 1 ? (
+          <bdi
+            key={i}
+            dir={rtlPage ? "ltr" : "rtl"}
+            lang={rtlPage ? "en" : "fa"}
+          >
+            {part}
+          </bdi>
+        ) : (
+          <Fragment key={i}>{part}</Fragment>
+        )
+      )}
+    </>
+  );
+};
