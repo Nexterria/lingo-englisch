@@ -18,6 +18,8 @@ export const fa: Messages = {
     learn: "یادگیری",
     quests: "مأموریت‌ها",
     shop: "فروشگاه",
+    words: "واژه‌ها",
+    sources: "منابع",
     admin: "مدیریت محتوا",
     menu: "منو",
   },
@@ -33,6 +35,29 @@ export const fa: Messages = {
     continue: "ادامه",
     start: "شروع",
     level: "سطح",
+    lessonsDone: (done: string, total: string) => `${done} از ${total} درس`,
+    emptyLevel: "برای این سطح هنوز درسی وجود ندارد.",
+  },
+
+  words: {
+    title: "واژه‌نامه",
+    subtitle: "واژه‌های انگلیسی با تلفظ و معنی فارسی.",
+    search: "جستجوی واژه (انگلیسی یا فارسی) …",
+    allLevels: "همه سطح‌ها",
+    allTopics: "همه موضوع‌ها",
+    empty:
+      "واژه‌ای پیدا نشد. «pnpm content:import» و «pnpm db:seed» را اجرا کن.",
+    play: "شنیدن تلفظ",
+    more: "بیشتر",
+    count: (n: string) => `${n} واژه`,
+  },
+
+  sources: {
+    title: "منابع و مجوزها",
+    subtitle:
+      "محتوای آموزشی از کجا می‌آید. سپاس از همه کسانی که آن را آزادانه به اشتراک می‌گذارند!",
+    content: "محتوا",
+    license: "مجوز",
   },
 
   progress: {

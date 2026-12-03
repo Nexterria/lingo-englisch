@@ -8,13 +8,17 @@ import { Button } from "@/components/ui/button";
 
 type SidebarItemProps = {
   label: string;
-  iconSrc: string;
   href: string;
-};
+} & ({ iconSrc: string; emoji?: never } | { emoji: string; iconSrc?: never });
 
-export const SidebarItem = ({ label, iconSrc, href }: SidebarItemProps) => {
+export const SidebarItem = ({
+  label,
+  iconSrc,
+  emoji,
+  href,
+}: SidebarItemProps) => {
   const pathname = usePathname();
-  const isActive = pathname === href;
+  const isActive = pathname === href || pathname.startsWith(`${href}/`);
 
   return (
     <Button
@@ -23,13 +27,19 @@ export const SidebarItem = ({ label, iconSrc, href }: SidebarItemProps) => {
       asChild
     >
       <Link href={href} prefetch>
-        <Image
-          src={iconSrc}
-          alt={label}
-          className="me-5"
-          height={32}
-          width={32}
-        />
+        {emoji ? (
+          <span className="me-5 w-8 text-center text-2xl" aria-hidden>
+            {emoji}
+          </span>
+        ) : (
+          <Image
+            src={iconSrc!}
+            alt={label}
+            className="me-5"
+            height={32}
+            width={32}
+          />
+        )}
         {label}
       </Link>
     </Button>

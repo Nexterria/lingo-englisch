@@ -18,6 +18,24 @@ Based on [sanidhyy/duolingo-clone](https://github.com/sanidhyy/duolingo-clone)
 
 Afterwards, starting the Codespace again is enough. The app starts with `pnpm dev`.
 
+## Imported content
+
+`pnpm content:import` downloads free word lists (openjam, CEFR-J,
+EnglishCue, see [`content/SOURCES.md`](content/SOURCES.md)) and turns them
+into exercises in `content/generated/` (not committed). Then load them with
+`pnpm db:setup`.
+
+```bash
+pnpm content:import                          # A1–C1, up to 60 words per topic
+pnpm content:import --max-level B1           # only A1–B1
+pnpm content:import --max-words-per-topic 120
+pnpm content:import --refresh                # download again
+```
+
+Downloads are cached in `.cache/sources/`. The app also has a dictionary
+(`/words`, search, level and topic filters, pronunciation) and a sources page
+(`/sources`).
+
 ## Your own content
 
 All lessons are in [`content/lessons.csv`](content/lessons.csv). Open it in
@@ -29,10 +47,11 @@ Excel, LibreOffice or Google Sheets (UTF-8). One row = one exercise:
 | `level` | `A1`, `A2`, `B1`, `B2`, `C1` or `C2` |
 | `unit` | Topic, e.g. `Begrüßung & Menschen` |
 | `unit_description` | Short description of the topic |
+| `unit_icon` | Optional emoji for the topic, e.g. `👋` |
 | `lesson` | Lesson name inside the topic |
 | `type` | `SELECT`: question + English answers (read aloud). `ASSIST`: English sentence + its meaning as answers |
 | `question` | The question or the English sentence |
-| `answer` | The correct answer. With a picture: `apple\|/img/apple.svg` |
+| `answer` | The correct answer. With a picture: `apple\|/img/apple.svg` or `apple\|emoji:🍎`; with audio: `apple\|\|https://…/apple.mp3` |
 | `wrong_1` … `wrong_3` | Wrong answers (at least one) |
 | `explanation_fa` | Explanation in Persian, shown after checking |
 
@@ -54,7 +73,8 @@ changes can also be made in the browser under `/admin`.
 | Command | Purpose |
 |---|---|
 | `pnpm dev` | Start the app on port 3000 |
-| `pnpm db:setup` | Create tables and load `content/lessons.csv` |
+| `pnpm content:import` | Download free word lists into `content/generated/` |
+| `pnpm db:setup` | Create tables and load `content/lessons.csv` plus `content/generated/` |
 | `pnpm db:seed` | Reload content only (resets progress) |
 | `pnpm db:studio` | Look into the database |
 

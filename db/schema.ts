@@ -27,6 +27,7 @@ export const units = pgTable("units", {
   title: text("title").notNull(), // topic, e.g. "Begrüßung"
   description: text("description").notNull(),
   level: text("level").notNull().default("A1"), // CEFR level: A1 … C2
+  icon: text("icon"), // emoji shown in the unit banner
   courseId: integer("course_id")
     .references(() => courses.id, {
       onDelete: "cascade",
@@ -152,3 +153,20 @@ export const userProgressRelations = relations(userProgress, ({ one }) => ({
     references: [courses.id],
   }),
 }));
+
+/** Dictionary entries (from openjam), shown on the "Wörter" page. */
+export const words = pgTable("words", {
+  id: serial("id").primaryKey(),
+  english: text("english").notNull().unique(),
+  level: text("level").notNull(),
+  category: text("category"),
+  partOfSpeech: text("part_of_speech"),
+  ipa: text("ipa"),
+  audioUrl: text("audio_url"),
+  meaningFa: text("meaning_fa"),
+  definitionEn: text("definition_en"),
+  exampleEn: text("example_en"),
+  exampleFa: text("example_fa"),
+  emoji: text("emoji"),
+  source: text("source").notNull(),
+});

@@ -1,25 +1,29 @@
 /**
- * Loads the learning content from content/lessons.csv into the database.
+ * Loads the learning content into the database:
+ *   content/lessons.csv        your own lessons (always first)
+ *   content/generated/*.csv    lessons created by `pnpm content:import`
+ *   content/generated/words.json  dictionary for the "Wörter" page
  *
- * Usage:  pnpm db:seed               (uses content/lessons.csv)
- *         pnpm db:seed my-file.csv   (any other CSV with the same columns)
+ * Usage:  pnpm db:seed               (the files above)
+ *         pnpm db:seed my-file.csv   (only this CSV, same columns)
  *
  * WARNING: deletes all courses AND the learner's progress, then inserts the
  * content again.
  *
  * Columns (one row = one exercise):
- *   course, level, unit, unit_description, lesson, type, question,
- *   answer, wrong_1, wrong_2, wrong_3, explanation_fa
+ *   course, level, unit, unit_description, unit_icon (optional), lesson,
+ *   type, question, answer, wrong_1, wrong_2, wrong_3, explanation_fa
  *
  * - level: A1, A2, B1, B2, C1 or C2
  * - type:  SELECT (question + English answers) or
  *          ASSIST (English sentence + its meaning as answers)
- * - answer / wrong_*: text, optionally with a picture: "apple|/img/apple.svg"
+ * - answer / wrong_*: text, optionally with a picture and audio:
+ *   "apple|/img/apple.svg", "apple|emoji:🍎" or "apple|emoji:🍎|https://…/apple.mp3"
  * - Rows keep their order: units, lessons and exercises appear as in the file.
  */
 import "dotenv/config";
 import { createHash } from "node:crypto";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
 import path from "node:path";
 
 import { parse } from "csv-parse/sync";
@@ -36,6 +40,7 @@ type Row = {
   level: string;
   unit: string;
   unit_description: string;
+  unit_icon?: string;
   lesson: string;
   type: string;
   question: string;
@@ -46,7 +51,12 @@ type Row = {
   explanation_fa?: string;
 };
 
-type Option = { text: string; imageSrc: string | null; correct: boolean };
+type Option = {
+  text: string;
+  imageSrc: string | null;
+  audioSrc: string | null;
+  correct: boolean;
+};
 type Challenge = {
   type: (typeof TYPES)[number];
   question: string;
@@ -58,13 +68,14 @@ type Unit = {
   title: string;
   description: string;
   level: string;
+  icon: string | null;
   lessons: Map<string, Lesson>;
 };
 type Course = { title: string; units: Map<string, Unit> };
 
 const parseOption = (cell: string, correct: boolean): Option => {
-  const [text, image] = cell.split("|").map((part) => part.trim());
-  return { text, imageSrc: image || null, correct };
+  const [text, image, audio] = cell.split("|").map((part) => part.trim());
+  return { text, imageSrc: image || null, audioSrc: audio || null, correct };
 };
 
 /** Same order on every run, but the correct answer is not always first. */
@@ -77,15 +88,19 @@ const shuffle = <T>(items: T[], seed: string) =>
     .sort((a, b) => a.key.localeCompare(b.key))
     .map(({ item }) => item);
 
-const readCourses = (file: string) => {
+const readCourses = (files: string[]) => {
+  const courses = new Map<string, Course>();
+  for (const file of files) readFile(file, courses);
+  return [...courses.values()];
+};
+
+const readFile = (file: string, courses: Map<string, Course>) => {
   const rows = parse(readFileSync(file, "utf8"), {
     columns: true,
     skip_empty_lines: true,
     trim: true,
     bom: true,
   }) as Row[];
-
-  const courses = new Map<string, Course>();
 
   rows.forEach((row, index) => {
     const line = index + 2; // header is line 1
@@ -127,6 +142,7 @@ const readCourses = (file: string) => {
         title: row.unit,
         description: row.unit_description || "",
         level,
+        icon: row.unit_icon || null,
         lessons: new Map(),
       });
     const unit = course.units.get(unitKey)!;
@@ -147,20 +163,45 @@ const readCourses = (file: string) => {
       ),
     });
   });
+};
 
-  return [...courses.values()];
+type WordEntry = {
+  english: string;
+  level: string;
+  category: string;
+  partOfSpeech: string;
+  ipa: string | null;
+  audioUrl: string | null;
+  meaningFa: string;
+  definitionEn: string;
+  exampleEn: string | null;
+  exampleFa: string | null;
+  emoji: string | null;
 };
 
 const main = async () => {
   if (!process.env.DATABASE_URL) throw new Error("DATABASE_URL is not set.");
 
-  const file = path.resolve(process.argv[2] ?? "content/lessons.csv");
-  const courses = readCourses(file);
+  const generatedDir = path.resolve("content/generated");
+  const files = process.argv[2]
+    ? [path.resolve(process.argv[2])]
+    : [
+        path.resolve("content/lessons.csv"),
+        ...(existsSync(generatedDir)
+          ? readdirSync(generatedDir)
+              .filter((f) => f.endsWith(".csv"))
+              .sort()
+              .map((f) => path.join(generatedDir, f))
+          : []),
+      ];
+  const courses = readCourses(files);
 
   const pool = new Pool({ connectionString: process.env.DATABASE_URL });
   const db = drizzle(pool, { schema });
 
-  console.log(`Seeding database from ${path.relative(process.cwd(), file)} …`);
+  console.log(
+    `Seeding database from ${files.map((f) => path.relative(process.cwd(), f)).join(", ")} …`
+  );
 
   // Deleting courses cascades to units, lessons, exercises, options and progress.
   await db.delete(schema.userProgress);
@@ -189,6 +230,7 @@ const main = async () => {
           title: unit.title,
           description: unit.description,
           level: unit.level,
+          icon: unit.icon,
           order: ui + 1,
         })
         .returning();
@@ -199,33 +241,73 @@ const main = async () => {
           .values({ unitId: u.id, title: lesson.title, order: li + 1 })
           .returning();
 
-        for (const [ci, challenge] of lesson.challenges.entries()) {
-          const [ch] = await db
-            .insert(schema.challenges)
-            .values({
+        // one insert for all exercises of the lesson, one for all their options
+        const inserted = await db
+          .insert(schema.challenges)
+          .values(
+            lesson.challenges.map((challenge, ci) => ({
               lessonId: l.id,
               type: challenge.type,
               question: challenge.question,
               explanation: challenge.explanation,
               order: ci + 1,
-            })
-            .returning();
+            }))
+          )
+          .returning({
+            id: schema.challenges.id,
+            order: schema.challenges.order,
+          });
 
-          await db.insert(schema.challengeOptions).values(
+        const idByOrder = new Map(inserted.map((c) => [c.order, c.id]));
+        await db.insert(schema.challengeOptions).values(
+          lesson.challenges.flatMap((challenge, ci) =>
             challenge.options.map((o) => ({
-              challengeId: ch.id,
+              challengeId: idByOrder.get(ci + 1)!,
               text: o.text,
               correct: o.correct,
               imageSrc: o.imageSrc,
+              audioSrc: o.audioSrc,
             }))
-          );
-          exercises++;
-        }
+          )
+        );
+        exercises += lesson.challenges.length;
       }
     }
   }
 
-  console.log(`Done: ${courses.length} course(s), ${exercises} exercises.`);
+  // Dictionary for the "Wörter" page
+  const wordsFile = path.join(generatedDir, "words.json");
+  await db.delete(schema.words);
+  let wordCount = 0;
+  if (!process.argv[2] && existsSync(wordsFile)) {
+    const entries = JSON.parse(readFileSync(wordsFile, "utf8")) as WordEntry[];
+    for (let i = 0; i < entries.length; i += 500) {
+      await db
+        .insert(schema.words)
+        .values(
+          entries.slice(i, i + 500).map((w) => ({
+            english: w.english,
+            level: w.level,
+            category: w.category,
+            partOfSpeech: w.partOfSpeech,
+            ipa: w.ipa,
+            audioUrl: w.audioUrl,
+            meaningFa: w.meaningFa,
+            definitionEn: w.definitionEn,
+            exampleEn: w.exampleEn,
+            exampleFa: w.exampleFa,
+            emoji: w.emoji,
+            source: "openjam",
+          }))
+        )
+        .onConflictDoNothing();
+    }
+    wordCount = entries.length;
+  }
+
+  console.log(
+    `Done: ${courses.length} course(s), ${exercises} exercises, ${wordCount} dictionary words.`
+  );
   await pool.end();
 };
 

@@ -9,6 +9,7 @@ type UnitProps = {
   title: string;
   description: string;
   level: string;
+  icon: string | null;
   lessons: (typeof lessons.$inferSelect & {
     completed: boolean;
   })[];
@@ -23,32 +24,43 @@ type UnitProps = {
 export const Unit = ({
   title,
   level,
+  icon,
   description,
   lessons,
   activeLesson,
   activeLessonPercentage,
 }: UnitProps) => {
+  // "Continue" opens the first unfinished lesson of this unit
+  const next = lessons.find((l) => !l.completed) ?? lessons[0];
+  const done = lessons.filter((l) => l.completed).length;
+
   return (
     <>
-      <UnitBanner title={title} description={description} level={level} />
+      <UnitBanner
+        title={title}
+        description={description}
+        level={level}
+        icon={icon}
+        href={next ? `/lesson/${next.id}` : "/lesson"}
+        done={done}
+        total={lessons.length}
+      />
 
       <div className="relative flex flex-col items-center">
-        {lessons.map((lesson, i) => {
-          const isCurrent = lesson.id === activeLesson?.id;
-          const isLocked = !lesson.completed && !isCurrent;
-
-          return (
-            <LessonButton
-              key={lesson.id}
-              id={lesson.id}
-              index={i}
-              totalCount={lessons.length - 1}
-              current={isCurrent}
-              locked={isLocked}
-              percentage={activeLessonPercentage}
-            />
-          );
-        })}
+        {lessons.map((lesson, i) => (
+          <LessonButton
+            key={lesson.id}
+            id={lesson.id}
+            title={lesson.title}
+            index={i}
+            totalCount={lessons.length - 1}
+            current={lesson.id === activeLesson?.id}
+            completed={lesson.completed}
+            percentage={
+              lesson.id === activeLesson?.id ? activeLessonPercentage : 0
+            }
+          />
+        ))}
       </div>
     </>
   );

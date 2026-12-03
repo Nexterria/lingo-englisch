@@ -9,6 +9,8 @@ import { t } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { useRouter } from "next/navigation";
 
+const PERSIAN = /[\u0600-\u06FF]/;
+
 type FooterProps = {
   onCheck: () => void;
   status: "correct" | "wrong" | "none" | "completed";
@@ -39,14 +41,19 @@ export const Footer = ({
     >
       {explanation && (status === "correct" || status === "wrong") && (
         <div className="mx-auto max-w-[1140px] px-6 pt-4 lg:px-10">
-          <p
-            dir="rtl"
-            lang="fa"
-            className="rounded-xl bg-white/70 p-3 text-base leading-loose text-neutral-700"
-          >
-            <span className="font-bold">{t.lesson.explanation}: </span>
-            <MixedText text={explanation} base="rtl" />
-          </p>
+          <div className="rounded-xl bg-white/70 p-3 text-neutral-700">
+            <p className="text-sm font-bold">{t.lesson.explanation}</p>
+            <p
+              dir={PERSIAN.test(explanation) ? "rtl" : "ltr"}
+              lang={PERSIAN.test(explanation) ? "fa" : "en"}
+              className="text-base leading-loose"
+            >
+              <MixedText
+                text={explanation}
+                base={PERSIAN.test(explanation) ? "rtl" : "ltr"}
+              />
+            </p>
+          </div>
         </div>
       )}
       <div className="mx-auto flex h-[100px] max-w-[1140px] items-center justify-between px-6 lg:h-[140px] lg:px-10">

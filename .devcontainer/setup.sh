@@ -14,4 +14,7 @@ for i in $(seq 1 30); do
   echo "Waiting for database … ($i)"; sleep 2
 done
 
+# Download free word lists (needs internet; the app also works without them)
+pnpm content:import || echo "Import skipped – only content/lessons.csv is loaded."
+
 pnpm db:setup

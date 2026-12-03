@@ -36,13 +36,14 @@ export const Sidebar = ({ className }: SidebarProps) => {
           iconSrc="/quests.svg"
         />
         <SidebarItem label={t.nav.shop} href="/shop" iconSrc="/shop.svg" />
+        <SidebarItem label={t.nav.words} href="/words" emoji="📖" />
       </div>
 
-      <div className="p-4">
-        <Link
-          href="/admin"
-          className="text-sm text-muted-foreground hover:text-brand-600"
-        >
+      <div className="flex flex-col gap-1 p-4 text-sm text-muted-foreground">
+        <Link href="/sources" className="hover:text-brand-600">
+          {t.nav.sources}
+        </Link>
+        <Link href="/admin" className="hover:text-brand-600">
           {t.nav.admin}
         </Link>
       </div>

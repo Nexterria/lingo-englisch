@@ -23,3 +23,13 @@ export const speakEnglish = (text: string, rate = 0.9) => {
 
   window.speechSynthesis.speak(utterance);
 };
+
+let current: HTMLAudioElement | null = null;
+
+/** Plays a pronunciation file; calls onError (e.g. offline) if it fails. */
+export const playAudio = (src: string, onError?: () => void) => {
+  if (typeof window === "undefined") return;
+  current?.pause();
+  current = new Audio(src);
+  current.play().catch(() => onError?.());
+};

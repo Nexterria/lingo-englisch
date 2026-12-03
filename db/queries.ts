@@ -1,11 +1,12 @@
 import { cache } from "react";
 
 import { auth } from "@/lib/auth";
-import { eq } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 
 import db from "./drizzle";
 import {
   challengeProgress,
+  challenges,
   courses,
   lessons,
   units,
@@ -33,52 +34,89 @@ export const getUserProgress = cache(async () => {
   return data;
 });
 
-export const getUnits = cache(async () => {
+/** Lesson ids of a course with completed state, in one SQL query. */
+const getLessonStates = async (
+  courseId: number,
+  userId: string,
+  level?: string
+) => {
+  const result = await db.execute<{
+    lesson_id: number;
+    unit_id: number;
+    total: number;
+    done: number;
+  }>(sql`
+    select l.id as lesson_id, u.id as unit_id,
+      count(c.id)::int as total,
+      count(p.id) filter (where p.completed)::int as done
+    from ${lessons} l
+    join ${units} u on u.id = l.unit_id
+    left join ${challenges} c on c.lesson_id = l.id
+    left join ${challengeProgress} p on p.challenge_id = c.id and p.user_id = ${userId}
+    where u.course_id = ${courseId} ${level ? sql`and u.level = ${level}` : sql``}
+    group by l.id, u.id
+  `);
+  return new Map(
+    result.rows.map((r) => [r.lesson_id, r.total > 0 && r.done >= r.total])
+  );
+};
+
+/** Number of lessons and finished lessons per level (for the level tabs). */
+export const getLevelSummary = cache(async () => {
+  const { userId } = await auth();
+  const progress = await getUserProgress();
+  if (!userId || !progress?.activeCourseId) return [];
+
+  const result = await db.execute<{
+    level: string;
+    lessons: number;
+    done: number;
+  }>(sql`
+    select level, count(*)::int as lessons, count(*) filter (where finished)::int as done
+    from (
+      select u.level, l.id,
+        bool_and(p.completed is true) and count(c.id) > 0 as finished
+      from ${lessons} l
+      join ${units} u on u.id = l.unit_id
+      left join ${challenges} c on c.lesson_id = l.id
+      left join ${challengeProgress} p on p.challenge_id = c.id and p.user_id = ${userId}
+      where u.course_id = ${progress.activeCourseId}
+      group by u.level, l.id
+    ) t
+    group by level
+  `);
+  return result.rows;
+});
+
+export const getUnits = cache(async (level?: string) => {
   const { userId } = await auth();
   const userProgress = await getUserProgress();
 
   if (!userId || !userProgress?.activeCourseId) return [];
 
-  const data = await db.query.units.findMany({
-    where: eq(units.courseId, userProgress.activeCourseId),
-    orderBy: (units, { asc }) => [asc(units.order)],
-    with: {
-      lessons: {
-        orderBy: (lessons, { asc }) => [asc(lessons.order)],
-        with: {
-          challenges: {
-            orderBy: (challenges, { asc }) => [asc(challenges.order)],
-            with: {
-              challengeProgress: {
-                where: eq(challengeProgress.userId, userId),
-              },
-            },
-          },
-        },
+  const [data, states] = await Promise.all([
+    db.query.units.findMany({
+      where: level
+        ? and(
+            eq(units.courseId, userProgress.activeCourseId),
+            eq(units.level, level)
+          )
+        : eq(units.courseId, userProgress.activeCourseId),
+      orderBy: (units, { asc }) => [asc(units.order)],
+      with: {
+        lessons: { orderBy: (lessons, { asc }) => [asc(lessons.order)] },
       },
-    },
-  });
+    }),
+    getLessonStates(userProgress.activeCourseId, userId, level),
+  ]);
 
-  const normalizedData = data.map((unit) => {
-    const lessonsWithCompletedStatus = unit.lessons.map((lesson) => {
-      if (lesson.challenges.length === 0)
-        return { ...lesson, completed: false };
-
-      const allCompletedChallenges = lesson.challenges.every((challenge) => {
-        return (
-          challenge.challengeProgress &&
-          challenge.challengeProgress.length > 0 &&
-          challenge.challengeProgress.every((progress) => progress.completed)
-        );
-      });
-
-      return { ...lesson, completed: allCompletedChallenges };
-    });
-
-    return { ...unit, lessons: lessonsWithCompletedStatus };
-  });
-
-  return normalizedData;
+  return data.map((unit) => ({
+    ...unit,
+    lessons: unit.lessons.map((lesson) => ({
+      ...lesson,
+      completed: states.get(lesson.id) ?? false,
+    })),
+  }));
 });
 
 export const getCourseById = cache(async (courseId: number) => {
@@ -105,42 +143,33 @@ export const getCourseProgress = cache(async () => {
 
   if (!userId || !userProgress?.activeCourseId) return null;
 
-  const unitsInActiveCourse = await db.query.units.findMany({
-    orderBy: (units, { asc }) => [asc(units.order)],
-    where: eq(units.courseId, userProgress.activeCourseId),
-    with: {
-      lessons: {
-        orderBy: (lessons, { asc }) => [asc(lessons.order)],
-        with: {
-          unit: true,
-          challenges: {
-            with: {
-              challengeProgress: {
-                where: eq(challengeProgress.userId, userId),
-              },
-            },
-          },
-        },
-      },
-    },
-  });
+  // first lesson (in course order) that still has an unfinished exercise
+  const result = await db.execute<{ id: number }>(sql`
+    select l.id
+    from ${lessons} l
+    join ${units} u on u.id = l.unit_id
+    where u.course_id = ${userProgress.activeCourseId}
+      and exists (
+        select 1 from ${challenges} c
+        where c.lesson_id = l.id
+          and not exists (
+            select 1 from ${challengeProgress} p
+            where p.challenge_id = c.id and p.user_id = ${userId} and p.completed
+          )
+      )
+    order by u."order", l."order"
+    limit 1
+  `);
 
-  const firstUncompletedLesson = unitsInActiveCourse
-    .flatMap((unit) => unit.lessons)
-    .find((lesson) => {
-      return lesson.challenges.some((challenge) => {
-        return (
-          !challenge.challengeProgress ||
-          challenge.challengeProgress.length === 0 ||
-          challenge.challengeProgress.some((progress) => !progress.completed)
-        );
-      });
-    });
+  const activeLessonId = result.rows[0]?.id;
+  const activeLesson = activeLessonId
+    ? await db.query.lessons.findFirst({
+        where: eq(lessons.id, activeLessonId),
+        with: { unit: true },
+      })
+    : undefined;
 
-  return {
-    activeLesson: firstUncompletedLesson,
-    activeLessonId: firstUncompletedLesson?.id,
-  };
+  return { activeLesson, activeLessonId };
 });
 
 export const getLesson = cache(async (id?: number) => {

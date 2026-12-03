@@ -1,0 +1,199 @@
+import { and, asc, eq, ilike, or, sql } from "drizzle-orm";
+import Link from "next/link";
+
+import { FeedWrapper } from "@/components/feed-wrapper";
+import db from "@/db/drizzle";
+import { words } from "@/db/schema";
+import { formatNumber, locale, t } from "@/lib/i18n";
+import { TOPICS } from "@/lib/topics";
+import { cn } from "@/lib/utils";
+
+import { PlayButton } from "./play-button";
+
+const LEVELS = ["A1", "A2", "B1", "B2", "C1", "C2"];
+const PAGE_SIZE = 60;
+
+type WordsPageProps = {
+  searchParams: Promise<{
+    q?: string;
+    level?: string;
+    topic?: string;
+    n?: string;
+  }>;
+};
+
+const WordsPage = async ({ searchParams }: WordsPageProps) => {
+  const params = await searchParams;
+  const q = params.q?.trim() ?? "";
+  const level = LEVELS.includes(params.level ?? "") ? params.level : undefined;
+  const topic = params.topic && TOPICS[params.topic] ? params.topic : undefined;
+  const limit = Math.min(Number(params.n) || PAGE_SIZE, 2000);
+
+  const where = and(
+    level ? eq(words.level, level) : undefined,
+    topic ? eq(words.category, topic) : undefined,
+    q
+      ? or(ilike(words.english, `${q}%`), ilike(words.meaningFa, `%${q}%`))
+      : undefined
+  );
+
+  const [list, [{ count }]] = await Promise.all([
+    db
+      .select()
+      .from(words)
+      .where(where)
+      .orderBy(
+        sql`array_position(array['A1','A2','B1','B2','C1','C2'], ${words.level})`,
+        asc(words.english)
+      )
+      .limit(limit),
+    db
+      .select({ count: sql<number>`count(*)::int` })
+      .from(words)
+      .where(where),
+  ]);
+
+  const link = (changes: Record<string, string | undefined>) => {
+    const next = new URLSearchParams();
+    const merged = { q: q || undefined, level, topic, ...changes };
+    for (const [k, v] of Object.entries(merged)) if (v) next.set(k, v);
+    return `/words?${next.toString()}`;
+  };
+
+  return (
+    <div className="px-6">
+      <FeedWrapper>
+        <h1 className="text-2xl font-bold text-neutral-800">{t.words.title}</h1>
+        <p className="mb-6 text-muted-foreground">{t.words.subtitle}</p>
+
+        <form action="/words" className="mb-4 flex flex-wrap gap-2">
+          {level && <input type="hidden" name="level" value={level} />}
+          {topic && <input type="hidden" name="topic" value={topic} />}
+          <input
+            name="q"
+            defaultValue={q}
+            placeholder={t.words.search}
+            className="min-w-[240px] flex-1 rounded-xl border-2 border-slate-200 px-4 py-2 outline-none focus:border-brand-400"
+          />
+        </form>
+
+        <div className="mb-3 flex flex-wrap gap-2" dir="ltr">
+          {[undefined, ...LEVELS].map((l) => (
+            <Link
+              key={l ?? "all"}
+              href={link({ level: l })}
+              className={cn(
+                "rounded-xl border-2 px-3 py-1 text-sm font-bold",
+                level === l
+                  ? "border-brand-500 bg-brand-50 text-brand-600"
+                  : "border-slate-200 text-slate-500 hover:bg-slate-50"
+              )}
+            >
+              {l ?? t.words.allLevels}
+            </Link>
+          ))}
+        </div>
+
+        <div className="mb-6 flex flex-wrap gap-1.5">
+          <Link
+            href={link({ topic: undefined })}
+            className={cn(
+              "rounded-full border px-3 py-1 text-sm",
+              !topic
+                ? "border-brand-500 bg-brand-50 text-brand-600"
+                : "border-slate-200 text-slate-500"
+            )}
+          >
+            {t.words.allTopics}
+          </Link>
+          {Object.entries(TOPICS).map(([slug, info]) => (
+            <Link
+              key={slug}
+              href={link({ topic: slug })}
+              className={cn(
+                "rounded-full border px-3 py-1 text-sm",
+                topic === slug
+                  ? "border-brand-500 bg-brand-50 text-brand-600"
+                  : "border-slate-200 text-slate-500 hover:bg-slate-50"
+              )}
+            >
+              {info.icon} {locale.lang === "fa" ? info.fa : info.de}
+            </Link>
+          ))}
+        </div>
+
+        <p className="mb-3 text-sm text-muted-foreground">
+          {t.words.count(formatNumber(count))}
+        </p>
+
+        {list.length === 0 && (
+          <p className="text-muted-foreground">{t.words.empty}</p>
+        )}
+
+        <ul className="divide-y-2 divide-slate-100 rounded-2xl border-2">
+          {list.map((w) => (
+            <li key={w.id} className="flex items-start gap-3 p-4">
+              <div className="w-10 shrink-0 text-center text-3xl leading-none">
+                {w.emoji ?? ""}
+              </div>
+              <div className="min-w-0 flex-1">
+                <div
+                  className="flex flex-wrap items-baseline gap-x-2"
+                  dir="ltr"
+                >
+                  <span
+                    lang="en"
+                    className="text-lg font-bold text-neutral-800"
+                  >
+                    {w.english}
+                  </span>
+                  {w.ipa && (
+                    <span className="text-sm text-slate-500">/{w.ipa}/</span>
+                  )}
+                  <span className="rounded-md bg-slate-100 px-1.5 text-xs font-bold text-slate-500">
+                    {w.level}
+                  </span>
+                  {w.partOfSpeech && (
+                    <span className="text-xs italic text-slate-400">
+                      {w.partOfSpeech}
+                    </span>
+                  )}
+                </div>
+                <p dir="rtl" lang="fa" className="text-start text-neutral-700">
+                  {w.meaningFa}
+                </p>
+                {w.exampleEn && (
+                  <p
+                    dir="ltr"
+                    lang="en"
+                    className="text-sm italic text-slate-500"
+                  >
+                    {w.exampleEn}
+                  </p>
+                )}
+              </div>
+              <PlayButton
+                word={w.english}
+                audioUrl={w.audioUrl}
+                label={t.words.play}
+              />
+            </li>
+          ))}
+        </ul>
+
+        {count > list.length && (
+          <div className="my-6 flex justify-center">
+            <Link
+              href={link({ n: String(limit + PAGE_SIZE) })}
+              className="rounded-xl border-2 border-b-4 px-6 py-2 font-bold text-brand-600 hover:bg-slate-50"
+            >
+              {t.words.more}
+            </Link>
+          </div>
+        )}
+      </FeedWrapper>
+    </div>
+  );
+};
+
+export default WordsPage;

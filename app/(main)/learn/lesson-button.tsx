@@ -12,19 +12,25 @@ import "react-circular-progressbar/dist/styles.css";
 
 type LessonButtonProps = {
   id: number;
+  title: string;
   index: number;
   totalCount: number;
-  locked?: boolean;
   current?: boolean;
+  completed?: boolean;
   percentage: number;
 };
 
+/**
+ * A lesson on the learning path. Every lesson can be opened at any time;
+ * finished lessons show a check mark, the next lesson a progress ring.
+ */
 export const LessonButton = ({
   id,
+  title,
   index,
   totalCount,
-  locked,
   current,
+  completed,
   percentage,
 }: LessonButtonProps) => {
   const cycleLength = 8;
@@ -41,24 +47,33 @@ export const LessonButton = ({
 
   const isFirst = index === 0;
   const isLast = index === totalCount;
-  const isCompleted = !current && !locked;
+  const Icon = completed ? Check : isLast ? Crown : Star;
 
-  const Icon = isCompleted ? Check : isLast ? Crown : Star;
-
-  const href = isCompleted ? `/lesson/${id}` : "/lesson";
+  const button = (
+    <Button
+      size="rounded"
+      variant={completed || current ? "secondary" : "locked"}
+      className="h-[70px] w-[70px] border-b-8"
+    >
+      <Icon
+        className={cn(
+          "h-10 w-10",
+          completed || current
+            ? "fill-primary-foreground text-primary-foreground"
+            : "fill-neutral-400 stroke-neutral-400 text-neutral-400",
+          completed && "fill-none stroke-[4]"
+        )}
+      />
+    </Button>
+  );
 
   return (
-    <Link
-      href={href}
-      prefetch
-      aria-disabled={locked}
-      style={{ pointerEvents: locked ? "none" : "auto" }}
-    >
+    <Link href={`/lesson/${id}`} prefetch={false} title={title}>
       <div
-        className="relative"
+        className="group relative"
         style={{
           right: `${rightPosition}px`,
-          marginTop: isFirst && !isCompleted ? 60 : 24,
+          marginTop: isFirst && current ? 60 : 24,
         }}
       >
         {current ? (
@@ -73,48 +88,24 @@ export const LessonButton = ({
             <CircularProgressbarWithChildren
               value={Number.isNaN(percentage) ? 0 : percentage}
               styles={{
-                path: {
-                  stroke: "#8F72D0",
-                },
-                trail: {
-                  stroke: "#e5e7eb",
-                },
+                path: { stroke: "#8F72D0" },
+                trail: { stroke: "#e5e7eb" },
               }}
             >
-              <Button
-                size="rounded"
-                variant={locked ? "locked" : "secondary"}
-                className="h-[70px] w-[70px] border-b-8"
-              >
-                <Icon
-                  className={cn(
-                    "h-10 w-10",
-                    locked
-                      ? "fill-neutral-400 stroke-neutral-400 text-neutral-400"
-                      : "fill-primary-foreground text-primary-foreground",
-                    isCompleted && "fill-none stroke-[4]"
-                  )}
-                />
-              </Button>
+              {button}
             </CircularProgressbarWithChildren>
           </div>
         ) : (
-          <Button
-            size="rounded"
-            variant={locked ? "locked" : "secondary"}
-            className="h-[70px] w-[70px] border-b-8"
-          >
-            <Icon
-              className={cn(
-                "h-10 w-10",
-                locked
-                  ? "fill-neutral-400 stroke-neutral-400 text-neutral-400"
-                  : "fill-primary-foreground text-primary-foreground",
-                isCompleted && "fill-none stroke-[4]"
-              )}
-            />
-          </Button>
+          button
         )}
+
+        {/* lesson name on hover (desktop) */}
+        <span
+          dir="ltr"
+          className="pointer-events-none absolute start-full top-1/2 z-10 ms-3 hidden max-w-[220px] -translate-y-1/2 truncate rounded-lg bg-slate-800 px-2 py-1 text-xs font-semibold text-white opacity-0 transition group-hover:opacity-100 lg:block"
+        >
+          {title}
+        </span>
       </div>
     </Link>
   );

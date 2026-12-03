@@ -16,6 +16,8 @@ export const de = {
     learn: "Lernen",
     quests: "Ziele",
     shop: "Shop",
+    words: "Wörter",
+    sources: "Quellen",
     admin: "Inhalte verwalten",
     menu: "Menü",
   },
@@ -31,6 +33,30 @@ export const de = {
     continue: "Weiter",
     start: "Start",
     level: "Niveau",
+    lessonsDone: (done: string, total: string) =>
+      `${done} von ${total} Lektionen`,
+    emptyLevel: "Für dieses Niveau gibt es noch keine Lektionen.",
+  },
+
+  words: {
+    title: "Wörterbuch",
+    subtitle: "Englische Wörter mit Aussprache und persischer Bedeutung.",
+    search: "Wort suchen (Englisch oder Persisch) …",
+    allLevels: "Alle Niveaus",
+    allTopics: "Alle Themen",
+    empty:
+      "Keine Wörter gefunden. Führe „pnpm content:import“ und „pnpm db:seed“ aus.",
+    play: "Aussprache anhören",
+    more: "Mehr laden",
+    count: (n: string) => `${n} Wörter`,
+  },
+
+  sources: {
+    title: "Quellen & Lizenzen",
+    subtitle:
+      "Woher die Lerninhalte kommen. Danke an alle, die sie frei teilen!",
+    content: "Inhalt",
+    license: "Lizenz",
   },
 
   progress: {
@@ -65,7 +91,7 @@ export const de = {
     totalXp: "Punkte gesamt",
     heartsLeft: "Herzen übrig",
     listen: "Anhören",
-    explanation: "توضیح",
+    explanation: "Erklärung",
   },
 
   modals: {

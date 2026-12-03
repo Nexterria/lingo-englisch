@@ -40,3 +40,7 @@ next-env.d.ts
 # testing tools
 /ngrok
 /stripe
+
+# downloaded sources and generated lessons (pnpm content:import)
+/.cache/
+/content/generated/
