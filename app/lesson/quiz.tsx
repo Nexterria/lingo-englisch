@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
 
 import Image from "next/image";
 import { useRouter } from "next/navigation";
@@ -9,10 +9,14 @@ import { useAudio, useWindowSize, useMount } from "react-use";
 import { toast } from "sonner";
 
 import { upsertChallengeProgress } from "@/actions/challenge-progress";
+import { getDailyGoalStatus } from "@/actions/daily-activity";
+import { recordReviewAnswer } from "@/actions/review";
 import { reduceHearts } from "@/actions/user-progress";
 import { MAX_HEARTS } from "@/constants";
 import { challengeOptions, challenges } from "@/db/schema";
+import { localDateKey } from "@/lib/daily-date";
 import { t } from "@/lib/i18n";
+import { useSkipListening } from "@/lib/listening-preference";
 import { useHeartsModal } from "@/store/use-hearts-modal";
 import { usePracticeModal } from "@/store/use-practice-modal";
 
@@ -21,6 +25,7 @@ import { MixedText } from "@/components/mixed-text";
 import { Challenge } from "./challenge";
 import { Footer } from "./footer";
 import { Header } from "./header";
+import { ListeningControls } from "./listening-controls";
 import { QuestionBubble } from "./question-bubble";
 import { ResultCard } from "./result-card";
 
@@ -30,15 +35,21 @@ type QuizProps = {
   initialLessonId: number;
   initialLessonChallenges: (typeof challenges.$inferSelect & {
     completed: boolean;
+    reviewId?: number;
     challengeOptions: (typeof challengeOptions.$inferSelect)[];
   })[];
+  reviewMode?: boolean;
 };
+
+const normalizeAnswer = (value: string) =>
+  value.toLowerCase().replace(/\p{P}/gu, "").replace(/\s+/g, " ").trim();
 
 export const Quiz = ({
   initialPercentage,
   initialHearts,
   initialLessonId,
   initialLessonChallenges,
+  reviewMode = false,
 }: QuizProps) => {
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const [correctAudio, _c, correctControls] = useAudio({ src: "/correct.wav" });
@@ -53,6 +64,7 @@ export const Quiz = ({
   const { width, height } = useWindowSize();
 
   const router = useRouter();
+  const skipListening = useSkipListening();
   const [pending, startTransition] = useTransition();
   const { open: openHeartsModal } = useHeartsModal();
   const { open: openPracticeModal } = usePracticeModal();
@@ -76,13 +88,69 @@ export const Quiz = ({
   });
 
   const [selectedOption, setSelectedOption] = useState<number>();
+  const [response, setResponse] = useState("");
   const [status, setStatus] = useState<"none" | "wrong" | "correct">("none");
+  const [goalReached, setGoalReached] = useState(false);
 
   const challenge = challenges[activeIndex];
   const options = challenge?.challengeOptions ?? [];
+  const listeningChallenge =
+    challenge?.type === "LISTEN" || challenge?.type === "LISTEN_TYPE";
+  const effectiveType =
+    skipListening && challenge?.type === "LISTEN"
+      ? "SELECT"
+      : skipListening && challenge?.type === "LISTEN_TYPE"
+        ? "TYPE"
+        : challenge?.type;
+  const ready =
+    challenge?.type === "TYPE" || challenge?.type === "LISTEN_TYPE"
+      ? response.trim().length > 0
+      : challenge?.type === "ORDER"
+        ? (() => {
+            try {
+              return (JSON.parse(response) as number[]).length > 0;
+            } catch {
+              return false;
+            }
+          })()
+        : challenge?.type === "MATCH"
+          ? (() => {
+              try {
+                return (
+                  Object.keys(JSON.parse(response) as Record<string, number>)
+                    .length === options.length
+                );
+              } catch {
+                return false;
+              }
+            })()
+          : selectedOption !== undefined;
+
+  useEffect(() => {
+    if (challenge || reviewMode) return;
+    let active = true;
+    getDailyGoalStatus(localDateKey())
+      .then(({ reached }) => {
+        if (active) setGoalReached(reached);
+      })
+      .catch(() => toast.error(t.errors.generic));
+    return () => {
+      active = false;
+    };
+  }, [challenge, reviewMode]);
 
   const onNext = () => {
     setActiveIndex((current) => current + 1);
+    setResponse("");
+  };
+
+  const onFinish = () => {
+    if (reviewMode) {
+      router.refresh();
+      return;
+    }
+
+    router.push("/learn");
   };
 
   const onSelect = (id: number) => {
@@ -92,11 +160,12 @@ export const Quiz = ({
   };
 
   const onContinue = () => {
-    if (!selectedOption) return;
+    if (!ready) return;
 
     if (status === "wrong") {
       setStatus("none");
       setSelectedOption(undefined);
+      setResponse("");
       return;
     }
 
@@ -104,16 +173,74 @@ export const Quiz = ({
       onNext();
       setStatus("none");
       setSelectedOption(undefined);
+      setResponse("");
       return;
     }
 
     const correctOption = options.find((option) => option.correct);
 
-    if (!correctOption) return;
+    if (!correctOption && challenge.type !== "MATCH") return;
 
-    if (correctOption.id === selectedOption) {
+    let correct = false;
+    if (challenge.type === "TYPE" || challenge.type === "LISTEN_TYPE") {
+      correct = options.some(
+        (option) =>
+          option.correct &&
+          normalizeAnswer(option.text) === normalizeAnswer(response)
+      );
+    } else if (challenge.type === "ORDER") {
+      try {
+        const selectedIds = JSON.parse(response) as number[];
+        const expectedIds = options
+          .filter((option) => option.correct)
+          .sort((a, b) => a.position - b.position)
+          .map((option) => option.id);
+        correct =
+          selectedIds.length === expectedIds.length &&
+          selectedIds.every((id, index) => id === expectedIds[index]);
+      } catch {
+        correct = false;
+      }
+    } else if (challenge.type === "MATCH") {
+      try {
+        const matches = JSON.parse(response) as Record<string, number>;
+        const correctPairs = options.filter((option) => option.correct);
+        correct =
+          Object.keys(matches).length === correctPairs.length &&
+          correctPairs.every((option) => matches[option.id] === option.id);
+      } catch {
+        correct = false;
+      }
+    } else {
+      correct = correctOption?.id === selectedOption;
+    }
+
+    if (reviewMode) {
+      const reviewId = challenge.reviewId;
+      if (reviewId === undefined) return;
+
       startTransition(() => {
-        upsertChallengeProgress(challenge.id)
+        recordReviewAnswer(reviewId, correct, localDateKey())
+          .then(() => {
+            if (correct) {
+              void correctControls.play();
+              setStatus("correct");
+              setPercentage((prev) =>
+                challenges.length === 0 ? prev : prev + 100 / challenges.length
+              );
+            } else {
+              void incorrectControls.play();
+              setStatus("wrong");
+            }
+          })
+          .catch(() => toast.error(t.errors.generic));
+      });
+      return;
+    }
+
+    if (correct) {
+      startTransition(() => {
+        upsertChallengeProgress(challenge.id, localDateKey())
           .then((response) => {
             if (response?.error === "hearts") {
               openHeartsModal();
@@ -181,19 +308,24 @@ export const Quiz = ({
           />
 
           <h1 className="text-lg font-bold text-neutral-700 lg:text-3xl">
-            {t.lesson.finished}
+            {reviewMode ? t.review.finished : t.lesson.finished}
           </h1>
+          {!reviewMode && goalReached && (
+            <p className="font-bold text-emerald-600">{t.quests.goalReached}</p>
+          )}
 
-          <div className="flex w-full items-center gap-x-4">
-            <ResultCard variant="points" value={challenges.length * 10} />
-            <ResultCard variant="hearts" value={hearts} />
-          </div>
+          {!reviewMode && (
+            <div className="flex w-full items-center gap-x-4">
+              <ResultCard variant="points" value={challenges.length * 10} />
+              <ResultCard variant="hearts" value={hearts} />
+            </div>
+          )}
         </div>
 
         <Footer
-          lessonId={lessonId}
+          lessonId={reviewMode ? undefined : lessonId}
           status="completed"
-          onCheck={() => router.push("/learn")}
+          onCheck={onFinish}
         />
       </>
     );
@@ -201,7 +333,6 @@ export const Quiz = ({
 
   const title =
     challenge.type === "ASSIST" ? t.lesson.selectMeaning : challenge.question;
-
   return (
     <>
       {incorrectAudio}
@@ -216,17 +347,28 @@ export const Quiz = ({
             </h1>
 
             <div>
+              {listeningChallenge && !skipListening && (
+                <ListeningControls
+                  text={options.find((option) => option.correct)?.text ?? ""}
+                  audioSrc={
+                    options.find((option) => option.correct)?.audioSrc ?? null
+                  }
+                />
+              )}
               {challenge.type === "ASSIST" && (
                 <QuestionBubble question={challenge.question} />
               )}
 
               <Challenge
+                key={challenge.id}
                 options={options}
                 onSelect={onSelect}
                 status={status}
                 selectedOption={selectedOption}
                 disabled={pending}
-                type={challenge.type}
+                type={effectiveType ?? challenge.type}
+                response={response}
+                onResponseChange={setResponse}
               />
             </div>
           </div>
@@ -234,7 +376,7 @@ export const Quiz = ({
       </div>
 
       <Footer
-        disabled={pending || !selectedOption}
+        disabled={!!challenge && (pending || !ready)}
         status={status}
         onCheck={onContinue}
         explanation={challenge.explanation}

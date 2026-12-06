@@ -5,14 +5,21 @@ import { and, eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 
 import { MAX_HEARTS } from "@/constants";
+import { recordDailyActivity } from "@/db/daily-activity";
 import db from "@/db/drizzle";
 import { getUserProgress } from "@/db/queries";
+import { updateChallengeReview } from "@/db/reviews";
 import { challengeProgress, challenges, userProgress } from "@/db/schema";
+import { isDateKey } from "@/lib/daily-date";
 
-export const upsertChallengeProgress = async (challengeId: number) => {
+export const upsertChallengeProgress = async (
+  challengeId: number,
+  localDate: string
+) => {
   const { userId } = await auth();
 
   if (!userId) throw new Error("Unauthorized.");
+  if (!isDateKey(localDate)) throw new Error("Invalid local date.");
 
   const currentUserProgress = await getUserProgress();
 
@@ -38,6 +45,8 @@ export const upsertChallengeProgress = async (challengeId: number) => {
   if (currentUserProgress.hearts === 0 && !isPractice)
     return { error: "hearts" };
 
+  await updateChallengeReview(userId, challengeId, true);
+
   if (isPractice) {
     await db
       .update(challengeProgress)
@@ -54,7 +63,9 @@ export const upsertChallengeProgress = async (challengeId: number) => {
       })
       .where(eq(userProgress.userId, userId));
 
+    await recordDailyActivity(userId, localDate, { xp: 10 });
     revalidatePath("/learn");
+    revalidatePath("/review");
     revalidatePath("/lesson");
     revalidatePath("/quests");
     revalidatePath(`/lesson/${lessonId}`);
@@ -77,7 +88,26 @@ export const upsertChallengeProgress = async (challengeId: number) => {
     })
     .where(eq(userProgress.userId, userId));
 
+  const lessonChallenges = await db.query.challenges.findMany({
+    where: eq(challenges.lessonId, lessonId),
+    with: {
+      challengeProgress: {
+        where: eq(challengeProgress.userId, userId),
+      },
+    },
+  });
+  const lessonCompleted =
+    lessonChallenges.length > 0 &&
+    lessonChallenges.every((item) =>
+      item.challengeProgress.some((progress) => progress.completed)
+    );
+  await recordDailyActivity(userId, localDate, {
+    xp: 10,
+    lessons: lessonCompleted ? 1 : 0,
+  });
+
   revalidatePath("/learn");
+  revalidatePath("/review");
   revalidatePath("/lesson");
   revalidatePath("/quests");
   revalidatePath(`/lesson/${lessonId}`);

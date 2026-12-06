@@ -7,6 +7,7 @@ import { revalidatePath } from "next/cache";
 import { MAX_HEARTS, POINTS_TO_REFILL } from "@/constants";
 import db from "@/db/drizzle";
 import { getCourseById, getUserProgress } from "@/db/queries";
+import { updateChallengeReview } from "@/db/reviews";
 import { challengeProgress, challenges, userProgress } from "@/db/schema";
 
 export const upsertUserProgress = async (courseId: number) => {
@@ -74,9 +75,13 @@ export const reduceHearts = async (challengeId: number) => {
 
   const isPractice = !!existingChallengeProgress;
 
-  if (isPractice) return { error: "practice" };
-
   if (!currentUserProgress) throw new Error("User progress not found.");
+  await updateChallengeReview(userId, challengeId, false);
+
+  if (isPractice) {
+    revalidatePath("/review");
+    return { error: "practice" };
+  }
 
   if (currentUserProgress.hearts === 0) return { error: "hearts" };
 
@@ -89,6 +94,7 @@ export const reduceHearts = async (challengeId: number) => {
 
   revalidatePath("/shop");
   revalidatePath("/learn");
+  revalidatePath("/review");
   revalidatePath("/quests");
   revalidatePath(`/lesson/${lessonId}`);
 };

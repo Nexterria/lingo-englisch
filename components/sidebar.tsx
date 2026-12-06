@@ -3,15 +3,19 @@ import Link from "next/link";
 
 import { t } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
+import { getDueReviewCount } from "@/db/queries";
 
 import { SidebarItem } from "./sidebar-item";
+import { StreakDisplay } from "./streak-display";
 import { ThemeToggle } from "./theme-toggle";
 
 type SidebarProps = {
   className?: string;
 };
 
-export const Sidebar = ({ className }: SidebarProps) => {
+export const Sidebar = async ({ className }: SidebarProps) => {
+  const dueReviewCount = await getDueReviewCount();
+
   return (
     <div
       className={cn(
@@ -32,6 +36,12 @@ export const Sidebar = ({ className }: SidebarProps) => {
       <div className="flex flex-1 flex-col gap-y-2">
         <SidebarItem label={t.nav.learn} href="/learn" iconSrc="/learn.svg" />
         <SidebarItem
+          label={t.nav.review}
+          href="/review"
+          emoji="🔁"
+          badge={dueReviewCount}
+        />
+        <SidebarItem
           label={t.nav.quests}
           href="/quests"
           iconSrc="/quests.svg"
@@ -42,11 +52,18 @@ export const Sidebar = ({ className }: SidebarProps) => {
 
       <div className="flex flex-col gap-1 p-4 text-sm text-muted-foreground">
         <div className="mb-2 flex items-center justify-between">
+          <span>{t.quests.streak}</span>
+          <StreakDisplay />
+        </div>
+        <div className="mb-2 flex items-center justify-between">
           <span>{t.nav.theme}</span>
           <ThemeToggle />
         </div>
         <Link href="/sources" className="hover:text-brand-600">
           {t.nav.sources}
+        </Link>
+        <Link href="/settings" className="hover:text-brand-600">
+          {t.nav.settings}
         </Link>
         <Link href="/admin" className="hover:text-brand-600">
           {t.nav.admin}

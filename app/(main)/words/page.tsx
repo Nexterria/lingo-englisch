@@ -9,6 +9,7 @@ import { TOPICS } from "@/lib/topics";
 import { cn } from "@/lib/utils";
 
 import { PlayButton } from "./play-button";
+import { ReviewButton } from "./review-button";
 
 const LEVELS = ["A1", "A2", "B1", "B2", "C1", "C2"];
 const PAGE_SIZE = 60;
@@ -177,6 +178,7 @@ const WordsPage = async ({ searchParams }: WordsPageProps) => {
                 audioUrl={w.audioUrl}
                 label={t.words.play}
               />
+              <ReviewButton wordId={w.id} />
             </li>
           ))}
         </ul>

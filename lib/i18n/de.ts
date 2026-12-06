@@ -14,6 +14,8 @@ export const de = {
 
   nav: {
     learn: "Lernen",
+    review: "Wiederholen",
+    settings: "Einstellungen",
     quests: "Ziele",
     shop: "Shop",
     words: "Wörter",
@@ -39,6 +41,10 @@ export const de = {
     lessonsDone: (done: string, total: string) =>
       `${done} von ${total} Lektionen`,
     emptyLevel: "Für dieses Niveau gibt es noch keine Lektionen.",
+    tips: "Tipps",
+    previousTip: "Zurück",
+    nextTip: "Weiter",
+    tipCounter: (current: string, total: string) => `${current} von ${total}`,
   },
 
   words: {
@@ -52,6 +58,25 @@ export const de = {
     play: "Aussprache anhören",
     more: "Mehr laden",
     count: (n: string) => `${n} Wörter`,
+    addToReview: "Zur Wiederholung hinzufügen",
+    addedToReview: "Zur Wiederholung hinzugefügt",
+  },
+
+  review: {
+    title: "Wiederholen",
+    subtitle:
+      "Übe fällige Wörter und Aufgaben. Falsche Antworten kommen wieder.",
+    chooseWord: "Welches englische Wort bedeutet:",
+    empty: "Alles wiederholt! Im Moment sind keine Karten fällig.",
+    finished: "Wiederholungsrunde geschafft.",
+  },
+
+  settings: {
+    title: "Einstellungen",
+    dailyGoal: "Tagesziel",
+    skipListening: "Hörübung überspringen",
+    skipListeningDescription:
+      "Ohne Ton wird die Aufgabe als normale Wortauswahl angezeigt.",
   },
 
   sources: {
@@ -69,9 +94,15 @@ export const de = {
 
   quests: {
     title: "Ziele",
-    subtitle: "Sammle Punkte und erreiche deine Ziele.",
+    subtitle: "Sammle Punkte, erreiche dein Tagesziel und halte deinen Streak.",
     viewAll: "Alle",
     earnXp: (value: string) => `${value} Punkte sammeln`,
+    streak: "Tage in Folge",
+    activity: "Deine letzten 14 Tage",
+    chartLabel: "Balkendiagramm der täglichen XP der letzten 14 Tage",
+    chartTooltip: (date: string, xp: string) => `${date}: ${xp} XP`,
+    loading: "Aktivität wird geladen …",
+    goalReached: "Tagesziel erreicht – stark gemacht!",
   },
 
   shop: {
@@ -94,6 +125,9 @@ export const de = {
     totalXp: "Punkte gesamt",
     heartsLeft: "Herzen übrig",
     listen: "Anhören",
+    listenSlow: "Langsamer sprechen",
+    typeAnswer: "Antwort auf Englisch eingeben …",
+    removeTile: "entfernen",
     explanation: "Erklärung",
   },
 

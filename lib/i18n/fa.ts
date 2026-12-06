@@ -16,6 +16,8 @@ export const fa: Messages = {
 
   nav: {
     learn: "یادگیری",
+    review: "مرور",
+    settings: "تنظیمات",
     quests: "مأموریت‌ها",
     shop: "فروشگاه",
     words: "واژه‌ها",
@@ -40,6 +42,10 @@ export const fa: Messages = {
     level: "سطح",
     lessonsDone: (done: string, total: string) => `${done} از ${total} درس`,
     emptyLevel: "برای این سطح هنوز درسی وجود ندارد.",
+    tips: "نکته‌ها",
+    previousTip: "قبلی",
+    nextTip: "بعدی",
+    tipCounter: (current: string, total: string) => `${current} از ${total}`,
   },
 
   words: {
@@ -53,6 +59,25 @@ export const fa: Messages = {
     play: "شنیدن تلفظ",
     more: "بیشتر",
     count: (n: string) => `${n} واژه`,
+    addToReview: "افزودن به مرور",
+    addedToReview: "به مرور اضافه شد",
+  },
+
+  review: {
+    title: "مرور",
+    subtitle:
+      "واژه‌ها و تمرین‌های سررسیدشده را مرور کن. پاسخ‌های نادرست دوباره می‌آیند.",
+    chooseWord: "کدام واژهٔ انگلیسی این معنی را دارد؟",
+    empty: "همه را مرور کردی! فعلاً کارتی سررسید نشده است.",
+    finished: "دور مرور تمام شد.",
+  },
+
+  settings: {
+    title: "تنظیمات",
+    dailyGoal: "هدف روزانه",
+    skipListening: "رد کردن تمرین شنیداری",
+    skipListeningDescription:
+      "وقتی این گزینه روشن است، تمرین به شکل انتخاب واژه و بدون صدا نمایش داده می‌شود.",
   },
 
   sources: {
@@ -70,9 +95,15 @@ export const fa: Messages = {
 
   quests: {
     title: "مأموریت‌ها",
-    subtitle: "با جمع کردن امتیاز، مأموریت‌ها را کامل کن.",
+    subtitle: "امتیاز جمع کن، به هدف روزانه برس و زنجیرهٔ روزها را ادامه بده.",
     viewAll: "همه",
     earnXp: (value: string) => `${value} امتیاز بگیر`,
+    streak: "روز پیاپی",
+    activity: "۱۴ روز گذشته",
+    chartLabel: "نمودار میله‌ای امتیاز روزانه در ۱۴ روز گذشته",
+    chartTooltip: (date: string, xp: string) => `${date}: ${xp} امتیاز`,
+    loading: "در حال بارگیری فعالیت …",
+    goalReached: "به هدف روزانه رسیدی، آفرین!",
   },
 
   shop: {
@@ -95,6 +126,9 @@ export const fa: Messages = {
     totalXp: "امتیاز کل",
     heartsLeft: "قلب‌های باقی‌مانده",
     listen: "گوش دادن",
+    listenSlow: "آهسته‌تر پخش کن",
+    typeAnswer: "پاسخ را به انگلیسی بنویس …",
+    removeTile: "حذف",
     explanation: "توضیح",
   },
 

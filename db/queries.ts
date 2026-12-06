@@ -9,6 +9,7 @@ import {
   challenges,
   courses,
   lessons,
+  reviews,
   units,
   userProgress,
 } from "./schema";
@@ -94,7 +95,7 @@ export const getUnits = cache(async (level?: string) => {
 
   if (!userId || !userProgress?.activeCourseId) return [];
 
-  const [data, states] = await Promise.all([
+  const [data, states, tips] = await Promise.all([
     db.query.units.findMany({
       where: level
         ? and(
@@ -108,10 +109,14 @@ export const getUnits = cache(async (level?: string) => {
       },
     }),
     getLessonStates(userProgress.activeCourseId, userId, level),
+    db.query.unitTips.findMany(),
   ]);
 
   return data.map((unit) => ({
     ...unit,
+    tips: tips.filter(
+      (tip) => tip.level === unit.level && tip.unitName === unit.title
+    ),
     lessons: unit.lessons.map((lesson) => ({
       ...lesson,
       completed: states.get(lesson.id) ?? false,
@@ -229,4 +234,40 @@ export const getLessonPercentage = cache(async () => {
   );
 
   return percentage;
+});
+
+export const getDueReviews = cache(async () => {
+  const { userId } = await auth();
+  if (!userId) return [];
+
+  return db.query.reviews.findMany({
+    where: and(
+      eq(reviews.userId, userId),
+      sql`${reviews.dueAt} <= ${new Date().toISOString()}`
+    ),
+    orderBy: (reviews, { asc }) => [asc(reviews.dueAt), asc(reviews.id)],
+    limit: 20,
+    with: {
+      challenge: {
+        with: { challengeOptions: true },
+      },
+      word: true,
+    },
+  });
+});
+
+export const getDueReviewCount = cache(async () => {
+  const { userId } = await auth();
+  if (!userId) return 0;
+
+  const [result] = await db
+    .select({ count: sql<number>`count(*)::int` })
+    .from(reviews)
+    .where(
+      and(
+        eq(reviews.userId, userId),
+        sql`${reviews.dueAt} <= ${new Date().toISOString()}`
+      )
+    );
+  return result.count;
 });

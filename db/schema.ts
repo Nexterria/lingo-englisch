@@ -10,6 +10,7 @@ import {
 } from "drizzle-orm/pg-core";
 
 import { MAX_HEARTS } from "@/constants";
+import { CHALLENGE_TYPES } from "@/lib/challenge-types";
 
 export const courses = pgTable("courses", {
   id: serial("id").primaryKey(),
@@ -63,7 +64,7 @@ export const lessonsRelations = relations(lessons, ({ one, many }) => ({
   challenges: many(challenges),
 }));
 
-export const challengesEnum = pgEnum("type", ["SELECT", "ASSIST"]);
+export const challengesEnum = pgEnum("type", [...CHALLENGE_TYPES]);
 
 export const challenges = pgTable("challenges", {
   id: serial("id").primaryKey(),
@@ -99,6 +100,7 @@ export const challengeOptions = pgTable("challenge_options", {
   correct: boolean("correct").notNull(),
   imageSrc: text("image_src"),
   audioSrc: text("audio_src"),
+  position: integer("position").notNull().default(-1),
 });
 
 export const challengeOptionsRelations = relations(
@@ -145,6 +147,7 @@ export const userProgress = pgTable("user_progress", {
   }),
   hearts: integer("hearts").notNull().default(MAX_HEARTS),
   points: integer("points").notNull().default(0),
+  dailyGoal: integer("daily_goal").notNull().default(20),
 });
 
 export const userProgressRelations = relations(userProgress, ({ one }) => ({
@@ -169,4 +172,61 @@ export const words = pgTable("words", {
   exampleFa: text("example_fa"),
   emoji: text("emoji"),
   source: text("source").notNull(),
+});
+
+export const reviews = pgTable(
+  "reviews",
+  {
+    id: serial("id").primaryKey(),
+    userId: text("user_id").notNull(),
+    wordId: integer("word_id").references(() => words.id, {
+      onDelete: "cascade",
+    }),
+    challengeId: integer("challenge_id").references(() => challenges.id, {
+      onDelete: "cascade",
+    }),
+    ease: integer("ease").notNull().default(2500),
+    intervalDays: integer("interval_days").notNull().default(0),
+    dueAt: text("due_at").notNull(),
+    reps: integer("reps").notNull().default(0),
+    lapses: integer("lapses").notNull().default(0),
+    lastResult: boolean("last_result"),
+  },
+  (t) => [unique().on(t.userId, t.wordId), unique().on(t.userId, t.challengeId)]
+);
+
+export const reviewsRelations = relations(reviews, ({ one }) => ({
+  word: one(words, {
+    fields: [reviews.wordId],
+    references: [words.id],
+  }),
+  challenge: one(challenges, {
+    fields: [reviews.challengeId],
+    references: [challenges.id],
+  }),
+}));
+
+export const dailyActivity = pgTable(
+  "daily_activity",
+  {
+    id: serial("id").primaryKey(),
+    userId: text("user_id")
+      .references(() => userProgress.userId, { onDelete: "cascade" })
+      .notNull(),
+    activityDate: text("activity_date").notNull(),
+    xp: integer("xp").notNull().default(0),
+    lessons: integer("lessons").notNull().default(0),
+    reviews: integer("reviews").notNull().default(0),
+  },
+  (t) => [unique().on(t.userId, t.activityDate)]
+);
+
+export const unitTips = pgTable("unit_tips", {
+  id: serial("id").primaryKey(),
+  level: text("level").notNull(),
+  unitName: text("unit_name").notNull(),
+  titleFa: text("title_fa").notNull(),
+  bodyFa: text("body_fa").notNull(),
+  exampleEn: text("example_en").notNull(),
+  exampleFa: text("example_fa").notNull(),
 });

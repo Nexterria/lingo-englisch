@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 type SidebarItemProps = {
   label: string;
   href: string;
+  badge?: number;
 } & ({ iconSrc: string; emoji?: never } | { emoji: string; iconSrc?: never });
 
 export const SidebarItem = ({
@@ -16,6 +17,7 @@ export const SidebarItem = ({
   iconSrc,
   emoji,
   href,
+  badge,
 }: SidebarItemProps) => {
   const pathname = usePathname();
   const isActive = pathname === href || pathname.startsWith(`${href}/`);
@@ -40,7 +42,12 @@ export const SidebarItem = ({
             width={32}
           />
         )}
-        {label}
+        <span className="flex-1">{label}</span>
+        {badge !== undefined && badge > 0 && (
+          <span className="ms-2 min-w-6 rounded-full bg-brand-100 px-1.5 text-center text-xs text-brand-700">
+            {badge}
+          </span>
+        )}
       </Link>
     </Button>
   );
