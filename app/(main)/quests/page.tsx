@@ -5,6 +5,7 @@ import { FeedWrapper } from "@/components/feed-wrapper";
 import { StickyWrapper } from "@/components/sticky-wrapper";
 import { Progress } from "@/components/ui/progress";
 import { UserProgress } from "@/components/user-progress";
+import { DailyActivityChart } from "@/components/daily-activity-chart";
 import { QUESTS } from "@/constants";
 import { getUserProgress } from "@/db/queries";
 import { formatNumber, t } from "@/lib/i18n";
@@ -34,6 +35,8 @@ const QuestsPage = async () => {
           <p className="mb-6 text-center text-lg text-muted-foreground">
             {t.quests.subtitle}
           </p>
+
+          <DailyActivityChart />
 
           <ul className="w-full">
             {QUESTS.map((quest) => {

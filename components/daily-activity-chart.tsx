@@ -1,0 +1,115 @@
+"use client";
+
+import { useEffect, useState } from "react";
+
+import { toast } from "sonner";
+
+import { getDailyActivity } from "@/actions/daily-activity";
+import { formatNumber, t } from "@/lib/i18n";
+import { localDateKey } from "@/lib/daily-date";
+
+type ActivityData = Awaited<ReturnType<typeof getDailyActivity>>;
+
+const WIDTH = 720;
+const HEIGHT = 280;
+const LEFT = 44;
+const RIGHT = 12;
+const TOP = 16;
+const BOTTOM = 48;
+
+export const DailyActivityChart = () => {
+  const [data, setData] = useState<ActivityData>([]);
+
+  useEffect(() => {
+    getDailyActivity(localDateKey())
+      .then(setData)
+      .catch(() => {
+        setData([]);
+        toast.error(t.errors.generic);
+      });
+  }, []);
+
+  if (data.length === 0)
+    return <p className="text-sm text-muted-foreground">{t.quests.loading}</p>;
+
+  const maxXp = Math.max(10, ...data.map((day) => day.xp));
+  const plotWidth = WIDTH - LEFT - RIGHT;
+  const plotHeight = HEIGHT - TOP - BOTTOM;
+  const barWidth = 22;
+  const gap = (plotWidth - data.length * barWidth) / (data.length - 1);
+  const ticks = [0, Math.round(maxXp / 2), maxXp];
+
+  return (
+    <section className="mb-8 rounded-2xl border-2 p-4">
+      <h2 className="mb-2 font-bold">{t.quests.activity}</h2>
+      <svg
+        viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
+        role="img"
+        aria-label={t.quests.chartLabel}
+        className="w-full overflow-visible"
+      >
+        {ticks.map((tick) => {
+          const y = TOP + plotHeight - (tick / maxXp) * plotHeight;
+          return (
+            <g key={tick}>
+              <line
+                x1={LEFT}
+                x2={WIDTH - RIGHT}
+                y1={y}
+                y2={y}
+                stroke="currentColor"
+                strokeOpacity="0.15"
+              />
+              <text
+                x={LEFT - 8}
+                y={y + 4}
+                textAnchor="end"
+                className="fill-current text-[11px] text-muted-foreground"
+              >
+                {formatNumber(tick)}
+              </text>
+            </g>
+          );
+        })}
+        <text
+          x={12}
+          y={TOP + plotHeight / 2}
+          transform={`rotate(-90 12 ${TOP + plotHeight / 2})`}
+          textAnchor="middle"
+          className="fill-current text-[11px] text-muted-foreground"
+        >
+          XP
+        </text>
+        {data.map((day, index) => {
+          const height = (day.xp / maxXp) * plotHeight;
+          const x = LEFT + index * (barWidth + gap);
+          const y = TOP + plotHeight - height;
+          return (
+            <g key={day.date}>
+              <rect
+                x={x}
+                y={y}
+                width={barWidth}
+                height={Math.max(height, 1)}
+                rx={4}
+                fill="#6750A4"
+              >
+                <title>
+                  {t.quests.chartTooltip(day.date, formatNumber(day.xp))}
+                </title>
+              </rect>
+              <text
+                x={x + barWidth / 2}
+                y={HEIGHT - 18}
+                textAnchor="middle"
+                className="fill-current text-[10px] text-muted-foreground"
+              >
+                {day.date.slice(5)}
+              </text>
+            </g>
+          );
+        })}
+      </svg>
+    </section>
+  );
+};
