@@ -1,4 +1,7 @@
+import { useState } from "react";
+
 import { challengeOptions, challenges } from "@/db/schema";
+import { t } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
 import { Card } from "./card";
@@ -10,6 +13,8 @@ type ChallengeProps = {
   selectedOption?: number;
   disabled?: boolean;
   type: (typeof challenges.$inferSelect)["type"];
+  response: string;
+  onResponseChange: (value: string) => void;
 };
 
 export const Challenge = ({
@@ -19,7 +24,168 @@ export const Challenge = ({
   selectedOption,
   disabled,
   type,
+  response,
+  onResponseChange,
 }: ChallengeProps) => {
+  const [selectedEnglishId, setSelectedEnglishId] = useState<number>();
+
+  if (type === "TYPE" || type === "LISTEN_TYPE")
+    return (
+      <input
+        autoComplete="off"
+        autoCapitalize="off"
+        spellCheck={false}
+        dir="ltr"
+        lang="en"
+        value={response}
+        onChange={(event) => onResponseChange(event.target.value)}
+        disabled={disabled || status !== "none"}
+        aria-label={t.lesson.typeAnswer}
+        placeholder={t.lesson.typeAnswer}
+        className="w-full rounded-2xl border-2 border-b-4 bg-white px-5 py-4 text-lg text-neutral-800 outline-none focus:border-brand-500 dark:bg-card dark:text-card-foreground"
+      />
+    );
+
+  if (type === "ORDER") {
+    let selectedIds: number[] = [];
+    try {
+      selectedIds = JSON.parse(response) as number[];
+    } catch {
+      selectedIds = [];
+    }
+
+    const selected = selectedIds
+      .map((id) => options.find((option) => option.id === id))
+      .filter((option): option is (typeof options)[number] => !!option);
+    const available = options.filter(
+      (option) => !selectedIds.includes(option.id)
+    );
+
+    return (
+      <div className="space-y-5">
+        <div
+          className="flex min-h-16 flex-wrap items-center justify-center gap-2 rounded-xl border-2 border-dashed p-3"
+          aria-live="polite"
+        >
+          {selected.map((option) => (
+            <button
+              type="button"
+              key={option.id}
+              disabled={disabled || status !== "none"}
+              onClick={() =>
+                onResponseChange(
+                  JSON.stringify(selectedIds.filter((id) => id !== option.id))
+                )
+              }
+              className="rounded-lg border-2 border-b-4 bg-white px-3 py-2 font-semibold dark:bg-card"
+              aria-label={`${option.text}, ${t.lesson.removeTile}`}
+            >
+              {option.text}
+            </button>
+          ))}
+        </div>
+        <div className="flex flex-wrap justify-center gap-2">
+          {available.map((option) => (
+            <button
+              type="button"
+              key={option.id}
+              disabled={disabled || status !== "none"}
+              onClick={() =>
+                onResponseChange(JSON.stringify([...selectedIds, option.id]))
+              }
+              className="rounded-lg border-2 border-b-4 bg-white px-3 py-2 font-semibold hover:bg-slate-50 dark:bg-card dark:hover:bg-accent"
+            >
+              {option.text}
+            </button>
+          ))}
+        </div>
+      </div>
+    );
+  }
+
+  if (type === "MATCH") {
+    let matches: Record<string, number> = {};
+    try {
+      matches = JSON.parse(response) as Record<string, number>;
+    } catch {
+      matches = {};
+    }
+    const pairById = new Map(
+      options.map((option) => {
+        const [english, persian] = option.text.split("=", 2);
+        return [option.id, { english, persian }] as const;
+      })
+    );
+    const persianOptions = [...options].reverse();
+
+    const match = (persianId: number) => {
+      if (selectedEnglishId === undefined) return;
+      const next = { ...matches };
+      for (const [englishId, existingPersianId] of Object.entries(next))
+        if (
+          Number(englishId) === selectedEnglishId ||
+          existingPersianId === persianId
+        )
+          delete next[englishId];
+      next[selectedEnglishId] = persianId;
+      onResponseChange(JSON.stringify(next));
+      setSelectedEnglishId(undefined);
+    };
+
+    return (
+      <div className="grid grid-cols-2 gap-3">
+        <div className="flex flex-col gap-2">
+          {options.map((option) => {
+            const pair = pairById.get(option.id)!;
+            const isMatched = matches[option.id] === option.id;
+            return (
+              <button
+                type="button"
+                key={option.id}
+                disabled={disabled || status !== "none"}
+                onClick={() => setSelectedEnglishId(option.id)}
+                className={cn(
+                  "min-h-14 rounded-xl border-2 border-b-4 bg-white p-2 text-start font-semibold dark:bg-card",
+                  selectedEnglishId === option.id &&
+                    "border-brand-500 bg-brand-50 text-brand-700",
+                  isMatched &&
+                    "border-emerald-300 bg-emerald-50 text-emerald-700"
+                )}
+                dir="ltr"
+                lang="en"
+              >
+                {pair.english}
+              </button>
+            );
+          })}
+        </div>
+        <div className="flex flex-col gap-2">
+          {persianOptions.map((option) => {
+            const pair = pairById.get(option.id)!;
+            const isMatched = Object.values(matches).includes(option.id);
+            return (
+              <button
+                type="button"
+                key={option.id}
+                disabled={disabled || status !== "none"}
+                onClick={() => match(option.id)}
+                className={cn(
+                  "min-h-14 rounded-xl border-2 border-b-4 bg-white p-2 text-start dark:bg-card",
+                  isMatched &&
+                    "border-emerald-300 bg-emerald-50 text-emerald-700"
+                )}
+                dir="rtl"
+                lang="fa"
+              >
+                {pair.persian}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div
       className={cn(

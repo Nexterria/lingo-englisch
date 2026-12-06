@@ -31,9 +31,10 @@ import { drizzle } from "drizzle-orm/node-postgres";
 import { Pool } from "pg";
 
 import * as schema from "../db/schema";
+import { CHALLENGE_TYPES } from "../lib/challenge-types";
 
 const LEVELS = ["A1", "A2", "B1", "B2", "C1", "C2"] as const;
-const TYPES = ["SELECT", "ASSIST"] as const;
+const TYPES = CHALLENGE_TYPES;
 
 type Row = {
   course: string;
@@ -56,6 +57,7 @@ type Option = {
   imageSrc: string | null;
   audioSrc: string | null;
   correct: boolean;
+  position: number;
 };
 type Challenge = {
   type: (typeof TYPES)[number];
@@ -73,9 +75,15 @@ type Unit = {
 };
 type Course = { title: string; units: Map<string, Unit> };
 
-const parseOption = (cell: string, correct: boolean): Option => {
+const parseOption = (cell: string, correct: boolean, position = -1): Option => {
   const [text, image, audio] = cell.split("|").map((part) => part.trim());
-  return { text, imageSrc: image || null, audioSrc: audio || null, correct };
+  return {
+    text,
+    imageSrc: image || null,
+    audioSrc: audio || null,
+    correct,
+    position,
+  };
 };
 
 /** Same order on every run, but the correct answer is not always first. */
@@ -88,13 +96,17 @@ const shuffle = <T>(items: T[], seed: string) =>
     .sort((a, b) => a.key.localeCompare(b.key))
     .map(({ item }) => item);
 
-const readCourses = (files: string[]) => {
+const readCourses = (files: string[], audioByWord: Map<string, string>) => {
   const courses = new Map<string, Course>();
-  for (const file of files) readFile(file, courses);
+  for (const file of files) readFile(file, courses, audioByWord);
   return [...courses.values()];
 };
 
-const readFile = (file: string, courses: Map<string, Course>) => {
+const readFile = (
+  file: string,
+  courses: Map<string, Course>,
+  audioByWord: Map<string, string>
+) => {
   const rows = parse(readFileSync(file, "utf8"), {
     columns: true,
     skip_empty_lines: true,
@@ -124,13 +136,64 @@ const readFile = (file: string, courses: Map<string, Course>) => {
       fail(`level must be one of ${LEVELS.join(", ")}.`);
 
     const type = row.type.toUpperCase() as Challenge["type"];
-    if (!TYPES.includes(type)) fail(`type must be SELECT or ASSIST.`);
+    if (!TYPES.includes(type)) fail(`type must be one of ${TYPES.join(", ")}.`);
 
     const wrong = [row.wrong_1, row.wrong_2, row.wrong_3].filter(
       (cell): cell is string => !!cell
     );
-    if (wrong.length === 0)
+    if (["SELECT", "ASSIST", "LISTEN"].includes(type) && wrong.length === 0)
       fail("at least one wrong answer (wrong_1) is needed.");
+
+    let options: Option[];
+    if (type === "ORDER") {
+      const tokens = row.answer.split(/\s+/).filter(Boolean);
+      if (tokens.length < 2)
+        fail("ORDER answer must contain at least two words.");
+      options = [
+        ...tokens.map((token, position) => parseOption(token, true, position)),
+        ...wrong.map((token) => parseOption(token, false)),
+      ];
+    } else if (type === "TYPE" || type === "LISTEN_TYPE") {
+      options = row.answer
+        .split("|")
+        .map((answer) => answer.trim())
+        .filter(Boolean)
+        .map((answer) => {
+          const option = parseOption(answer, true);
+          if (type === "LISTEN_TYPE" && !option.audioSrc)
+            option.audioSrc =
+              audioByWord.get(option.text.toLowerCase()) ?? null;
+          return option;
+        });
+      if (options.length === 0) fail("at least one correct answer is needed.");
+    } else if (type === "MATCH") {
+      const pairs = row.answer.split(";").map((pair) => pair.trim());
+      if (pairs.length < 4 || pairs.length > 5)
+        fail("MATCH answer must contain 4 or 5 pairs separated by semicolons.");
+      options = pairs.map((pair) => {
+        const separator = pair.indexOf("=");
+        const english = pair.slice(0, separator).trim();
+        const persian = pair.slice(separator + 1).trim();
+        if (separator <= 0 || !english || !persian)
+          fail(`invalid MATCH pair "${pair}", expected en=fa.`);
+        return parseOption(`${english}=${persian}`, true);
+      });
+    } else {
+      const correctOption = parseOption(row.answer, true);
+      if (type === "LISTEN" && !correctOption.audioSrc)
+        correctOption.audioSrc =
+          audioByWord.get(correctOption.text.toLowerCase()) ?? null;
+      options = [
+        correctOption,
+        ...wrong.map((w) => {
+          const option = parseOption(w, false);
+          if (type === "LISTEN" && !option.audioSrc)
+            option.audioSrc =
+              audioByWord.get(option.text.toLowerCase()) ?? null;
+          return option;
+        }),
+      ];
+    }
 
     if (!courses.has(row.course))
       courses.set(row.course, { title: row.course, units: new Map() });
@@ -154,13 +217,7 @@ const readFile = (file: string, courses: Map<string, Course>) => {
       type,
       question: row.question,
       explanation: row.explanation_fa || null,
-      options: shuffle(
-        [
-          parseOption(row.answer, true),
-          ...wrong.map((w) => parseOption(w, false)),
-        ],
-        row.question
-      ),
+      options: shuffle(options, row.question),
     });
   });
 };
@@ -179,6 +236,46 @@ type WordEntry = {
   emoji: string | null;
 };
 
+type TipRow = {
+  level: string;
+  unit: string;
+  title_fa: string;
+  body_fa: string;
+  example_en: string;
+  example_fa: string;
+};
+
+const readTips = (file: string) => {
+  const records = parse(readFileSync(file, "utf8"), {
+    columns: true,
+    skip_empty_lines: true,
+    trim: true,
+    bom: true,
+    info: true,
+  }) as { record: TipRow; info: { lines: number } }[];
+
+  let line = 2;
+  records.forEach(({ record: row, info }) => {
+    const fail = (message: string) => {
+      throw new Error(`${path.basename(file)}, line ${line}: ${message}`);
+    };
+    for (const key of [
+      "level",
+      "unit",
+      "title_fa",
+      "body_fa",
+      "example_en",
+      "example_fa",
+    ] as const)
+      if (!row[key]) fail(`column "${key}" is empty.`);
+    if (!LEVELS.includes(row.level.toUpperCase() as (typeof LEVELS)[number]))
+      fail(`level must be one of ${LEVELS.join(", ")}.`);
+    line = info.lines + 1;
+  });
+
+  return records.map(({ record }) => record);
+};
+
 const main = async () => {
   if (!process.env.DATABASE_URL) throw new Error("DATABASE_URL is not set.");
 
@@ -194,7 +291,21 @@ const main = async () => {
               .map((f) => path.join(generatedDir, f))
           : []),
       ];
-  const courses = readCourses(files);
+  const wordsFile = path.join(generatedDir, "words.json");
+  const wordEntries =
+    existsSync(wordsFile) && existsSync(generatedDir)
+      ? (JSON.parse(readFileSync(wordsFile, "utf8")) as WordEntry[])
+      : [];
+  const audioByWord = new Map(
+    wordEntries
+      .filter(
+        (word): word is WordEntry & { audioUrl: string } => !!word.audioUrl
+      )
+      .map((word) => [word.english.toLowerCase(), word.audioUrl])
+  );
+  const courses = readCourses(files, audioByWord);
+  const tipsFile = path.resolve("content/tips.csv");
+  const tips = existsSync(tipsFile) ? readTips(tipsFile) : [];
 
   const pool = new Pool({ connectionString: process.env.DATABASE_URL });
   const db = drizzle(pool, { schema });
@@ -267,6 +378,7 @@ const main = async () => {
               correct: o.correct,
               imageSrc: o.imageSrc,
               audioSrc: o.audioSrc,
+              position: o.position,
             }))
           )
         );
@@ -275,17 +387,29 @@ const main = async () => {
     }
   }
 
+  await db.delete(schema.unitTips);
+  if (tips.length > 0) {
+    await db.insert(schema.unitTips).values(
+      tips.map((tip) => ({
+        level: tip.level.toUpperCase(),
+        unitName: tip.unit,
+        titleFa: tip.title_fa,
+        bodyFa: tip.body_fa,
+        exampleEn: tip.example_en,
+        exampleFa: tip.example_fa,
+      }))
+    );
+  }
+
   // Dictionary for the "Wörter" page
-  const wordsFile = path.join(generatedDir, "words.json");
   await db.delete(schema.words);
   let wordCount = 0;
-  if (!process.argv[2] && existsSync(wordsFile)) {
-    const entries = JSON.parse(readFileSync(wordsFile, "utf8")) as WordEntry[];
-    for (let i = 0; i < entries.length; i += 500) {
+  if (!process.argv[2] && wordEntries.length > 0) {
+    for (let i = 0; i < wordEntries.length; i += 500) {
       await db
         .insert(schema.words)
         .values(
-          entries.slice(i, i + 500).map((w) => ({
+          wordEntries.slice(i, i + 500).map((w) => ({
             english: w.english,
             level: w.level,
             category: w.category,
@@ -302,11 +426,11 @@ const main = async () => {
         )
         .onConflictDoNothing();
     }
-    wordCount = entries.length;
+    wordCount = wordEntries.length;
   }
 
   console.log(
-    `Done: ${courses.length} course(s), ${exercises} exercises, ${wordCount} dictionary words.`
+    `Done: ${courses.length} course(s), ${exercises} exercises, ${wordCount} dictionary words, ${tips.length} tips.`
   );
   await pool.end();
 };

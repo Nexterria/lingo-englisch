@@ -313,6 +313,80 @@ export const buildVocabularyRows = (
           explanation_fa: explanation(w),
         });
       });
+
+      const typeWord = lessonWords.find(
+        (w) => !/[|;]/.test(w.english) && !!w.meaningFa
+      );
+      if (typeWord) {
+        rows.push({
+          ...unit,
+          lesson,
+          type: "TYPE",
+          question: `${typeWord.meaningFa} auf Englisch?`,
+          answer: typeWord.english,
+          wrong: [],
+          explanation_fa: explanation(typeWord),
+        });
+      }
+
+      const listenWord = lessonWords.find((w) => !!w.meaningFa);
+      if (listenWord) {
+        const listenOthers = pickOthers(pool, listenWord, 3, 5).filter(
+          (other) => other.meaningFa !== listenWord.meaningFa
+        );
+        if (listenOthers.length > 0) {
+          rows.push({
+            ...unit,
+            lesson,
+            type: "LISTEN",
+            question: listenWord.meaningFa,
+            answer: opt(listenWord),
+            wrong: listenOthers.map(opt),
+            explanation_fa: explanation(listenWord),
+          });
+        }
+      }
+
+      const matchWords = lessonWords
+        .filter((w) => !/[;=|]/.test(w.english + w.meaningFa))
+        .slice(0, 5);
+      if (matchWords.length >= 4) {
+        rows.push({
+          ...unit,
+          lesson,
+          type: "MATCH",
+          question:
+            "Ordne die englischen Wörter ihren persischen Bedeutungen zu.",
+          answer: matchWords
+            .map((w) => `${w.english}=${w.meaningFa}`)
+            .join(";"),
+          wrong: [],
+        });
+      }
+
+      const orderWord = lessonWords.find((w) => {
+        const count = w.exampleEn?.trim().split(/\s+/).length ?? 0;
+        return count >= 2 && count <= 8 && !!w.exampleFa;
+      });
+      if (orderWord?.exampleEn && orderWord.exampleFa) {
+        const sentenceTokens = new Set(
+          orderWord.exampleEn.toLowerCase().split(/\s+/)
+        );
+        const decoys = lessonWords
+          .filter((w) => w !== orderWord)
+          .map((w) => w.english)
+          .filter((word) => !sentenceTokens.has(word.toLowerCase()))
+          .slice(0, 3);
+        rows.push({
+          ...unit,
+          lesson,
+          type: "ORDER",
+          question: orderWord.exampleFa,
+          answer: orderWord.exampleEn,
+          wrong: decoys,
+          explanation_fa: explanation(orderWord),
+        });
+      }
     });
   }
 

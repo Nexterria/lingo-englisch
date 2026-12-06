@@ -8,6 +8,8 @@ import {
   required,
 } from "react-admin";
 
+import { CHALLENGE_TYPES } from "@/lib/challenge-types";
+
 export const ChallengeCreate = () => {
   return (
     <Create>
@@ -16,16 +18,10 @@ export const ChallengeCreate = () => {
         <SelectInput
           source="type"
           validate={[required()]}
-          choices={[
-            {
-              id: "SELECT",
-              name: "SELECT",
-            },
-            {
-              id: "ASSIST",
-              name: "ASSIST",
-            },
-          ]}
+          choices={CHALLENGE_TYPES.map((type) => ({
+            id: type,
+            name: type,
+          }))}
         />
         <TextInput
           source="explanation"

@@ -17,6 +17,7 @@ export const ChallengeOptionsList = () => {
         <ReferenceField source="challengeId" reference="challenges" />
         <TextField source="imageSrc" />
         <TextField source="audioSrc" />
+        <NumberField source="position" />
       </Datagrid>
     </List>
   );

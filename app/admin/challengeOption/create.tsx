@@ -1,6 +1,7 @@
 import {
   BooleanInput,
   Create,
+  NumberInput,
   ReferenceInput,
   SimpleForm,
   TextInput,
@@ -16,6 +17,7 @@ export const ChallengeOptionCreate = () => {
         <ReferenceInput source="challengeId" reference="challenges" />
         <TextInput source="imageSrc" label="Image URL" />
         <TextInput source="audioSrc" label="Audio URL" />
+        <NumberInput source="position" label="Tile position (ORDER)" />
       </SimpleForm>
     </Create>
   );
