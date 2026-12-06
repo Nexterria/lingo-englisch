@@ -45,3 +45,4 @@ next-env.d.ts
 # downloaded sources and generated lessons (pnpm content:import)
 /.cache/
 /content/generated/
+.idea/
