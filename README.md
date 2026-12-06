@@ -78,6 +78,29 @@ changes can also be made in the browser under `/admin`.
 | `pnpm db:seed` | Reload content only (resets progress) |
 | `pnpm db:studio` | Look into the database |
 
+## Docker (Raspberry Pi or any PC)
+
+Needs a Raspberry Pi 4 or 5 with 64-bit Raspberry Pi OS (4 GB RAM or more),
+or any PC with Docker. The database runs in its own container; its data
+stays in a Docker volume.
+
+1. Install Docker: `curl -fsSL https://get.docker.com | sh`, then
+   `sudo usermod -aG docker $USER` and log in again.
+2. Get the code: `git clone git@github.com:Nexterria/lingo-englisch.git && cd lingo-englisch`
+3. Create the settings file and a random database password:
+   ```bash
+   cp .env.docker.example .env.docker
+   sed -i "s/^POSTGRES_PASSWORD=.*/POSTGRES_PASSWORD=$(openssl rand -hex 16)/" .env.docker
+   ```
+4. Create tables and load the content (downloads the word lists):
+   `docker compose --env-file .env.docker run --rm setup`
+5. Start the app: `docker compose --env-file .env.docker up -d --build`
+6. Open `http://<IP of the Pi>:3000` (IP: `hostname -I`).
+
+Update after a `git pull`: repeat step 5. Repeat step 4 only when the
+content changed, because it **resets the progress**. Logs:
+`docker compose --env-file .env.docker logs -f app`.
+
 ## Notes
 
 - UI texts: [`lib/i18n/de.ts`](lib/i18n/de.ts) (German, default) and

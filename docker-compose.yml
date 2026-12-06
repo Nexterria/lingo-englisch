@@ -1,0 +1,60 @@
+# Lingo on the Raspberry Pi (or any PC with Docker).
+#   1. cp .env.docker.example .env.docker   and set a password
+#   2. docker compose --env-file .env.docker run --rm setup   (once, loads content)
+#   3. docker compose --env-file .env.docker up -d            (starts the app)
+name: lingo
+
+services:
+  db:
+    image: postgres:18-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: lingo
+      POSTGRES_DB: lingo
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env.docker}
+    volumes:
+      - db-data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U lingo -d lingo"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    # No ports: the database is only reachable from the app container.
+
+  app:
+    build:
+      context: .
+      target: app
+      args:
+        NEXT_PUBLIC_UI_LANG: ${UI_LANG:-de}
+    image: lingo-app
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql://lingo:${POSTGRES_PASSWORD}@db:5432/lingo
+      LOCAL_USER_NAME: ${LOCAL_USER_NAME:-Lernende}
+    ports:
+      - "${APP_PORT:-3000}:3000"
+
+  # One-off job: create tables, import word lists, load content.
+  # Run with: docker compose --env-file .env.docker run --rm setup
+  setup:
+    build:
+      context: .
+      target: tools
+    image: lingo-tools
+    profiles: ["setup"]
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql://lingo:${POSTGRES_PASSWORD}@db:5432/lingo
+    volumes:
+      # Keep downloads between runs.
+      - import-cache:/app/.cache
+
+volumes:
+  db-data:
+  import-cache:
