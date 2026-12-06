@@ -142,7 +142,17 @@ const buildPhraseRows = (
 ) => {
   const rows: ExerciseRow[] = [];
 
-  for (const [level, list] of byLevel(items)) {
+  // One sense per phrase: two senses of "get up" in one lesson would make
+  // the other sense look like a wrong answer.
+  const seen = new Set<string>();
+  const unique = items.filter((p) => {
+    const key = p.phrase.toLowerCase();
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+
+  for (const [level, list] of byLevel(unique)) {
     const unit = { course, level, ...unitInfo };
 
     chunk(list, perLesson).forEach((lessonItems, li) => {
@@ -169,7 +179,9 @@ const buildPhraseRows = (
         const gap = blank(p.example, p.phrase);
         const gapOthers = pickOthers(pool, p, 3, i + 1)
           .map((o) => o.phrase)
-          .filter((phrase) => phrase !== p.phrase);
+          .filter(
+            (phrase, k, all) => phrase !== p.phrase && all.indexOf(phrase) === k
+          );
         if (gap && gapOthers.length)
           rows.push({
             ...unit,
