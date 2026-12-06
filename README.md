@@ -49,10 +49,10 @@ Excel, LibreOffice or Google Sheets (UTF-8). One row = one exercise:
 | `unit_description` | Short description of the topic |
 | `unit_icon` | Optional emoji for the topic, e.g. `👋` |
 | `lesson` | Lesson name inside the topic |
-| `type` | `SELECT`: question + English answers (read aloud). `ASSIST`: English sentence + its meaning as answers |
+| `type` | `SELECT`: choose an English answer (read aloud). `ASSIST`: choose a translation. `ORDER`: build the English sentence from tiles. `TYPE`: type an English answer (`|` separates accepted alternatives). `MATCH`: match 4–5 English/Persian pairs encoded as `en=fa;en=fa;…`. `LISTEN`: listen, then choose an answer. `LISTEN_TYPE`: listen and type the answer |
 | `question` | The question or the English sentence |
 | `answer` | The correct answer. With a picture: `apple\|/img/apple.svg` or `apple\|emoji:🍎`; with audio: `apple\|\|https://…/apple.mp3` |
-| `wrong_1` … `wrong_3` | Wrong answers (at least one) |
+| `wrong_1` … `wrong_3` | Wrong answers (required for `SELECT`, `ASSIST`, and `LISTEN`; optional for `ORDER`, `TYPE`, `MATCH`, and `LISTEN_TYPE`) |
 | `explanation_fa` | Explanation in Persian, shown after checking |
 
 Units are sorted by level, rows keep their order. Answers are shuffled.
@@ -77,6 +77,7 @@ changes can also be made in the browser under `/admin`.
 | `pnpm db:setup` | Create tables and load `content/lessons.csv` plus `content/generated/` |
 | `pnpm db:seed` | Reload content only (resets progress) |
 | `pnpm db:studio` | Look into the database |
+| `pnpm test` | Run unit tests |
 
 ## Docker (Raspberry Pi or any PC)
 
@@ -110,3 +111,12 @@ content changed, because it **resets the progress**. Logs:
   Its password is a fixed local default, not a secret. Do not expose the app
   publicly: there is no login, and `/admin` can change all content.
 - Font: Vazirmatn (SIL Open Font License), loaded from the npm package, no CDN.
+- `/review` contains spaced-repetition cards, `/settings` contains the daily XP
+  goal and listening preference, and `/quests` shows the 14-day activity chart
+  and streak.
+- Grammar tips are loaded from [`content/tips.csv`](content/tips.csv) by
+  `pnpm db:setup`; the learning path shows matching tips in each unit banner.
+- Lingo can be installed as a PWA. Service workers require HTTPS or localhost;
+  for Raspberry Pi access over Tailscale, run `tailscale serve 3000` and install
+  the app from the resulting HTTPS URL. Direct access through `http://<IP>:3000`
+  does not support service-worker installation.

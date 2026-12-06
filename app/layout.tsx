@@ -4,6 +4,7 @@ import Script from "next/script";
 import { ExitModal } from "@/components/modals/exit-modal";
 import { HeartsModal } from "@/components/modals/hearts-modal";
 import { PracticeModal } from "@/components/modals/practice-modal";
+import { ServiceWorkerRegister } from "@/components/service-worker-register";
 import { Toaster } from "@/components/ui/sonner";
 import { siteConfig } from "@/config";
 import { locale } from "@/lib/i18n";
@@ -39,6 +40,7 @@ export default function RootLayout({
         <ExitModal />
         <HeartsModal />
         <PracticeModal />
+        <ServiceWorkerRegister />
         {children}
       </body>
     </html>
