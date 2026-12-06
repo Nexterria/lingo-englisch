@@ -54,7 +54,7 @@ export const Card = ({
     <div
       onClick={handleClick}
       className={cn(
-        "h-full cursor-pointer rounded-2xl border-2 border-b-4 bg-white p-4 transition hover:bg-slate-50 active:border-b-2 lg:p-6",
+        "h-full cursor-pointer rounded-2xl border-2 border-b-4 bg-white p-4 transition hover:bg-slate-50 active:border-b-2 dark:border-border dark:bg-card dark:hover:bg-accent lg:p-6",
         selected && "border-sky-300 bg-sky-100 hover:bg-sky-100",
         selected &&
           status === "correct" &&
@@ -82,11 +82,10 @@ export const Card = ({
 
       <div
         className={cn(
-          "flex items-center justify-between gap-2",
-          type === "ASSIST" && "flex-row-reverse"
+          "flex items-center gap-2",
+          type === "ASSIST" && "justify-start"
         )}
       >
-        {type === "ASSIST" && <div aria-hidden />}
         <p
           dir={isEnglish(text) ? "ltr" : "rtl"}
           lang={isEnglish(text) ? (speaks ? "en" : undefined) : "fa"}
@@ -102,19 +101,6 @@ export const Card = ({
           )}
           {text}
         </p>
-
-        <div
-          className={cn(
-            "flex h-[20px] w-[20px] shrink-0 items-center justify-center rounded-lg border-2 text-xs font-semibold text-neutral-400 lg:h-[30px] lg:w-[30px] lg:text-[15px]",
-            selected && "border-sky-300 text-sky-500",
-            selected &&
-              status === "correct" &&
-              "border-emerald-500 text-emerald-500",
-            selected && status === "wrong" && "border-rose-500 text-rose-500"
-          )}
-        >
-          {shortcut}
-        </div>
       </div>
     </div>
   );

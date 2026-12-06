@@ -5,6 +5,7 @@ import { t } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
 import { SidebarItem } from "./sidebar-item";
+import { ThemeToggle } from "./theme-toggle";
 
 type SidebarProps = {
   className?: string;
@@ -40,6 +41,10 @@ export const Sidebar = ({ className }: SidebarProps) => {
       </div>
 
       <div className="flex flex-col gap-1 p-4 text-sm text-muted-foreground">
+        <div className="mb-2 flex items-center justify-between">
+          <span>{t.nav.theme}</span>
+          <ThemeToggle />
+        </div>
         <Link href="/sources" className="hover:text-brand-600">
           {t.nav.sources}
         </Link>

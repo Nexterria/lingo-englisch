@@ -2,10 +2,11 @@ import Image from "next/image";
 import Link from "next/link";
 
 import { t } from "@/lib/i18n";
+import { ThemeToggle } from "@/components/theme-toggle";
 
 export const Header = () => {
   return (
-    <header className="h-20 w-full border-b-2 border-slate-200 px-4">
+    <header className="h-20 w-full border-b-2 border-slate-200 px-4 dark:border-border">
       <div className="mx-auto flex h-full items-center justify-between lg:max-w-screen-lg">
         <Link
           href="/"
@@ -18,6 +19,7 @@ export const Header = () => {
             {t.appName}
           </h1>
         </Link>
+        <ThemeToggle />
       </div>
     </header>
   );

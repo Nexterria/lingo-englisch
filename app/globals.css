@@ -91,3 +91,42 @@ html {
     @apply bg-background text-foreground;
   }
 }
+
+@layer base {
+  :root {
+    color: hsl(var(--foreground));
+  }
+
+  .dark {
+    color: hsl(var(--foreground));
+  }
+
+  .dark :where(
+    .text-slate-400,
+    .text-slate-500,
+    .text-slate-600,
+    .text-slate-700,
+    .text-slate-800,
+    .text-neutral-400,
+    .text-neutral-600,
+    .text-neutral-700,
+    .text-neutral-800,
+    .text-muted-foreground
+  ) {
+    color: #fff;
+  }
+
+  :root:not(.dark) :where(
+    .text-slate-400,
+    .text-slate-500,
+    .text-slate-600,
+    .text-slate-700,
+    .text-slate-800,
+    .text-neutral-400,
+    .text-neutral-600,
+    .text-neutral-700,
+    .text-neutral-800
+  ) {
+    color: #000;
+  }
+}

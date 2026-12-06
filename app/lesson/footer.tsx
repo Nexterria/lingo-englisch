@@ -41,7 +41,7 @@ export const Footer = ({
     >
       {explanation && (status === "correct" || status === "wrong") && (
         <div className="mx-auto max-w-[1140px] px-6 pt-4 lg:px-10">
-          <div className="rounded-xl bg-white/70 p-3 text-neutral-700">
+          <div className="rounded-xl bg-white/70 p-3 text-neutral-700 dark:bg-card dark:text-card-foreground">
             <p className="text-sm font-bold">{t.lesson.explanation}</p>
             <p
               dir={PERSIAN.test(explanation) ? "rtl" : "ltr"}

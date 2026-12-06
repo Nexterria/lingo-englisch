@@ -20,6 +20,9 @@ export const de = {
     sources: "Quellen",
     admin: "Inhalte verwalten",
     menu: "Menü",
+    theme: "Erscheinungsbild",
+    themeLight: "Hellmodus",
+    themeDark: "Dunkelmodus",
   },
 
   courses: {
