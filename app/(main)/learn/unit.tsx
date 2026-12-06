@@ -1,4 +1,4 @@
-import { lessons, units } from "@/db/schema";
+import { lessons, unitTips, units } from "@/db/schema";
 
 import { LessonButton } from "./lesson-button";
 import { UnitBanner } from "./unit-banner";
@@ -19,6 +19,7 @@ type UnitProps = {
       })
     | undefined;
   activeLessonPercentage: number;
+  tips: (typeof unitTips.$inferSelect)[];
 };
 
 export const Unit = ({
@@ -29,6 +30,7 @@ export const Unit = ({
   lessons,
   activeLesson,
   activeLessonPercentage,
+  tips,
 }: UnitProps) => {
   // "Continue" opens the first unfinished lesson of this unit
   const next = lessons.find((l) => !l.completed) ?? lessons[0];
@@ -44,6 +46,7 @@ export const Unit = ({
         href={next ? `/lesson/${next.id}` : "/lesson"}
         done={done}
         total={lessons.length}
+        tips={tips}
       />
 
       <div className="relative flex flex-col items-center">

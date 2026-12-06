@@ -117,6 +117,7 @@ const LearnPage = async ({ searchParams }: LearnPageProps) => {
               lessons={unit.lessons}
               activeLesson={courseProgress.activeLesson}
               activeLessonPercentage={lessonPercentage}
+              tips={unit.tips}
             />
           </div>
         ))}

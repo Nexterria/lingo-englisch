@@ -4,6 +4,8 @@ import Link from "next/link";
 import { MixedText } from "@/components/mixed-text";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
+import { UnitTipsDialog } from "@/components/unit-tips-dialog";
+import { unitTips } from "@/db/schema";
 import { formatNumber, t } from "@/lib/i18n";
 
 type UnitBannerProps = {
@@ -14,6 +16,7 @@ type UnitBannerProps = {
   href: string;
   done: number;
   total: number;
+  tips: (typeof unitTips.$inferSelect)[];
 };
 
 export const UnitBanner = ({
@@ -24,6 +27,7 @@ export const UnitBanner = ({
   href,
   done,
   total,
+  tips,
 }: UnitBannerProps) => {
   return (
     <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-brand-500 to-brand-700 p-5 text-white shadow-md">
@@ -65,6 +69,8 @@ export const UnitBanner = ({
             </span>
           </div>
         </div>
+
+        {tips.length > 0 && <UnitTipsDialog tips={tips} />}
 
         <Link href={href} prefetch={false}>
           <Button
