@@ -34,7 +34,7 @@ export const Card = ({
 }: CardProps) => {
   // SELECT answers are English and are read aloud. ASSIST answers are
   // translations (German/Persian), so they stay silent.
-  const speaks = type === "SELECT" && isEnglish(text);
+  const speaks = (type === "SELECT" || type === "LISTEN") && isEnglish(text);
 
   const handleClick = useCallback(() => {
     if (disabled) return;
