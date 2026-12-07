@@ -19,7 +19,9 @@ import {
   buildPhrasalVerbRows,
   buildVerbRows,
 } from "./englishcue";
+import { buildGlossary } from "./glossary";
 import { buildVocabularyRows, loadWords } from "./openjam";
+import { buildTranslationRows } from "./tatoeba";
 import { LEVELS, writeRows, type ExerciseRow } from "./rows";
 
 const COURSE = "Englisch";
@@ -59,9 +61,37 @@ const main = async () => {
     ],
     ["idioms.csv", () => buildIdiomRows(COURSE, maxLevel, refresh)],
     ["collocations.csv", () => buildCollocationRows(COURSE, maxLevel, refresh)],
+    [
+      "translations.csv",
+      async () =>
+        buildTranslationRows(COURSE, maxLevel, (w) => levelByWord.get(w)),
+    ],
   ];
 
   let failed = 0;
+
+  // CEFR level per word (also for forms like "went"), for the sentences
+  const levelByWord = new Map<string, string>();
+
+  try {
+    const glossary = await buildGlossary(refresh);
+    for (const e of glossary.entries)
+      if (e.kind === "word" && e.level) levelByWord.set(e.term, e.level);
+    for (const f of glossary.forms) {
+      const l = levelByWord.get(f.term);
+      if (l && !levelByWord.has(f.form)) levelByWord.set(f.form, l);
+    }
+    writeFileSync(path.join(OUT, "glossary.json"), JSON.stringify(glossary));
+    console.log(
+      `✓ glossary.json: ${glossary.entries.length} words and phrases, ${glossary.forms.length} word forms`
+    );
+  } catch (error) {
+    failed++;
+    console.warn(
+      `✗ glossary.json: skipped (${error instanceof Error ? error.message : error})`
+    );
+  }
+
   for (const [file, build] of jobs) {
     try {
       const rows = await build();

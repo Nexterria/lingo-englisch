@@ -6,6 +6,7 @@ export const CHALLENGE_TYPES = [
   "MATCH",
   "LISTEN",
   "LISTEN_TYPE",
+  "TRANSLATE",
 ] as const;
 
 export type ChallengeType = (typeof CHALLENGE_TYPES)[number];

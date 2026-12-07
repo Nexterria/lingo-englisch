@@ -48,6 +48,7 @@ export const de = {
   },
 
   words: {
+    lookup: "Nachschlagen",
     title: "Wörterbuch",
     subtitle: "Englische Wörter mit Aussprache und persischer Bedeutung.",
     search: "Wort suchen (Englisch oder Persisch) …",
@@ -139,6 +140,18 @@ export const de = {
     removeTile: "entfernen",
     listenQuestion: "Was hörst du?",
     explanation: "Erklärung",
+    translateToFa: "Übersetze ins Persische",
+    translateToEn: "Übersetze ins Englische",
+    hintTip:
+      "Tipp: Tippe auf ein unterstrichenes Wort, um seine Bedeutung zu sehen.",
+  },
+
+  gloss: {
+    synonyms: "Synonyme",
+    noun: "Nomen",
+    verb: "Verb",
+    adjective: "Adjektiv",
+    adverb: "Adverb",
   },
 
   modals: {

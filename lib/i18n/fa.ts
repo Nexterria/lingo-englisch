@@ -49,6 +49,7 @@ export const fa: Messages = {
   },
 
   words: {
+    lookup: "جست‌وجو در واژه‌نامه",
     title: "واژه‌نامه",
     subtitle: "واژه‌های انگلیسی با تلفظ و معنی فارسی.",
     search: "جستجوی واژه (انگلیسی یا فارسی) …",
@@ -139,6 +140,17 @@ export const fa: Messages = {
     listenQuestion: "چه چیزی می‌شنوید؟",
     removeTile: "حذف",
     explanation: "توضیح",
+    translateToFa: "به فارسی ترجمه کنید",
+    translateToEn: "به انگلیسی ترجمه کنید",
+    hintTip: "نکته: روی واژه‌های زیرخط‌دار بزنید تا معنی آن‌ها را ببینید.",
+  },
+
+  gloss: {
+    synonyms: "مترادف‌ها",
+    noun: "اسم",
+    verb: "فعل",
+    adjective: "صفت",
+    adverb: "قید",
   },
 
   modals: {

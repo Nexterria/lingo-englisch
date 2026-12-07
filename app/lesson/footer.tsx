@@ -3,7 +3,7 @@
 import { CheckCircle, XCircle } from "lucide-react";
 import { useKey, useMedia } from "react-use";
 
-import { MixedText } from "@/components/mixed-text";
+import { GlossText } from "@/components/gloss";
 import { Button } from "@/components/ui/button";
 import { t } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
@@ -48,7 +48,7 @@ export const Footer = ({
               lang={PERSIAN.test(explanation) ? "fa" : "en"}
               className="text-base leading-loose"
             >
-              <MixedText
+              <GlossText
                 text={explanation}
                 base={PERSIAN.test(explanation) ? "rtl" : "ltr"}
               />

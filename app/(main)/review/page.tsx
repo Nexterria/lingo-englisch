@@ -5,6 +5,7 @@ import { challengeOptions, challenges, words } from "@/db/schema";
 import { Quiz } from "@/app/lesson/quiz";
 import { getDueReviews, getUserProgress } from "@/db/queries";
 import db from "@/db/drizzle";
+import { getGlossary, lessonTexts } from "@/lib/glossary";
 import { t } from "@/lib/i18n";
 
 type ReviewChallenge = typeof challenges.$inferSelect & {
@@ -91,6 +92,7 @@ const ReviewPage = async () => {
       <h1 className="sr-only">{t.review.title}</h1>
       <p className="sr-only">{t.review.subtitle}</p>
       <Quiz
+        glossary={await getGlossary(lessonTexts(reviewChallenges))}
         initialLessonId={0}
         initialLessonChallenges={reviewChallenges}
         initialHearts={userProgress.hearts}

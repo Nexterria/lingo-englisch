@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 
 import { getLesson, getUserProgress } from "@/db/queries";
+import { getGlossary, lessonTexts } from "@/lib/glossary";
 
 import { Quiz } from "../quiz";
 
@@ -28,8 +29,11 @@ const LessonIdPage = async ({ params }: LessonIdPageProps) => {
   const initialPercentage =
     totalChallenges === 0 ? 0 : (completedChallenges / totalChallenges) * 100;
 
+  const glossary = await getGlossary(lessonTexts(lesson.challenges));
+
   return (
     <Quiz
+      glossary={glossary}
       initialLessonId={lesson.id}
       initialLessonChallenges={lesson.challenges}
       initialHearts={userProgress.hearts}

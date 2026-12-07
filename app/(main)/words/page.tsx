@@ -2,8 +2,15 @@ import { and, asc, eq, ilike, or, sql } from "drizzle-orm";
 import Link from "next/link";
 
 import { FeedWrapper } from "@/components/feed-wrapper";
+import {
+  GlossaryProvider,
+  GlossEntryView,
+  GlossText,
+} from "@/components/gloss";
 import db from "@/db/drizzle";
 import { words } from "@/db/schema";
+import { normalizeWord } from "@/lib/gloss-tokens";
+import { getGlossary } from "@/lib/glossary";
 import { formatNumber, locale, t } from "@/lib/i18n";
 import { TOPICS } from "@/lib/topics";
 import { cn } from "@/lib/utils";
@@ -53,6 +60,11 @@ const WordsPage = async ({ searchParams }: WordsPageProps) => {
       .from(words)
       .where(where),
   ]);
+
+  // Look the search up as written (also "went", "children", phrases)
+  const lookup = q ? await getGlossary([q]) : {};
+  const found = lookup[q.split(/\s+/).map(normalizeWord).join(" ")] ?? [];
+  const glossary = await getGlossary(list.map((w) => w.exampleEn));
 
   const link = (changes: Record<string, string | undefined>) => {
     const next = new URLSearchParams();
@@ -126,6 +138,19 @@ const WordsPage = async ({ searchParams }: WordsPageProps) => {
           ))}
         </div>
 
+        {found.length > 0 && (
+          <section className="dark:border-brand-800 dark:bg-brand-950/30 mb-6 rounded-2xl border-2 border-brand-200 bg-brand-50/50 p-4">
+            <p className="mb-2 text-xs font-bold uppercase tracking-wide text-brand-600">
+              {t.words.lookup}
+            </p>
+            <div className="divide-y">
+              {found.map((entry) => (
+                <GlossEntryView key={entry.term} entry={entry} />
+              ))}
+            </div>
+          </section>
+        )}
+
         <p className="mb-3 text-sm text-muted-foreground">
           {t.words.count(formatNumber(count))}
         </p>
@@ -134,67 +159,71 @@ const WordsPage = async ({ searchParams }: WordsPageProps) => {
           <p className="text-muted-foreground">{t.words.empty}</p>
         )}
 
-        <ul className="divide-y-2 divide-slate-100 rounded-2xl border-2">
-          {list.map((w) => (
-            <li key={w.id} className="flex gap-3 p-3 sm:p-4">
-              {w.emoji && (
-                <div className="w-8 shrink-0 pt-1 text-center text-2xl leading-none sm:w-10 sm:text-3xl">
-                  {w.emoji}
-                </div>
-              )}
-              <div className="min-w-0 flex-1">
-                <div className="flex items-start justify-between gap-2">
-                  <div
-                    className="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-0.5"
-                    dir="ltr"
-                  >
-                    <span
-                      lang="en"
-                      className="break-words text-lg font-bold text-neutral-800"
-                    >
-                      {w.english}
-                    </span>
-                    {w.ipa && (
-                      <span className="text-sm text-slate-500">/{w.ipa}/</span>
-                    )}
-                    <span className="rounded-md bg-slate-100 px-1.5 text-xs font-bold text-slate-500 dark:bg-slate-800 dark:text-slate-300">
-                      {w.level}
-                    </span>
-                    {w.partOfSpeech && (
-                      <span className="text-xs italic text-slate-400">
-                        {w.partOfSpeech}
-                      </span>
-                    )}
+        <GlossaryProvider glossary={glossary}>
+          <ul className="divide-y-2 divide-slate-100 rounded-2xl border-2">
+            {list.map((w) => (
+              <li key={w.id} className="flex gap-3 p-3 sm:p-4">
+                {w.emoji && (
+                  <div className="w-8 shrink-0 pt-1 text-center text-2xl leading-none sm:w-10 sm:text-3xl">
+                    {w.emoji}
                   </div>
-                  <div className="-me-1 -mt-1 flex shrink-0 items-center">
-                    <PlayButton
-                      word={w.english}
-                      audioUrl={w.audioUrl}
-                      label={t.words.play}
-                    />
-                    <ReviewButton wordId={w.id} />
-                  </div>
-                </div>
-                <p
-                  dir="rtl"
-                  lang="fa"
-                  className="mt-1 text-start leading-relaxed text-neutral-700"
-                >
-                  {w.meaningFa}
-                </p>
-                {w.exampleEn && (
-                  <p
-                    dir="ltr"
-                    lang="en"
-                    className="mt-1 text-sm italic text-slate-500"
-                  >
-                    {w.exampleEn}
-                  </p>
                 )}
-              </div>
-            </li>
-          ))}
-        </ul>
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-start justify-between gap-2">
+                    <div
+                      className="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-0.5"
+                      dir="ltr"
+                    >
+                      <span
+                        lang="en"
+                        className="break-words text-lg font-bold text-neutral-800"
+                      >
+                        {w.english}
+                      </span>
+                      {w.ipa && (
+                        <span className="text-sm text-slate-500">
+                          /{w.ipa}/
+                        </span>
+                      )}
+                      <span className="rounded-md bg-slate-100 px-1.5 text-xs font-bold text-slate-500 dark:bg-slate-800 dark:text-slate-300">
+                        {w.level}
+                      </span>
+                      {w.partOfSpeech && (
+                        <span className="text-xs italic text-slate-400">
+                          {w.partOfSpeech}
+                        </span>
+                      )}
+                    </div>
+                    <div className="-me-1 -mt-1 flex shrink-0 items-center">
+                      <PlayButton
+                        word={w.english}
+                        audioUrl={w.audioUrl}
+                        label={t.words.play}
+                      />
+                      <ReviewButton wordId={w.id} />
+                    </div>
+                  </div>
+                  <p
+                    dir="rtl"
+                    lang="fa"
+                    className="mt-1 text-start leading-relaxed text-neutral-700"
+                  >
+                    {w.meaningFa}
+                  </p>
+                  {w.exampleEn && (
+                    <p
+                      dir="ltr"
+                      lang="en"
+                      className="mt-1 text-sm italic text-slate-500"
+                    >
+                      <GlossText text={w.exampleEn} base="ltr" />
+                    </p>
+                  )}
+                </div>
+              </li>
+            ))}
+          </ul>
+        </GlossaryProvider>
 
         {count > list.length && (
           <div className="my-6 flex justify-center">

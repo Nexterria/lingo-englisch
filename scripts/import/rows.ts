@@ -10,7 +10,14 @@ export type ExerciseRow = {
   unit_icon?: string;
   lesson: string;
   type:
-    "SELECT" | "ASSIST" | "ORDER" | "TYPE" | "MATCH" | "LISTEN" | "LISTEN_TYPE";
+    | "SELECT"
+    | "ASSIST"
+    | "ORDER"
+    | "TYPE"
+    | "MATCH"
+    | "LISTEN"
+    | "LISTEN_TYPE"
+    | "TRANSLATE";
   question: string;
   answer: string;
   wrong: string[];

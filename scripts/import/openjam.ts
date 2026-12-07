@@ -82,7 +82,7 @@ const json = async <T>(file: string, refresh: boolean) =>
     )
   ) as T;
 
-const loadCefrj = async (refresh: boolean) => {
+export const loadCefrj = async (refresh: boolean) => {
   const rows = parse(
     await fetchCached(CEFRJ, "cefrj-vocabulary-profile-1.5.csv", refresh),
     {

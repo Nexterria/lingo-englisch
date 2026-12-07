@@ -52,7 +52,7 @@ export const Challenge = ({
       />
     );
 
-  if (type === "ORDER") {
+  if (type === "ORDER" || type === "TRANSLATE") {
     let selectedIds: number[] = [];
     try {
       selectedIds = JSON.parse(response) as number[];
@@ -66,11 +66,18 @@ export const Challenge = ({
     const available = options.filter(
       (option) => !selectedIds.includes(option.id)
     );
+    // Persian sentences are built right to left.
+    const tileDir = options.some(
+      (option) => option.correct && /[\u0600-\u06FF]/.test(option.text)
+    )
+      ? "rtl"
+      : "ltr";
 
     return (
       <div className="space-y-5">
         <div
-          className="flex min-h-16 flex-wrap items-center justify-center gap-2 rounded-xl border-2 border-dashed p-3"
+          dir={tileDir}
+          className="flex min-h-16 flex-wrap items-center justify-start gap-2 rounded-xl border-2 border-dashed p-3"
           aria-live="polite"
         >
           {selected.map((option) => (
@@ -90,7 +97,7 @@ export const Challenge = ({
             </button>
           ))}
         </div>
-        <div className="flex flex-wrap justify-center gap-2">
+        <div dir={tileDir} className="flex flex-wrap justify-center gap-2">
           {available.map((option) => (
             <button
               type="button"

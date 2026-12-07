@@ -32,7 +32,18 @@ pnpm content:import --max-words-per-topic 120
 pnpm content:import --refresh                # download again
 ```
 
-Downloads are cached in `.cache/sources/`. The app also has a dictionary
+Downloads are cached in `.cache/sources/`.
+
+**Word hints:** in lessons, tips and the dictionary every English word is
+underlined. Tap it (phone) or point at it (mouse) to see its Persian
+meanings, English synonyms and pronunciation. Phrases such as "look for"
+are recognised as a whole, forms such as "went" lead to "go".
+
+**Translating sentences (optional):** download English–Persian sentence
+pairs from Tatoeba once by hand: [tatoeba.org/downloads](https://tatoeba.org/en/downloads)
+→ "Sentence pairs" → English → Persian. Save the `.tsv` file as
+`content/sources/tatoeba-eng-pes.tsv` and run `pnpm content:import` again.
+It creates the "Sätze übersetzen" units (type `TRANSLATE`). The app also has a dictionary
 (`/words`, search, level and topic filters, pronunciation) and a sources page
 (`/sources`).
 
@@ -49,7 +60,7 @@ Excel, LibreOffice or Google Sheets (UTF-8). One row = one exercise:
 | `unit_description` | Short description of the topic |
 | `unit_icon` | Optional emoji for the topic, e.g. `👋` |
 | `lesson` | Lesson name inside the topic |
-| `type` | `SELECT`: choose an English answer (read aloud). `ASSIST`: choose a translation. `ORDER`: build the English sentence from tiles. `TYPE`: type an English answer (`|` separates accepted alternatives). `MATCH`: match 4–5 English/Persian pairs encoded as `en=fa;en=fa;…`. `LISTEN`: listen, then choose an answer. `LISTEN_TYPE`: listen and type the answer |
+| `type` | `TRANSLATE`: translate the sentence in `question` by building `answer` from word tiles (English → Persian or Persian → English); `wrong_1…3` add extra tiles. `SELECT`: choose an English answer (read aloud). `ASSIST`: choose a translation. `ORDER`: build the English sentence from tiles. `TYPE`: type an English answer (`|` separates accepted alternatives). `MATCH`: match 4–5 English/Persian pairs encoded as `en=fa;en=fa;…`. `LISTEN`: listen, then choose an answer. `LISTEN_TYPE`: listen and type the answer |
 | `question` | The question or the English sentence |
 | `answer` | The correct answer. With a picture: `apple\|/img/apple.svg` or `apple\|emoji:🍎`; with audio: `apple\|\|https://…/apple.mp3` |
 | `wrong_1` … `wrong_3` | Wrong answers (required for `SELECT`, `ASSIST`, and `LISTEN`; optional for `ORDER`, `TYPE`, `MATCH`, and `LISTEN_TYPE`) |

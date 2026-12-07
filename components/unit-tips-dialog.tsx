@@ -4,6 +4,7 @@ import { Fragment, useState } from "react";
 
 import { Volume2 } from "lucide-react";
 
+import { GlossText } from "@/components/gloss";
 import { MixedText } from "@/components/mixed-text";
 import {
   Dialog,
@@ -23,11 +24,11 @@ const inlineMarkdown = (text: string) =>
   text.split(/(\*\*[^*]+\*\*)/g).map((part, index) =>
     part.startsWith("**") && part.endsWith("**") ? (
       <strong key={index}>
-        <MixedText text={part.slice(2, -2)} base="rtl" />
+        <GlossText text={part.slice(2, -2)} base="rtl" />
       </strong>
     ) : (
       <Fragment key={index}>
-        <MixedText text={part} base="rtl" />
+        <GlossText text={part} base="rtl" />
       </Fragment>
     )
   );
@@ -80,7 +81,9 @@ export const UnitTipsDialog = ({ tips }: { tips: Tip[] }) => {
         <TipBody body={tip.bodyFa} />
         <div className="rounded-xl bg-muted/50 p-3" dir="rtl">
           <p lang="en" dir="ltr" className="flex items-center gap-2 font-bold">
-            <MixedText text={tip.exampleEn} base="rtl" />
+            <span>
+              <GlossText text={tip.exampleEn} base="ltr" />
+            </span>
             <button
               type="button"
               onClick={() => speakEnglish(tip.exampleEn)}

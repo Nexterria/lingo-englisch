@@ -2,6 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 
 import { FeedWrapper } from "@/components/feed-wrapper";
+import { GlossaryProvider } from "@/components/gloss";
 import { Quests } from "@/components/quests";
 import { StickyWrapper } from "@/components/sticky-wrapper";
 import { UserProgress } from "@/components/user-progress";
@@ -12,6 +13,7 @@ import {
   getUnits,
   getUserProgress,
 } from "@/db/queries";
+import { getGlossary } from "@/lib/glossary";
 import { formatNumber, t } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
@@ -44,6 +46,9 @@ const LearnPage = async ({ searchParams }: LearnPageProps) => {
     available[0];
 
   const units = level ? await getUnits(level) : [];
+  const glossary = await getGlossary(
+    units.flatMap((u) => u.tips.flatMap((tip) => [tip.bodyFa, tip.exampleEn]))
+  );
   const summary = levels.find((s) => s.level === level);
 
   return (
@@ -105,22 +110,24 @@ const LearnPage = async ({ searchParams }: LearnPageProps) => {
           <p className="text-muted-foreground">{t.learn.emptyLevel}</p>
         )}
 
-        {units.map((unit) => (
-          <div key={unit.id} className="mb-10">
-            <Unit
-              id={unit.id}
-              order={unit.order}
-              description={unit.description}
-              title={unit.title}
-              level={unit.level}
-              icon={unit.icon}
-              lessons={unit.lessons}
-              activeLesson={courseProgress.activeLesson}
-              activeLessonPercentage={lessonPercentage}
-              tips={unit.tips}
-            />
-          </div>
-        ))}
+        <GlossaryProvider glossary={glossary}>
+          {units.map((unit) => (
+            <div key={unit.id} className="mb-10">
+              <Unit
+                id={unit.id}
+                order={unit.order}
+                description={unit.description}
+                title={unit.title}
+                level={unit.level}
+                icon={unit.icon}
+                lessons={unit.lessons}
+                activeLesson={courseProgress.activeLesson}
+                activeLessonPercentage={lessonPercentage}
+                tips={unit.tips}
+              />
+            </div>
+          ))}
+        </GlossaryProvider>
       </FeedWrapper>
     </div>
   );

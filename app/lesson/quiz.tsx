@@ -16,11 +16,15 @@ import { MAX_HEARTS } from "@/constants";
 import { challengeOptions, challenges } from "@/db/schema";
 import { localDateKey } from "@/lib/daily-date";
 import { t } from "@/lib/i18n";
+import { isEnglish } from "@/lib/speech";
+
+const PERSIAN = /[\u0600-\u06FF]/;
 import { useSkipListening } from "@/lib/listening-preference";
 import { useHeartsModal } from "@/store/use-hearts-modal";
 import { usePracticeModal } from "@/store/use-practice-modal";
 
-import { MixedText } from "@/components/mixed-text";
+import { GlossaryProvider, GlossText } from "@/components/gloss";
+import type { Glossary } from "@/lib/gloss-tokens";
 
 import { Challenge } from "./challenge";
 import { Footer } from "./footer";
@@ -39,6 +43,7 @@ type QuizProps = {
     challengeOptions: (typeof challengeOptions.$inferSelect)[];
   })[];
   reviewMode?: boolean;
+  glossary?: Glossary;
 };
 
 const normalizeAnswer = (value: string) =>
@@ -50,7 +55,26 @@ export const Quiz = ({
   initialLessonId,
   initialLessonChallenges,
   reviewMode = false,
-}: QuizProps) => {
+  glossary = {},
+}: QuizProps) => (
+  <GlossaryProvider glossary={glossary}>
+    <QuizInner
+      initialPercentage={initialPercentage}
+      initialHearts={initialHearts}
+      initialLessonId={initialLessonId}
+      initialLessonChallenges={initialLessonChallenges}
+      reviewMode={reviewMode}
+    />
+  </GlossaryProvider>
+);
+
+const QuizInner = ({
+  initialPercentage,
+  initialHearts,
+  initialLessonId,
+  initialLessonChallenges,
+  reviewMode = false,
+}: Omit<QuizProps, "glossary">) => {
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const [correctAudio, _c, correctControls] = useAudio({ src: "/correct.wav" });
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
@@ -105,7 +129,7 @@ export const Quiz = ({
   const ready =
     challenge?.type === "TYPE" || challenge?.type === "LISTEN_TYPE"
       ? response.trim().length > 0
-      : challenge?.type === "ORDER"
+      : challenge?.type === "ORDER" || challenge?.type === "TRANSLATE"
         ? (() => {
             try {
               return (JSON.parse(response) as number[]).length > 0;
@@ -188,7 +212,7 @@ export const Quiz = ({
           option.correct &&
           normalizeAnswer(option.text) === normalizeAnswer(response)
       );
-    } else if (challenge.type === "ORDER") {
+    } else if (challenge.type === "ORDER" || challenge.type === "TRANSLATE") {
       try {
         const selectedIds = JSON.parse(response) as number[];
         const said = selectedIds
@@ -333,12 +357,24 @@ export const Quiz = ({
     );
   }
 
+  const translate = challenge.type === "TRANSLATE";
   const title =
     challenge.type === "ASSIST"
       ? t.lesson.selectMeaning
-      : listeningChallenge && !skipListening
-        ? t.lesson.listenQuestion
-        : challenge.question;
+      : translate
+        ? isEnglish(challenge.question) && !PERSIAN.test(challenge.question)
+          ? t.lesson.translateToFa
+          : t.lesson.translateToEn
+        : listeningChallenge && !skipListening
+          ? t.lesson.listenQuestion
+          : challenge.question;
+  // Hints are always on where they cannot give the answer away (sentences
+  // to translate or complete); elsewhere after checking.
+  const hintsOn =
+    status !== "none" ||
+    translate ||
+    challenge.type === "ORDER" ||
+    challenge.question.includes("___");
   return (
     <>
       {incorrectAudio}
@@ -349,7 +385,7 @@ export const Quiz = ({
         <div className="flex h-full items-center justify-center">
           <div className="flex w-full flex-col gap-y-12 px-6 lg:min-h-[350px] lg:w-[600px] lg:px-0">
             <h1 className="text-center text-lg font-bold text-neutral-700 lg:text-start lg:text-3xl">
-              <MixedText text={title} />
+              <GlossText text={title} enabled={hintsOn && !translate} />
             </h1>
 
             <div>
@@ -361,8 +397,8 @@ export const Quiz = ({
                   }
                 />
               )}
-              {challenge.type === "ASSIST" && (
-                <QuestionBubble question={challenge.question} />
+              {(challenge.type === "ASSIST" || translate) && (
+                <QuestionBubble question={challenge.question} hints={hintsOn} />
               )}
 
               <Challenge

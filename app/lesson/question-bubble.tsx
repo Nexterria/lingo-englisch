@@ -3,15 +3,20 @@
 import { Volume2 } from "lucide-react";
 import Image from "next/image";
 
-import { MixedText } from "@/components/mixed-text";
+import { GlossText } from "@/components/gloss";
 import { t } from "@/lib/i18n";
 import { isEnglish, speakEnglish } from "@/lib/speech";
 
 type QuestionBubbleProps = {
   question: string;
+  /** Show word hints (tap/hover) for English words. */
+  hints?: boolean;
 };
 
-export const QuestionBubble = ({ question }: QuestionBubbleProps) => {
+export const QuestionBubble = ({
+  question,
+  hints = false,
+}: QuestionBubbleProps) => {
   return (
     <div className="mb-6 flex items-center gap-x-4">
       <Image
@@ -29,8 +34,8 @@ export const QuestionBubble = ({ question }: QuestionBubbleProps) => {
         className="block lg:hidden"
       />
 
-      <div className="relative rounded-xl border-2 px-4 py-2 text-sm lg:text-base">
-        <MixedText text={question} />
+      <div className="relative rounded-xl border-2 px-4 py-2 text-base lg:text-lg">
+        <GlossText text={question} enabled={hints} />
         {isEnglish(question) && (
           <button
             type="button"

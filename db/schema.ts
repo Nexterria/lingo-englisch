@@ -4,6 +4,7 @@ import {
   integer,
   pgEnum,
   pgTable,
+  primaryKey,
   serial,
   text,
   unique,
@@ -230,3 +231,27 @@ export const unitTips = pgTable("unit_tips", {
   exampleEn: text("example_en").notNull(),
   exampleFa: text("example_fa").notNull(),
 });
+
+/** Word hints in lessons: meanings, synonyms and forms (pnpm content:import). */
+export const glossary = pgTable("glossary", {
+  id: serial("id").primaryKey(),
+  term: text("term").notNull().unique(),
+  kind: text("kind").notNull().default("word"),
+  level: text("level"),
+  partOfSpeech: text("part_of_speech"),
+  ipa: text("ipa"),
+  audioUrl: text("audio_url"),
+  meaningsFa: text("meanings_fa").array().notNull().default([]),
+  meaningEn: text("meaning_en"),
+  synonyms: text("synonyms").array().notNull().default([]),
+  source: text("source").notNull(),
+});
+
+export const glossaryForms = pgTable(
+  "glossary_forms",
+  {
+    form: text("form").notNull(),
+    term: text("term").notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.form, t.term] })]
+);

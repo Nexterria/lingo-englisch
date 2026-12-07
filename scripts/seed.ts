@@ -107,7 +107,8 @@ const readFile = (
   courses: Map<string, Course>,
   audioByWord: Map<string, string>
 ) => {
-  const rows = parse(readFileSync(file, "utf8"), {
+  // Excel and editors mix Windows (CRLF) and Unix (LF) line endings.
+  const rows = parse(readFileSync(file, "utf8").replace(/\r\n?/g, "\n"), {
     columns: true,
     skip_empty_lines: true,
     trim: true,
@@ -145,13 +146,20 @@ const readFile = (
       fail("at least one wrong answer (wrong_1) is needed.");
 
     let options: Option[];
-    if (type === "ORDER") {
-      const tokens = row.answer.split(/\s+/).filter(Boolean);
+    if (type === "ORDER" || type === "TRANSLATE") {
+      // Tiles without end punctuation, so "station?" does not give itself
+      // away (punctuation is ignored when checking anyway).
+      const strip = (token: string) =>
+        token.replace(/^[«"“(]+|[.,!?؟،؛:»"”)]+$/g, "");
+      const tokens = row.answer.split(/\s+/).map(strip).filter(Boolean);
       if (tokens.length < 2)
-        fail("ORDER answer must contain at least two words.");
+        fail(`${type} answer must contain at least two words.`);
+      const decoys = [
+        ...new Set(wrong.flatMap((cell) => cell.split(/\s+/).map(strip))),
+      ].filter((token) => token && !tokens.includes(token));
       options = [
         ...tokens.map((token, position) => parseOption(token, true, position)),
-        ...wrong.map((token) => parseOption(token, false)),
+        ...decoys.map((token) => parseOption(token, false)),
       ];
     } else if (type === "TYPE" || type === "LISTEN_TYPE") {
       options = row.answer
@@ -429,8 +437,31 @@ const main = async () => {
     wordCount = wordEntries.length;
   }
 
+  // Glossary for the word hints (tap or hover a word in a lesson)
+  const glossaryFile = path.join(generatedDir, "glossary.json");
+  let glossaryCount = 0;
+  if (!process.argv[2] && existsSync(glossaryFile)) {
+    const glossary = JSON.parse(readFileSync(glossaryFile, "utf8")) as {
+      entries: (typeof schema.glossary.$inferInsert)[];
+      forms: (typeof schema.glossaryForms.$inferInsert)[];
+    };
+    await db.delete(schema.glossaryForms);
+    await db.delete(schema.glossary);
+    for (let i = 0; i < glossary.entries.length; i += 1000)
+      await db
+        .insert(schema.glossary)
+        .values(glossary.entries.slice(i, i + 1000))
+        .onConflictDoNothing();
+    for (let i = 0; i < glossary.forms.length; i += 2000)
+      await db
+        .insert(schema.glossaryForms)
+        .values(glossary.forms.slice(i, i + 2000))
+        .onConflictDoNothing();
+    glossaryCount = glossary.entries.length;
+  }
+
   console.log(
-    `Done: ${courses.length} course(s), ${exercises} exercises, ${wordCount} dictionary words, ${tips.length} tips.`
+    `Done: ${courses.length} course(s), ${exercises} exercises, ${wordCount} dictionary words, ${glossaryCount} glossary entries, ${tips.length} tips.`
   );
   await pool.end();
 };

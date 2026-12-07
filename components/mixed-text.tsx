@@ -1,4 +1,4 @@
-import { Fragment } from "react";
+import { Fragment, type ReactNode } from "react";
 
 import { locale } from "@/lib/i18n";
 
@@ -15,9 +15,15 @@ type MixedTextProps = {
   text: string;
   /** Direction of the surrounding text. Default: the UI direction. */
   base?: "ltr" | "rtl";
+  /** Optional renderer for each run, e.g. to add word hints. */
+  render?: (part: string) => ReactNode;
 };
 
-export const MixedText = ({ text, base = locale.dir }: MixedTextProps) => {
+export const MixedText = ({
+  text,
+  base = locale.dir,
+  render = (part) => part,
+}: MixedTextProps) => {
   const rtlPage = base === "rtl";
   const parts = text.split(rtlPage ? LATIN_RUN : PERSIAN_RUN);
 
@@ -31,10 +37,10 @@ export const MixedText = ({ text, base = locale.dir }: MixedTextProps) => {
             dir={rtlPage ? "ltr" : "rtl"}
             lang={rtlPage ? "en" : "fa"}
           >
-            {part}
+            {render(part)}
           </bdi>
         ) : (
-          <Fragment key={i}>{part}</Fragment>
+          <Fragment key={i}>{render(part)}</Fragment>
         )
       )}
     </>

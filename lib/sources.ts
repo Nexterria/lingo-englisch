@@ -4,7 +4,7 @@ export const SOURCES = [
     name: "openjam",
     url: "https://github.com/amirj4m/openjam",
     content:
-      "Wortschatz A1–C1, persische Bedeutungen, IPA, Aussprache (MP3), Themen",
+      "Wortschatz A1–C1, persische Bedeutungen, Synonyme (über WordNet), Wortformen, IPA, Aussprache (MP3), Themen",
     license: "MIT",
     licenseUrl: "https://github.com/amirj4m/openjam/blob/main/LICENSE",
     note: "Persische Übersetzungen teilweise KI-erstellt und von Muttersprachlern geprüft (laut Projekt). Basiert auf Princeton WordNet.",
@@ -25,6 +25,15 @@ export const SOURCES = [
     license: "CC BY 4.0",
     licenseUrl: "https://creativecommons.org/licenses/by/4.0/",
     note: "EnglishCue (englishcue.app), CC BY 4.0.",
+  },
+  {
+    name: "Tatoeba",
+    url: "https://tatoeba.org/en/downloads",
+    content:
+      "Englisch–persische Satzpaare für „Sätze übersetzen“ (nur wenn selbst heruntergeladen)",
+    license: "CC BY 2.0 FR",
+    licenseUrl: "https://creativecommons.org/licenses/by/2.0/fr/",
+    note: "Sätze von der Tatoeba-Community.",
   },
   {
     name: "emojibase",
