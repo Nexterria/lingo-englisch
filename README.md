@@ -110,6 +110,10 @@ content changed, because it **resets the progress**. Logs:
 - The database runs only inside the Codespace (`.devcontainer/docker-compose.yml`).
   Its password is a fixed local default, not a secret. Do not expose the app
   publicly: there is no login, and `/admin` can change all content.
+- Pronunciation: one voice everywhere, the most natural female English voice
+  of the device (browser speech, no AI service). Change it under `/settings`.
+  More natural voices: Edge ("Natural" voices) or on iPhone under Settings →
+  Accessibility → Spoken Content → Voices (English, "Enhanced"/"Premium").
 - Font: Vazirmatn (SIL Open Font License), loaded from the npm package, no CDN.
 - `/review` contains spaced-repetition cards, `/settings` contains the daily XP
   goal and listening preference, and `/quests` shows the 14-day activity chart

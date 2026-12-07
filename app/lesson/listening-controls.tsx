@@ -5,7 +5,7 @@ import { useCallback, useEffect } from "react";
 import { Volume2 } from "lucide-react";
 
 import { t } from "@/lib/i18n";
-import { playAudio, speakEnglish } from "@/lib/speech";
+import { pronounce } from "@/lib/speech";
 
 type ListeningControlsProps = {
   text: string;
@@ -16,13 +16,7 @@ export const ListeningControls = ({
   text,
   audioSrc,
 }: ListeningControlsProps) => {
-  const play = useCallback(
-    () =>
-      audioSrc
-        ? playAudio(audioSrc, () => speakEnglish(text))
-        : speakEnglish(text),
-    [audioSrc, text]
-  );
+  const play = useCallback(() => pronounce(text, audioSrc), [audioSrc, text]);
 
   useEffect(() => {
     play();
@@ -40,7 +34,7 @@ export const ListeningControls = ({
       </button>
       <button
         type="button"
-        onClick={() => speakEnglish(text, 0.7)}
+        onClick={() => pronounce(text, audioSrc, 0.7)}
         className="rounded-xl border-2 px-4 py-2 font-semibold hover:bg-slate-50 dark:hover:bg-accent"
       >
         {t.lesson.listenSlow}

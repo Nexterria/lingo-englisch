@@ -78,6 +78,14 @@ export const fa: Messages = {
     skipListening: "رد کردن تمرین شنیداری",
     skipListeningDescription:
       "وقتی این گزینه روشن است، تمرین به شکل انتخاب واژه و بدون صدا نمایش داده می‌شود.",
+    voice: "صدا",
+    voiceDescription:
+      "این صدا در همه جای برنامه استفاده می‌شود. به طور خودکار طبیعی‌ترین صدای زن انگلیسی دستگاه شما انتخاب می‌شود.",
+    voiceAuto: "خودکار (پیشنهادی)",
+    voiceTest: "گوش دادن",
+    voiceNone: "مرورگر شما صدای انگلیسی ندارد. فایل‌های صوتی پخش می‌شوند.",
+    voiceTip:
+      "نکته: صداهای طبیعی‌تر در مرورگر Edge («Natural») یا در آیفون در Settings → Accessibility → Spoken Content → Voices (انگلیسی، نسخه Enhanced یا Premium) وجود دارند.",
   },
 
   sources: {
@@ -128,6 +136,7 @@ export const fa: Messages = {
     listen: "گوش دادن",
     listenSlow: "آهسته‌تر پخش کن",
     typeAnswer: "پاسخ را به انگلیسی بنویس …",
+    listenQuestion: "چه چیزی می‌شنوید؟",
     removeTile: "حذف",
     explanation: "توضیح",
   },

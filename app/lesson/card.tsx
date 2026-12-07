@@ -5,7 +5,7 @@ import Image from "next/image";
 import { useKey } from "react-use";
 
 import { challenges } from "@/db/schema";
-import { isEnglish, playAudio, speakEnglish } from "@/lib/speech";
+import { isEnglish, pronounce } from "@/lib/speech";
 import { cn } from "@/lib/utils";
 
 type CardProps = {
@@ -39,10 +39,7 @@ export const Card = ({
   const handleClick = useCallback(() => {
     if (disabled) return;
 
-    if (speaks) {
-      if (audioSrc) playAudio(audioSrc, () => speakEnglish(text));
-      else speakEnglish(text);
-    }
+    if (speaks) pronounce(text, audioSrc);
     onClick();
   }, [disabled, onClick, audioSrc, text, speaks]);
 

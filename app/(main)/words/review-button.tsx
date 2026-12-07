@@ -15,7 +15,7 @@ export const ReviewButton = ({ wordId }: { wordId: number }) => {
       type="button"
       size="sm"
       variant="ghost"
-      className="shrink-0 gap-1 px-2"
+      className="h-9 shrink-0 gap-1 px-2"
       disabled={pending}
       aria-label={t.words.addToReview}
       title={t.words.addToReview}
@@ -28,7 +28,7 @@ export const ReviewButton = ({ wordId }: { wordId: number }) => {
       }
     >
       <span aria-hidden>🔁</span>
-      <span>{t.words.addToReview}</span>
+      <span className="hidden md:inline">{t.words.addToReview}</span>
     </Button>
   );
 };

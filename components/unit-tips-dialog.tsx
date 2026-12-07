@@ -14,7 +14,7 @@ import {
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { unitTips } from "@/db/schema";
-import { t } from "@/lib/i18n";
+import { locale, t } from "@/lib/i18n";
 import { speakEnglish } from "@/lib/speech";
 
 type Tip = typeof unitTips.$inferSelect;
@@ -95,7 +95,10 @@ export const UnitTipsDialog = ({ tips }: { tips: Tip[] }) => {
           </p>
         </div>
         {tips.length > 1 && (
-          <div className="flex items-center justify-between gap-2">
+          <div
+            className="flex items-center justify-between gap-2"
+            dir={locale.dir}
+          >
             <Button
               type="button"
               size="sm"

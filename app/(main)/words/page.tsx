@@ -74,17 +74,20 @@ const WordsPage = async ({ searchParams }: WordsPageProps) => {
             name="q"
             defaultValue={q}
             placeholder={t.words.search}
-            className="min-w-[240px] flex-1 rounded-xl border-2 border-slate-200 px-4 py-2 outline-none focus:border-brand-400"
+            className="w-full min-w-0 flex-1 rounded-xl border-2 border-slate-200 bg-transparent px-4 py-2 outline-none focus:border-brand-400"
           />
         </form>
 
-        <div className="mb-3 flex flex-wrap gap-2" dir="ltr">
+        <div
+          className="mb-3 flex gap-2 overflow-x-auto pb-1 sm:flex-wrap"
+          dir="ltr"
+        >
           {[undefined, ...LEVELS].map((l) => (
             <Link
               key={l ?? "all"}
               href={link({ level: l })}
               className={cn(
-                "rounded-xl border-2 px-3 py-1 text-sm font-bold",
+                "shrink-0 whitespace-nowrap rounded-xl border-2 px-3 py-1 text-sm font-bold",
                 level === l
                   ? "border-brand-500 bg-brand-50 text-brand-600"
                   : "border-slate-200 text-slate-500 hover:bg-slate-50"
@@ -95,11 +98,11 @@ const WordsPage = async ({ searchParams }: WordsPageProps) => {
           ))}
         </div>
 
-        <div className="mb-6 flex flex-wrap gap-1.5">
+        <div className="-mx-6 mb-6 flex gap-1.5 overflow-x-auto px-6 pb-2 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 sm:pb-0">
           <Link
             href={link({ topic: undefined })}
             className={cn(
-              "rounded-full border px-3 py-1 text-sm",
+              "shrink-0 whitespace-nowrap rounded-full border px-3 py-1 text-sm",
               !topic
                 ? "border-brand-500 bg-brand-50 text-brand-600"
                 : "border-slate-200 text-slate-500"
@@ -112,7 +115,7 @@ const WordsPage = async ({ searchParams }: WordsPageProps) => {
               key={slug}
               href={link({ topic: slug })}
               className={cn(
-                "rounded-full border px-3 py-1 text-sm",
+                "shrink-0 whitespace-nowrap rounded-full border px-3 py-1 text-sm",
                 topic === slug
                   ? "border-brand-500 bg-brand-50 text-brand-600"
                   : "border-slate-200 text-slate-500 hover:bg-slate-50"
@@ -133,52 +136,62 @@ const WordsPage = async ({ searchParams }: WordsPageProps) => {
 
         <ul className="divide-y-2 divide-slate-100 rounded-2xl border-2">
           {list.map((w) => (
-            <li key={w.id} className="flex items-start gap-3 p-4">
-              <div className="w-10 shrink-0 text-center text-3xl leading-none">
-                {w.emoji ?? ""}
-              </div>
-              <div className="min-w-0 flex-1">
-                <div
-                  className="flex flex-wrap items-baseline gap-x-2"
-                  dir="ltr"
-                >
-                  <span
-                    lang="en"
-                    className="text-lg font-bold text-neutral-800"
-                  >
-                    {w.english}
-                  </span>
-                  {w.ipa && (
-                    <span className="text-sm text-slate-500">/{w.ipa}/</span>
-                  )}
-                  <span className="rounded-md bg-slate-100 px-1.5 text-xs font-bold text-slate-500">
-                    {w.level}
-                  </span>
-                  {w.partOfSpeech && (
-                    <span className="text-xs italic text-slate-400">
-                      {w.partOfSpeech}
-                    </span>
-                  )}
+            <li key={w.id} className="flex gap-3 p-3 sm:p-4">
+              {w.emoji && (
+                <div className="w-8 shrink-0 pt-1 text-center text-2xl leading-none sm:w-10 sm:text-3xl">
+                  {w.emoji}
                 </div>
-                <p dir="rtl" lang="fa" className="text-start text-neutral-700">
+              )}
+              <div className="min-w-0 flex-1">
+                <div className="flex items-start justify-between gap-2">
+                  <div
+                    className="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-0.5"
+                    dir="ltr"
+                  >
+                    <span
+                      lang="en"
+                      className="break-words text-lg font-bold text-neutral-800"
+                    >
+                      {w.english}
+                    </span>
+                    {w.ipa && (
+                      <span className="text-sm text-slate-500">/{w.ipa}/</span>
+                    )}
+                    <span className="rounded-md bg-slate-100 px-1.5 text-xs font-bold text-slate-500 dark:bg-slate-800 dark:text-slate-300">
+                      {w.level}
+                    </span>
+                    {w.partOfSpeech && (
+                      <span className="text-xs italic text-slate-400">
+                        {w.partOfSpeech}
+                      </span>
+                    )}
+                  </div>
+                  <div className="-me-1 -mt-1 flex shrink-0 items-center">
+                    <PlayButton
+                      word={w.english}
+                      audioUrl={w.audioUrl}
+                      label={t.words.play}
+                    />
+                    <ReviewButton wordId={w.id} />
+                  </div>
+                </div>
+                <p
+                  dir="rtl"
+                  lang="fa"
+                  className="mt-1 text-start leading-relaxed text-neutral-700"
+                >
                   {w.meaningFa}
                 </p>
                 {w.exampleEn && (
                   <p
                     dir="ltr"
                     lang="en"
-                    className="text-sm italic text-slate-500"
+                    className="mt-1 text-sm italic text-slate-500"
                   >
                     {w.exampleEn}
                   </p>
                 )}
               </div>
-              <PlayButton
-                word={w.english}
-                audioUrl={w.audioUrl}
-                label={t.words.play}
-              />
-              <ReviewButton wordId={w.id} />
             </li>
           ))}
         </ul>

@@ -77,6 +77,15 @@ export const de = {
     skipListening: "Hörübung überspringen",
     skipListeningDescription:
       "Ohne Ton wird die Aufgabe als normale Wortauswahl angezeigt.",
+    voice: "Stimme",
+    voiceDescription:
+      "Diese Stimme spricht überall in der App. Automatisch wird die natürlichste weibliche englische Stimme deines Geräts gewählt.",
+    voiceAuto: "Automatisch (empfohlen)",
+    voiceTest: "Anhören",
+    voiceNone:
+      "Dein Browser hat keine englische Stimme. Es werden Audiodateien abgespielt.",
+    voiceTip:
+      "Tipp: Natürlichere Stimmen gibt es im Edge-Browser („Natural“) oder auf dem iPhone unter Einstellungen → Bedienungshilfen → Gesprochene Inhalte → Stimmen (Englisch, „Erweitert“ oder „Premium“ laden).",
   },
 
   sources: {
@@ -128,6 +137,7 @@ export const de = {
     listenSlow: "Langsamer sprechen",
     typeAnswer: "Antwort auf Englisch eingeben …",
     removeTile: "entfernen",
+    listenQuestion: "Was hörst du?",
     explanation: "Erklärung",
   },
 

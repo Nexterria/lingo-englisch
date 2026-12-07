@@ -191,13 +191,15 @@ export const Quiz = ({
     } else if (challenge.type === "ORDER") {
       try {
         const selectedIds = JSON.parse(response) as number[];
-        const expectedIds = options
+        const said = selectedIds
+          .map((id) => options.find((option) => option.id === id)?.text ?? "")
+          .join(" ");
+        const expected = options
           .filter((option) => option.correct)
           .sort((a, b) => a.position - b.position)
-          .map((option) => option.id);
-        correct =
-          selectedIds.length === expectedIds.length &&
-          selectedIds.every((id, index) => id === expectedIds[index]);
+          .map((option) => option.text)
+          .join(" ");
+        correct = normalizeAnswer(said) === normalizeAnswer(expected);
       } catch {
         correct = false;
       }
@@ -332,7 +334,11 @@ export const Quiz = ({
   }
 
   const title =
-    challenge.type === "ASSIST" ? t.lesson.selectMeaning : challenge.question;
+    challenge.type === "ASSIST"
+      ? t.lesson.selectMeaning
+      : listeningChallenge && !skipListening
+        ? t.lesson.listenQuestion
+        : challenge.question;
   return (
     <>
       {incorrectAudio}

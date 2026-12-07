@@ -322,7 +322,7 @@ export const buildVocabularyRows = (
           ...unit,
           lesson,
           type: "TYPE",
-          question: `${typeWord.meaningFa} auf Englisch?`,
+          question: `Schreibe auf Englisch: „${typeWord.meaningFa}“`,
           answer: typeWord.english,
           wrong: [],
           explanation_fa: explanation(typeWord),
@@ -366,9 +366,11 @@ export const buildVocabularyRows = (
 
       const orderWord = lessonWords.find((w) => {
         const count = w.exampleEn?.trim().split(/\s+/).length ?? 0;
-        return count >= 2 && count <= 8 && !!w.exampleFa;
+        return count >= 3 && count <= 8;
       });
-      if (orderWord?.exampleEn && orderWord.exampleFa) {
+      // openjam's Persian examples are not translations of the English
+      // ones, so the word and its meaning are the hint instead.
+      if (orderWord?.exampleEn) {
         const sentenceTokens = new Set(
           orderWord.exampleEn.toLowerCase().split(/\s+/)
         );
@@ -381,7 +383,7 @@ export const buildVocabularyRows = (
           ...unit,
           lesson,
           type: "ORDER",
-          question: orderWord.exampleFa,
+          question: `Bilde den Satz mit „${orderWord.english}“ (${orderWord.meaningFa}).`,
           answer: orderWord.exampleEn,
           wrong: decoys,
           explanation_fa: explanation(orderWord),

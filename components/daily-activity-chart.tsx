@@ -10,12 +10,17 @@ import { localDateKey } from "@/lib/daily-date";
 
 type ActivityData = Awaited<ReturnType<typeof getDailyActivity>>;
 
-const WIDTH = 720;
-const HEIGHT = 280;
-const LEFT = 44;
-const RIGHT = 12;
-const TOP = 16;
-const BOTTOM = 48;
+// Drawn at roughly the size it is shown, so the labels stay readable.
+const WIDTH = 360;
+const HEIGHT = 180;
+const LEFT = 34;
+const RIGHT = 4;
+const TOP = 10;
+const BOTTOM = 26;
+
+// "2026-12-07" → "7.12."
+const shortDate = (date: string) =>
+  `${Number(date.slice(8, 10))}.${Number(date.slice(5, 7))}.`;
 
 export const DailyActivityChart = () => {
   const [data, setData] = useState<ActivityData>([]);
@@ -35,7 +40,7 @@ export const DailyActivityChart = () => {
   const maxXp = Math.max(10, ...data.map((day) => day.xp));
   const plotWidth = WIDTH - LEFT - RIGHT;
   const plotHeight = HEIGHT - TOP - BOTTOM;
-  const barWidth = 22;
+  const barWidth = 14;
   const gap = (plotWidth - data.length * barWidth) / (data.length - 1);
   const ticks = [0, Math.round(maxXp / 2), maxXp];
 
@@ -46,7 +51,7 @@ export const DailyActivityChart = () => {
         viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
         role="img"
         aria-label={t.quests.chartLabel}
-        className="w-full overflow-visible"
+        className="w-full max-w-xl overflow-visible"
       >
         {ticks.map((tick) => {
           const y = TOP + plotHeight - (tick / maxXp) * plotHeight;
@@ -61,10 +66,10 @@ export const DailyActivityChart = () => {
                 strokeOpacity="0.15"
               />
               <text
-                x={LEFT - 8}
+                x={LEFT - 6}
                 y={y + 4}
                 textAnchor="end"
-                className="fill-current text-[11px] text-muted-foreground"
+                className="fill-current text-[10px] text-muted-foreground"
               >
                 {formatNumber(tick)}
               </text>
@@ -72,11 +77,11 @@ export const DailyActivityChart = () => {
           );
         })}
         <text
-          x={12}
+          x={8}
           y={TOP + plotHeight / 2}
-          transform={`rotate(-90 12 ${TOP + plotHeight / 2})`}
+          transform={`rotate(-90 8 ${TOP + plotHeight / 2})`}
           textAnchor="middle"
-          className="fill-current text-[11px] text-muted-foreground"
+          className="fill-current text-[10px] text-muted-foreground"
         >
           XP
         </text>
@@ -100,11 +105,11 @@ export const DailyActivityChart = () => {
               </rect>
               <text
                 x={x + barWidth / 2}
-                y={HEIGHT - 18}
+                y={HEIGHT - 8}
                 textAnchor="middle"
-                className="fill-current text-[10px] text-muted-foreground"
+                className="fill-current text-[9px] text-muted-foreground"
               >
-                {day.date.slice(5)}
+                {index % 2 === data.length % 2 ? "" : shortDate(day.date)}
               </text>
             </g>
           );

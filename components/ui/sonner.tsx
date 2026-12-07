@@ -10,7 +10,9 @@ const Toaster = ({ ...props }: ToasterProps) => {
 
   useEffect(() => {
     const updateTheme = () =>
-      setTheme(document.documentElement.classList.contains("dark") ? "dark" : "light");
+      setTheme(
+        document.documentElement.classList.contains("dark") ? "dark" : "light"
+      );
 
     updateTheme();
     const observer = new MutationObserver(updateTheme);

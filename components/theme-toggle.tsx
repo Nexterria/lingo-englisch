@@ -1,7 +1,7 @@
 "use client";
 
 import { Moon, Sun } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useSyncExternalStore } from "react";
 
 import { t } from "@/lib/i18n";
 
@@ -11,19 +11,26 @@ type ThemeToggleProps = {
   className?: string;
 };
 
-export const ThemeToggle = ({ className }: ThemeToggleProps) => {
-  const [isDark, setIsDark] = useState(false);
+// Follows the "dark" class on <html>, which the init script sets before
+// the first paint.
+const subscribe = (onChange: () => void) => {
+  const observer = new MutationObserver(onChange);
+  observer.observe(document.documentElement, {
+    attributes: true,
+    attributeFilter: ["class"],
+  });
+  return () => observer.disconnect();
+};
+const getIsDark = () => document.documentElement.classList.contains("dark");
 
-  useEffect(() => {
-    setIsDark(document.documentElement.classList.contains("dark"));
-  }, []);
+export const ThemeToggle = ({ className }: ThemeToggleProps) => {
+  const isDark = useSyncExternalStore(subscribe, getIsDark, () => false);
 
   const toggleTheme = () => {
     const nextIsDark = !document.documentElement.classList.contains("dark");
     document.documentElement.classList.toggle("dark", nextIsDark);
     document.documentElement.style.colorScheme = nextIsDark ? "dark" : "light";
     localStorage.setItem("lingo-theme", nextIsDark ? "dark" : "light");
-    setIsDark(nextIsDark);
   };
 
   return (

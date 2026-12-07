@@ -17,6 +17,12 @@ type ChallengeProps = {
   onResponseChange: (value: string) => void;
 };
 
+const PairBadge = ({ n }: { n: number }) => (
+  <span className="me-2 inline-flex h-6 w-6 items-center justify-center rounded-full bg-sky-500 text-xs font-bold text-white">
+    {n}
+  </span>
+);
+
 export const Challenge = ({
   options,
   onSelect,
@@ -116,7 +122,10 @@ export const Challenge = ({
         return [option.id, { english, persian }] as const;
       })
     );
-    const persianOptions = [...options].reverse();
+    // Stable shuffle, so the Persian column is not in the same order.
+    const persianOptions = [...options].sort(
+      (a, b) => ((a.id * 7919) % 13) - ((b.id * 7919) % 13) || a.id - b.id
+    );
 
     const match = (persianId: number) => {
       if (selectedEnglishId === undefined) return;
@@ -135,9 +144,9 @@ export const Challenge = ({
     return (
       <div className="grid grid-cols-2 gap-3">
         <div className="flex flex-col gap-2">
-          {options.map((option) => {
+          {options.map((option, index) => {
             const pair = pairById.get(option.id)!;
-            const isMatched = matches[option.id] === option.id;
+            const isMatched = option.id in matches;
             return (
               <button
                 type="button"
@@ -149,11 +158,13 @@ export const Challenge = ({
                   selectedEnglishId === option.id &&
                     "border-brand-500 bg-brand-50 text-brand-700",
                   isMatched &&
-                    "border-emerald-300 bg-emerald-50 text-emerald-700"
+                    selectedEnglishId !== option.id &&
+                    "border-sky-300 bg-sky-50 text-sky-800 dark:bg-sky-950 dark:text-sky-100"
                 )}
                 dir="ltr"
                 lang="en"
               >
+                {isMatched && <PairBadge n={index + 1} />}
                 {pair.english}
               </button>
             );
@@ -162,7 +173,13 @@ export const Challenge = ({
         <div className="flex flex-col gap-2">
           {persianOptions.map((option) => {
             const pair = pairById.get(option.id)!;
-            const isMatched = Object.values(matches).includes(option.id);
+            const partner = Object.entries(matches).find(
+              ([, persianId]) => persianId === option.id
+            );
+            const isMatched = !!partner;
+            const partnerIndex = partner
+              ? options.findIndex((o) => o.id === Number(partner[0]))
+              : -1;
             return (
               <button
                 type="button"
@@ -172,11 +189,12 @@ export const Challenge = ({
                 className={cn(
                   "min-h-14 rounded-xl border-2 border-b-4 bg-white p-2 text-start dark:bg-card",
                   isMatched &&
-                    "border-emerald-300 bg-emerald-50 text-emerald-700"
+                    "border-sky-300 bg-sky-50 text-sky-800 dark:bg-sky-950 dark:text-sky-100"
                 )}
                 dir="rtl"
                 lang="fa"
               >
+                {isMatched && <PairBadge n={partnerIndex + 1} />}
                 {pair.persian}
               </button>
             );
