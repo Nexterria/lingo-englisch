@@ -70,7 +70,9 @@ Units are sorted by level, rows keep their order. Answers are shuffled.
 Pictures go into `public/img/`. Sources for vocabulary and sentences:
 [`content/SOURCES.md`](content/SOURCES.md).
 
-Load the file into the database (**deletes progress**):
+Load the file into the database. Your progress (finished exercises,
+reviews, points, streak) is kept; only exercises whose text changed start
+again. To start from zero: `pnpm db:seed --reset`.
 
 ```bash
 pnpm db:seed
@@ -86,7 +88,7 @@ changes can also be made in the browser under `/admin`.
 | `pnpm dev` | Start the app on port 3000 |
 | `pnpm content:import` | Download free word lists into `content/generated/` |
 | `pnpm db:setup` | Create tables and load `content/lessons.csv` plus `content/generated/` |
-| `pnpm db:seed` | Reload content only (resets progress) |
+| `pnpm db:seed` | Reload content, keeps your progress (`--reset` deletes it) |
 | `pnpm db:studio` | Look into the database |
 | `pnpm test` | Run unit tests |
 
@@ -110,7 +112,7 @@ stays in a Docker volume.
 6. Open `http://<IP of the Pi>:3000` (IP: `hostname -I`).
 
 Update after a `git pull`: repeat step 4 (it rebuilds and reloads the
-content, **resets the progress**), then step 5. Logs:
+content and keeps your progress), then step 5. Logs:
 `docker compose --env-file .env.docker logs -f app`.
 
 ## Notes

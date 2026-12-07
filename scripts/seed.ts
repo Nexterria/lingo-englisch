@@ -6,9 +6,12 @@
  *
  * Usage:  pnpm db:seed               (the files above)
  *         pnpm db:seed my-file.csv   (only this CSV, same columns)
+ *         pnpm db:seed --reset       (also delete the learning progress)
  *
- * WARNING: deletes all courses AND the learner's progress, then inserts the
- * content again.
+ * Deletes all content and inserts it again. The learning progress (finished
+ * exercises, reviews, points, hearts, streak) is kept: exercises are matched
+ * by level, type, question and correct answer, so they survive new imports
+ * and regrouped lessons. Exercises whose text changed start again.
  *
  * Columns (one row = one exercise):
  *   course, level, unit, unit_description, unit_icon (optional), lesson,
@@ -284,12 +287,162 @@ const readTips = (file: string) => {
   return records.map(({ record }) => record);
 };
 
+/* ---------- keep the learning progress across reloads ---------- */
+
+/** Identifies an exercise independent of its database id. */
+const progressKey = (
+  level: string,
+  type: string,
+  question: string,
+  correct: string[]
+) =>
+  createHash("sha1")
+    .update(
+      [level, type, question.trim(), [...correct].sort().join("\u0001")].join(
+        "\u0000"
+      )
+    )
+    .digest("hex");
+
+type SavedProgress = {
+  progress: { user_id: string; completed: boolean; key: string }[];
+  reviews: (Record<string, unknown> & {
+    key: string | null;
+    english: string | null;
+  })[];
+  activeCourse: { user_id: string; title: string }[];
+};
+
+const KEY_SQL = `
+  select c.id,
+         u.level,
+         c.type::text as type,
+         c.question,
+         coalesce(array_agg(o.text) filter (where o.correct), '{}') as correct
+  from challenges c
+  join lessons l on l.id = c.lesson_id
+  join units u on u.id = l.unit_id
+  left join challenge_options o on o.challenge_id = c.id
+  group by c.id, u.level`;
+
+const saveProgress = async (pool: Pool): Promise<SavedProgress> => {
+  const keyed = await pool.query<{
+    id: number;
+    level: string;
+    type: string;
+    question: string;
+    correct: string[];
+  }>(KEY_SQL);
+  const keyById = new Map(
+    keyed.rows.map((r) => [
+      r.id,
+      progressKey(r.level, r.type, r.question, r.correct),
+    ])
+  );
+
+  const progress = await pool.query<{
+    user_id: string;
+    challenge_id: number;
+    completed: boolean;
+  }>("select user_id, challenge_id, completed from challenge_progress");
+  const reviews = await pool.query<
+    Record<string, unknown> & {
+      challenge_id: number | null;
+      english: string | null;
+    }
+  >(
+    `select r.user_id, r.challenge_id, w.english, r.ease, r.interval_days,
+            r.due_at, r.reps, r.lapses, r.last_result
+     from reviews r left join words w on w.id = r.word_id`
+  );
+  const activeCourse = await pool.query<{ user_id: string; title: string }>(
+    `select p.user_id, c.title from user_progress p
+     join courses c on c.id = p.active_course_id`
+  );
+
+  return {
+    progress: progress.rows
+      .filter((p) => keyById.has(p.challenge_id))
+      .map((p) => ({
+        user_id: p.user_id,
+        completed: p.completed,
+        key: keyById.get(p.challenge_id)!,
+      })),
+    reviews: reviews.rows.map(({ challenge_id, ...r }) => ({
+      ...r,
+      key: challenge_id ? (keyById.get(challenge_id) ?? null) : null,
+    })),
+    activeCourse: activeCourse.rows,
+  };
+};
+
+const restoreProgress = async (
+  pool: Pool,
+  saved: SavedProgress,
+  challengeIdByKey: Map<string, number>
+) => {
+  let exercises = 0;
+  for (const p of saved.progress) {
+    const id = challengeIdByKey.get(p.key);
+    if (!id) continue;
+    await pool.query(
+      `insert into challenge_progress (user_id, challenge_id, completed)
+       values ($1, $2, $3) on conflict do nothing`,
+      [p.user_id, id, p.completed]
+    );
+    exercises++;
+  }
+
+  let reviews = 0;
+  for (const r of saved.reviews) {
+    const challengeId = r.key ? challengeIdByKey.get(r.key) : undefined;
+    const word = r.english
+      ? await pool.query<{ id: number }>(
+          "select id from words where english = $1",
+          [r.english]
+        )
+      : null;
+    const wordId = word?.rows[0]?.id;
+    if (!challengeId && !wordId) continue;
+    await pool.query(
+      `insert into reviews (user_id, challenge_id, word_id, ease, interval_days,
+                            due_at, reps, lapses, last_result)
+       values ($1, $2, $3, $4, $5, $6, $7, $8, $9) on conflict do nothing`,
+      [
+        r.user_id,
+        challengeId ?? null,
+        challengeId ? null : wordId,
+        r.ease,
+        r.interval_days,
+        r.due_at,
+        r.reps,
+        r.lapses,
+        r.last_result,
+      ]
+    );
+    reviews++;
+  }
+
+  for (const a of saved.activeCourse)
+    await pool.query(
+      `update user_progress set active_course_id =
+         (select id from courses where title = $2 order by id limit 1)
+       where user_id = $1`,
+      [a.user_id, a.title]
+    );
+
+  return `Progress kept: ${exercises} finished exercises, ${reviews} reviews.`;
+};
+
 const main = async () => {
   if (!process.env.DATABASE_URL) throw new Error("DATABASE_URL is not set.");
 
+  const args = process.argv.slice(2);
+  const reset = args.includes("--reset");
+  const fileArg = args.find((a) => !a.startsWith("--"));
   const generatedDir = path.resolve("content/generated");
-  const files = process.argv[2]
-    ? [path.resolve(process.argv[2])]
+  const files = fileArg
+    ? [path.resolve(fileArg)]
     : [
         path.resolve("content/lessons.csv"),
         ...(existsSync(generatedDir)
@@ -322,9 +475,15 @@ const main = async () => {
     `Seeding database from ${files.map((f) => path.relative(process.cwd(), f)).join(", ")} …`
   );
 
-  // Deleting courses cascades to units, lessons, exercises, options and progress.
-  await db.delete(schema.userProgress);
+  // Remember the progress before the content is replaced (see top of file).
+  const saved = reset ? null : await saveProgress(pool);
+  if (reset) await db.delete(schema.userProgress);
+  else await db.update(schema.userProgress).set({ activeCourseId: null });
+
+  // Deleting courses cascades to units, lessons, exercises, options and
+  // their progress; it is restored below.
   await db.delete(schema.courses);
+  const challengeIdByKey = new Map<string, number>();
 
   let exercises = 0;
 
@@ -378,6 +537,17 @@ const main = async () => {
           });
 
         const idByOrder = new Map(inserted.map((c) => [c.order, c.id]));
+        lesson.challenges.forEach((challenge, ci) =>
+          challengeIdByKey.set(
+            progressKey(
+              unit.level,
+              challenge.type,
+              challenge.question,
+              challenge.options.filter((o) => o.correct).map((o) => o.text)
+            ),
+            idByOrder.get(ci + 1)!
+          )
+        );
         await db.insert(schema.challengeOptions).values(
           lesson.challenges.flatMap((challenge, ci) =>
             challenge.options.map((o) => ({
@@ -412,7 +582,7 @@ const main = async () => {
   // Dictionary for the "Wörter" page
   await db.delete(schema.words);
   let wordCount = 0;
-  if (!process.argv[2] && wordEntries.length > 0) {
+  if (!fileArg && wordEntries.length > 0) {
     for (let i = 0; i < wordEntries.length; i += 500) {
       await db
         .insert(schema.words)
@@ -440,7 +610,7 @@ const main = async () => {
   // Glossary for the word hints (tap or hover a word in a lesson)
   const glossaryFile = path.join(generatedDir, "glossary.json");
   let glossaryCount = 0;
-  if (!process.argv[2] && existsSync(glossaryFile)) {
+  if (!fileArg && existsSync(glossaryFile)) {
     const glossary = JSON.parse(readFileSync(glossaryFile, "utf8")) as {
       entries: (typeof schema.glossary.$inferInsert)[];
       forms: (typeof schema.glossaryForms.$inferInsert)[];
@@ -460,8 +630,12 @@ const main = async () => {
     glossaryCount = glossary.entries.length;
   }
 
+  const restored = saved
+    ? await restoreProgress(pool, saved, challengeIdByKey)
+    : "progress reset";
+
   console.log(
-    `Done: ${courses.length} course(s), ${exercises} exercises, ${wordCount} dictionary words, ${glossaryCount} glossary entries, ${tips.length} tips.`
+    `Done: ${courses.length} course(s), ${exercises} exercises, ${wordCount} dictionary words, ${glossaryCount} glossary entries, ${tips.length} tips. ${restored}`
   );
   await pool.end();
 };
