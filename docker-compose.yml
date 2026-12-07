@@ -28,6 +28,8 @@ services:
       args:
         NEXT_PUBLIC_UI_LANG: ${UI_LANG:-de}
     image: lingo-app
+    # Always build from the current code (after git pull)
+    pull_policy: build
     restart: unless-stopped
     depends_on:
       db:
@@ -45,6 +47,9 @@ services:
       context: .
       target: tools
     image: lingo-tools
+    # Always build from the current code, otherwise an old image with an
+    # old database schema is used after git pull
+    pull_policy: build
     profiles: ["setup"]
     depends_on:
       db:

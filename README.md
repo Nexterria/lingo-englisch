@@ -109,8 +109,8 @@ stays in a Docker volume.
 5. Start the app: `docker compose --env-file .env.docker up -d --build`
 6. Open `http://<IP of the Pi>:3000` (IP: `hostname -I`).
 
-Update after a `git pull`: repeat step 5. Repeat step 4 only when the
-content changed, because it **resets the progress**. Logs:
+Update after a `git pull`: repeat step 4 (it rebuilds and reloads the
+content, **resets the progress**), then step 5. Logs:
 `docker compose --env-file .env.docker logs -f app`.
 
 ## Notes
