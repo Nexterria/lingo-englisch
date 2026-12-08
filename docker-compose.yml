@@ -59,6 +59,9 @@ services:
     volumes:
       # Keep downloads between runs.
       - import-cache:/app/.cache
+      # Progress backup, outside the repository folder: it survives a new
+      # clone, "docker compose down -v" and a deleted project folder.
+      - ${LINGO_BACKUP_DIR:-${HOME}/lingo-backups}:/app/backups
 
 volumes:
   db-data:

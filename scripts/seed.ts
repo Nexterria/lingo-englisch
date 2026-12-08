@@ -26,7 +26,14 @@
  */
 import "dotenv/config";
 import { createHash } from "node:crypto";
-import { existsSync, readFileSync, readdirSync } from "node:fs";
+import {
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  readdirSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import path from "node:path";
 
 import { parse } from "csv-parse/sync";
@@ -311,6 +318,8 @@ type SavedProgress = {
     english: string | null;
   })[];
   activeCourse: { user_id: string; title: string }[];
+  users: Record<string, unknown>[];
+  activity: Record<string, unknown>[];
 };
 
 const KEY_SQL = `
@@ -373,6 +382,57 @@ const saveProgress = async (pool: Pool): Promise<SavedProgress> => {
       key: challenge_id ? (keyById.get(challenge_id) ?? null) : null,
     })),
     activeCourse: activeCourse.rows,
+    users: (
+      await pool.query(
+        `select user_id, user_name, user_image_src, hearts, points, daily_goal
+         from user_progress`
+      )
+    ).rows,
+    activity: (
+      await pool.query(
+        `select user_id, activity_date, xp, lessons, reviews from daily_activity`
+      )
+    ).rows,
+  };
+};
+
+/* A copy of the progress in a file (backups/), so it also survives a new
+   database: a fresh clone, another computer or "docker compose down -v". */
+const BACKUP_DIR = path.resolve(process.env.BACKUP_DIR ?? "backups");
+const LATEST = path.join(BACKUP_DIR, "progress-latest.json");
+
+const hasProgress = (saved: SavedProgress) =>
+  saved.progress.length > 0 ||
+  saved.reviews.length > 0 ||
+  saved.users.length > 0;
+
+const writeBackup = (saved: SavedProgress) => {
+  mkdirSync(BACKUP_DIR, { recursive: true });
+  const json = JSON.stringify({
+    version: 1,
+    savedAt: new Date().toISOString(),
+    ...saved,
+  });
+  writeFileSync(LATEST, json);
+  const stamp = new Date().toISOString().slice(0, 19).replace(/[:T]/g, "-");
+  writeFileSync(path.join(BACKUP_DIR, `progress-${stamp}.json`), json);
+  // keep the 10 newest dated copies
+  readdirSync(BACKUP_DIR)
+    .filter((f) => /^progress-\d{4}-.*\.json$/.test(f))
+    .sort()
+    .slice(0, -10)
+    .forEach((f) => rmSync(path.join(BACKUP_DIR, f)));
+};
+
+const readBackup = (): SavedProgress | null => {
+  if (!existsSync(LATEST)) return null;
+  const data = JSON.parse(readFileSync(LATEST, "utf8"));
+  return {
+    progress: data.progress ?? [],
+    reviews: data.reviews ?? [],
+    activeCourse: data.activeCourse ?? [],
+    users: data.users ?? [],
+    activity: data.activity ?? [],
   };
 };
 
@@ -381,6 +441,27 @@ const restoreProgress = async (
   saved: SavedProgress,
   challengeIdByKey: Map<string, number>
 ) => {
+  for (const u of saved.users)
+    await pool.query(
+      `insert into user_progress
+         (user_id, user_name, user_image_src, hearts, points, daily_goal)
+       values ($1, $2, $3, $4, $5, $6) on conflict do nothing`,
+      [
+        u.user_id,
+        u.user_name,
+        u.user_image_src,
+        u.hearts,
+        u.points,
+        u.daily_goal,
+      ]
+    );
+  for (const a of saved.activity)
+    await pool.query(
+      `insert into daily_activity (user_id, activity_date, xp, lessons, reviews)
+       values ($1, $2, $3, $4, $5) on conflict do nothing`,
+      [a.user_id, a.activity_date, a.xp, a.lessons, a.reviews]
+    );
+
   let exercises = 0;
   for (const p of saved.progress) {
     const id = challengeIdByKey.get(p.key);
@@ -439,6 +520,7 @@ const main = async () => {
 
   const args = process.argv.slice(2);
   const reset = args.includes("--reset");
+  const backupOnly = args.includes("--backup-only");
   const fileArg = args.find((a) => !a.startsWith("--"));
   const generatedDir = path.resolve("content/generated");
   const files = fileArg
@@ -476,7 +558,29 @@ const main = async () => {
   );
 
   // Remember the progress before the content is replaced (see top of file).
-  const saved = reset ? null : await saveProgress(pool);
+  // Empty database (new clone, new computer): take it from the backup file.
+  // --reset: also forget the latest backup, so the next seed starts from
+  // zero too (the dated copies in backups/ stay, to undo a mistake).
+  if (reset && existsSync(LATEST)) rmSync(LATEST);
+  let saved = reset ? null : await saveProgress(pool);
+  let fromBackup = false;
+  if (saved && hasProgress(saved)) writeBackup(saved);
+  else if (saved) {
+    const backup = readBackup();
+    if (backup) {
+      saved = backup;
+      fromBackup = true;
+    }
+  }
+  if (backupOnly) {
+    console.log(
+      saved && hasProgress(saved) && !fromBackup
+        ? `Progress saved to ${path.relative(process.cwd(), LATEST)}.`
+        : "No progress to save."
+    );
+    await pool.end();
+    return;
+  }
   if (reset) await db.delete(schema.userProgress);
   else await db.update(schema.userProgress).set({ activeCourseId: null });
 
@@ -631,7 +735,8 @@ const main = async () => {
   }
 
   const restored = saved
-    ? await restoreProgress(pool, saved, challengeIdByKey)
+    ? (fromBackup ? "From backup file. " : "") +
+      (await restoreProgress(pool, saved, challengeIdByKey))
     : "progress reset";
 
   console.log(

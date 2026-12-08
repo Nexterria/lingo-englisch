@@ -47,3 +47,6 @@ next-env.d.ts
 /content/generated/
 .idea/
 /content/sources/
+
+# progress backups (pnpm db:seed)
+/backups/

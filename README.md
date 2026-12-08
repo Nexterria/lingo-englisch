@@ -74,6 +74,13 @@ Load the file into the database. Your progress (finished exercises,
 reviews, points, streak) is kept; only exercises whose text changed start
 again. To start from zero: `pnpm db:seed --reset`.
 
+Every seed also writes the progress to `backups/progress-latest.json`
+(plus the 10 newest dated copies). If the database is empty, for example
+after a new clone, on another computer or after `docker compose down -v`,
+the seed loads the progress from that file. `pnpm progress:backup` only
+writes the file. `--reset` deletes `progress-latest.json`; the dated copies
+stay, so you can copy one back to `progress-latest.json` if needed.
+
 ```bash
 pnpm db:seed
 ```
@@ -89,6 +96,7 @@ changes can also be made in the browser under `/admin`.
 | `pnpm content:import` | Download free word lists into `content/generated/` |
 | `pnpm db:setup` | Create tables and load `content/lessons.csv` plus `content/generated/` |
 | `pnpm db:seed` | Reload content, keeps your progress (`--reset` deletes it) |
+| `pnpm progress:backup` | Save your progress to `backups/progress-latest.json` |
 | `pnpm db:studio` | Look into the database |
 | `pnpm test` | Run unit tests |
 
@@ -112,7 +120,10 @@ stays in a Docker volume.
 6. Open `http://<IP of the Pi>:3000` (IP: `hostname -I`).
 
 Update after a `git pull`: repeat step 4 (it rebuilds and reloads the
-content and keeps your progress), then step 5. Logs:
+content and keeps your progress), then step 5. The progress backup is in
+`~/lingo-backups/` on the Pi (outside the project folder, set another one
+with `LINGO_BACKUP_DIR` in `.env.docker`), so it survives a new clone too.
+Never use `docker compose down -v`: it deletes the database. Logs:
 `docker compose --env-file .env.docker logs -f app`.
 
 ## Notes
