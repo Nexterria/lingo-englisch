@@ -48,8 +48,7 @@ export const upsertChallengeProgress = async (
 
   const isPractice = !!existingChallengeProgress;
 
-  if (currentUserProgress.hearts === 0 && !isPractice)
-    return { error: "hearts" };
+  // No hearts left is no stop: correct answers fill them up again.
 
   await updateChallengeReview(userId, challengeId, true);
 
@@ -87,9 +86,11 @@ export const upsertChallengeProgress = async (
     })
     .onConflictDoNothing();
 
+  // every correct answer: 10 points and one heart back
   await db
     .update(userProgress)
     .set({
+      hearts: Math.min(currentUserProgress.hearts + 1, MAX_HEARTS),
       points: currentUserProgress.points + 10,
     })
     .where(eq(userProgress.userId, userId));

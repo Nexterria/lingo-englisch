@@ -258,6 +258,32 @@ const sentenceWords = (s: string) =>
     .map((t) => t.replace(/^[«"“(]+|[.,!?؟،؛:»"”)]+$/g, ""))
     .filter(Boolean);
 
+/* ---------- meanings and word classes ---------- */
+
+/** Persian meanings as a set: "انسان، بشر" → {انسان, بشر}. */
+const meaningSet = (w: Word) =>
+  new Set(
+    w.meaningFa
+      .replace(/\([^)]*\)/g, "")
+      .split(/[،,;؛/]/)
+      .map((m) => m.trim())
+      .filter(Boolean)
+  );
+
+/** Two words share a Persian meaning (person / human = انسان). */
+const sameMeaning = (a: Word, b: Word) => {
+  const set = meaningSet(a);
+  return [...meaningSet(b)].some((m) => set.has(m));
+};
+
+// word class of the gap → classes for wrong answers that cannot fit
+const GAP_DECOY_CLASS: Record<string, string[]> = {
+  noun: ["adjective", "adverb"],
+  verb: ["adjective", "adverb"],
+  adjective: ["verb"],
+  adverb: ["noun"],
+};
+
 /* ---------- lessons ---------- */
 
 const grammarRow = (item: GrammarItem) => ({
@@ -295,6 +321,28 @@ export const buildVocabularyLessons = (
     if (!groups.has(key)) groups.set(key, []);
     groups.get(key)!.push(w);
   }
+  // all classes of a spelling ("clean": verb and adjective)
+  const classes = new Map<string, Set<string>>();
+  for (const w of words) {
+    if (!classes.has(w.english)) classes.set(w.english, new Set());
+    classes.get(w.english)!.add(w.partOfSpeech);
+  }
+  const classesOf = (english: string) => classes.get(english) ?? new Set();
+
+  // English words by Persian meaning: other correct answers when writing
+  const byMeaning = new Map<string, Set<string>>();
+  for (const w of words)
+    if (/^[a-z]+$/.test(w.english))
+      for (const m of meaningSet(w)) {
+        if (!byMeaning.has(m)) byMeaning.set(m, new Set());
+        byMeaning.get(m)!.add(w.english);
+      }
+  const synonymsOf = (w: Word) =>
+    [...meaningSet(w)]
+      .flatMap((m) => [...(byMeaning.get(m) ?? [])])
+      .filter((e, i, all) => e !== w.english && all.indexOf(e) === i)
+      .slice(0, 6);
+
   const byLevel = new Map<string, Word[]>();
   for (const w of words) {
     if (!byLevel.has(w.level)) byLevel.set(w.level, []);
@@ -387,7 +435,12 @@ export const buildVocabularyLessons = (
       const half = Math.ceil(lessonWords.length / 2);
       lessonWords.forEach((w, i) => {
         if (i < half) {
-          const others = pickOthers(pool, w, 3, i);
+          const others = pickOthers(
+            pool.filter((o) => !sameMeaning(o, w)),
+            w,
+            3,
+            i
+          );
           if (others.length === 0) return;
           parts.vocabulary.push(
             row({
@@ -399,8 +452,11 @@ export const buildVocabularyLessons = (
             })
           );
         } else {
-          const others = pickOthers(pool, w, 3, i + 1).filter(
-            (o) => o.meaningFa !== w.meaningFa
+          const others = pickOthers(
+            pool.filter((o) => !sameMeaning(o, w)),
+            w,
+            3,
+            i + 1
           );
           if (others.length === 0) return;
           parts.vocabulary.push(
@@ -417,8 +473,11 @@ export const buildVocabularyLessons = (
 
       const listenWord =
         lessonWords.find((w) => !!w.audioUrl) ?? lessonWords[0];
-      const listenOthers = pickOthers(pool, listenWord, 3, 5).filter(
-        (other) => other.meaningFa !== listenWord.meaningFa
+      const listenOthers = pickOthers(
+        pool.filter((o) => !sameMeaning(o, listenWord)),
+        listenWord,
+        3,
+        5
       );
       if (listenOthers.length > 0)
         parts.vocabulary.push(
@@ -509,14 +568,21 @@ export const buildVocabularyLessons = (
         if (parts.gap.length >= 2) break;
         const gap = gapSentence(w);
         if (!gap) continue;
-        const sameKind = (lessonWords.includes(w) ? lessonWords : list).filter(
-          (o) => o.partOfSpeech === w.partOfSpeech
+        // Wrong answers of another word class, so only one answer makes
+        // sense ("six ___ on the bus": men, not happy / again / quickly).
+        const fits = GAP_DECOY_CLASS[w.partOfSpeech] ?? [];
+        const decoyPool = [...lessonWords, ...list, ...neighbours].filter(
+          (o) =>
+            fits.includes(o.partOfSpeech) &&
+            /^[a-z]+$/.test(o.english) &&
+            !classesOf(o.english).has(w.partOfSpeech) &&
+            !sameMeaning(o, w)
         );
         const others = pickOthers(
-          sameKind.length >= 2 ? sameKind : list,
+          [...new Set(decoyPool)].slice(0, 12),
           w,
           3,
-          parts.gap.length + 2
+          parts.gap.length + li
         )
           .map((o) => o.english)
           .filter((text) => text.toLowerCase() !== gap.answer.toLowerCase());
@@ -591,16 +657,19 @@ export const buildVocabularyLessons = (
       const listenTypeWord = spellable.find(
         (w) => w !== typeWord && !!w.audioUrl
       );
-      if (typeWord)
+      if (typeWord) {
+        // every English word with this Persian meaning is correct
+        const synonyms = synonymsOf(typeWord);
         parts.spelling.push(
           row({
             type: "TYPE",
             question: `Schreibe auf Englisch: „${typeWord.meaningFa}“`,
-            answer: typeWord.english,
+            answer: [typeWord.english, ...synonyms].join("|"),
             wrong: [],
-            explanation_fa: `املا: ${typeWord.english}. ${explanation(typeWord)}`,
+            explanation_fa: `املا: ${typeWord.english}.${synonyms.length ? ` این‌ها هم درست‌اند: ${synonyms.join("، ")}.` : ""} ${explanation(typeWord)}`,
           })
         );
+      }
       if (listenTypeWord)
         parts.spelling.push(
           row({

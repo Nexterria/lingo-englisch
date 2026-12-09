@@ -22,7 +22,6 @@ import { isEnglish } from "@/lib/speech";
 
 const PERSIAN = /[\u0600-\u06FF]/;
 import { useSkipListening } from "@/lib/listening-preference";
-import { useHeartsModal } from "@/store/use-hearts-modal";
 import { usePracticeModal } from "@/store/use-practice-modal";
 
 import { GlossaryProvider, GlossText } from "@/components/gloss";
@@ -92,7 +91,6 @@ const QuizInner = ({
   const router = useRouter();
   const skipListening = useSkipListening();
   const [pending, startTransition] = useTransition();
-  const { open: openHeartsModal } = useHeartsModal();
   const { open: openPracticeModal } = usePracticeModal();
 
   useMount(() => {
@@ -269,22 +267,15 @@ const QuizInner = ({
     if (correct) {
       startTransition(() => {
         upsertChallengeProgress(challenge.id, localDateKey())
-          .then((response) => {
-            if (response?.error === "hearts") {
-              openHeartsModal();
-              return;
-            }
-
+          .then(() => {
             void correctControls.play();
             setStatus("correct");
             setPercentage((prev) =>
               challenges.length === 0 ? prev : prev + 100 / challenges.length
             );
 
-            // This is a practice
-            if (initialPercentage === 100) {
-              setHearts((prev) => Math.min(prev + 1, MAX_HEARTS));
-            }
+            // every correct answer gives one heart back
+            setHearts((prev) => Math.min(prev + 1, MAX_HEARTS));
           })
           .catch(() => toast.error(t.errors.generic));
       });
@@ -292,11 +283,6 @@ const QuizInner = ({
       startTransition(() => {
         reduceHearts(challenge.id)
           .then((response) => {
-            if (response?.error === "hearts") {
-              openHeartsModal();
-              return;
-            }
-
             void incorrectControls.play();
             setStatus("wrong");
 

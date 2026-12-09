@@ -83,8 +83,7 @@ export const reduceHearts = async (challengeId: number) => {
     return { error: "practice" };
   }
 
-  if (currentUserProgress.hearts === 0) return { error: "hearts" };
-
+  // at 0 hearts you can keep going; correct answers fill them up again
   await db
     .update(userProgress)
     .set({

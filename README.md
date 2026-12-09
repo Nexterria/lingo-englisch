@@ -48,6 +48,14 @@ label above each exercise):
    from patterns such as "Where is the apple?" = «سیب کجاست؟».
 5. **Rechtschreibung**: write the word from its meaning and after listening.
 
+**Answers that make sense:** when writing a word, every English word with
+the same Persian meaning counts (انسان: person, human, individual). In gap
+texts the wrong answers are of another word class, so only one answer fits
+("six ___ on the bus": men, not handsome).
+
+**Hearts:** a wrong answer costs a heart, a correct one gives 10 points and
+a heart back (up to 5). With 0 hearts you can keep learning.
+
 Phrasal verbs, idioms, collocations and irregular verbs are spread over the
 lessons of their level instead of having units of their own.
 
