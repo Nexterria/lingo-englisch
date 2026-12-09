@@ -77,7 +77,10 @@ export const LessonButton = ({
         }}
       >
         {current ? (
-          <div className="relative h-[102px] w-[102px]">
+          <div
+            id="current-lesson"
+            className="relative h-[102px] w-[102px] scroll-mt-40"
+          >
             <div className="absolute -top-6 start-2.5 z-10 animate-bounce rounded-xl border-2 bg-white px-3 py-2.5 font-bold uppercase tracking-wide text-brand-500">
               {t.learn.start}
               <div

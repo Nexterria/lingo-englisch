@@ -328,6 +328,8 @@ type SavedProgress = {
   activity: Record<string, unknown>[];
   /** Finished lessons: they stay finished even if exercises are added. */
   lessons: { user_id: string; key: string }[];
+  /** The lesson each learner worked on last: the app continues there. */
+  lastLessons: { user_id: string; key: string }[];
 };
 
 const lessonKey = (level: string, unit: string, lesson: string) =>
@@ -424,6 +426,22 @@ const saveProgress = async (pool: Pool): Promise<SavedProgress> => {
       user_id: r.user_id,
       key: lessonKey(r.level, r.unit, r.lesson),
     })),
+    lastLessons: (
+      await pool.query<{
+        user_id: string;
+        level: string;
+        unit: string;
+        lesson: string;
+      }>(
+        `select p.user_id, u.level, u.title as unit, l.title as lesson
+         from user_progress p
+         join lessons l on l.id = p.last_lesson_id
+         join units u on u.id = l.unit_id`
+      )
+    ).rows.map((r) => ({
+      user_id: r.user_id,
+      key: lessonKey(r.level, r.unit, r.lesson),
+    })),
   };
 };
 
@@ -465,6 +483,7 @@ const readBackup = (): SavedProgress | null => {
     users: data.users ?? [],
     activity: data.activity ?? [],
     lessons: data.lessons ?? [],
+    lastLessons: data.lastLessons ?? [],
   };
 };
 
@@ -550,6 +569,15 @@ const restoreProgress = async (
       ]
     );
     reviews++;
+  }
+
+  for (const l of saved.lastLessons) {
+    const id = lessonIdByKey.get(l.key);
+    if (id)
+      await pool.query(
+        "update user_progress set last_lesson_id = $2 where user_id = $1",
+        [l.user_id, id]
+      );
   }
 
   for (const a of saved.activeCourse)

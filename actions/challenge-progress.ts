@@ -33,6 +33,12 @@ export const upsertChallengeProgress = async (
 
   const lessonId = challenge.lessonId;
 
+  // remember where the learner is, to continue there next time
+  await db
+    .update(userProgress)
+    .set({ lastLessonId: lessonId })
+    .where(eq(userProgress.userId, userId));
+
   const existingChallengeProgress = await db.query.challengeProgress.findFirst({
     where: and(
       eq(challengeProgress.userId, userId),

@@ -166,7 +166,36 @@ export const getCourseProgress = cache(async () => {
     limit 1
   `);
 
-  const activeLessonId = result.rows[0]?.id;
+  // Continue where the learner stopped: the last lesson worked on if it is
+  // not finished yet, otherwise the next unfinished lesson after it.
+  const resume = userProgress.lastLessonId
+    ? await db.execute<{ id: number }>(sql`
+        with last as (
+          select u."order" as unit_order, l."order" as lesson_order
+          from ${lessons} l
+          join ${units} u on u.id = l.unit_id
+          where l.id = ${userProgress.lastLessonId}
+            and u.course_id = ${userProgress.activeCourseId}
+        )
+        select l.id
+        from ${lessons} l
+        join ${units} u on u.id = l.unit_id, last
+        where u.course_id = ${userProgress.activeCourseId}
+          and (u."order", l."order") >= (last.unit_order, last.lesson_order)
+          and exists (
+            select 1 from ${challenges} c
+            where c.lesson_id = l.id
+              and not exists (
+                select 1 from ${challengeProgress} p
+                where p.challenge_id = c.id and p.user_id = ${userId} and p.completed
+              )
+          )
+        order by u."order", l."order"
+        limit 1
+      `)
+    : null;
+
+  const activeLessonId = resume?.rows[0]?.id ?? result.rows[0]?.id;
   const activeLesson = activeLessonId
     ? await db.query.lessons.findFirst({
         where: eq(lessons.id, activeLessonId),

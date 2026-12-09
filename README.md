@@ -91,7 +91,8 @@ Pictures go into `public/img/`. Sources for vocabulary and sentences:
 Load the file into the database. Your progress (finished exercises,
 reviews, points, streak) is kept; only exercises whose text changed start
 again. A lesson you finished stays finished, even if new exercises were
-added to it. To start from zero: `pnpm db:seed --reset`.
+added to it. The app also remembers the lesson you worked on last: the
+start page opens the learning path scrolled to it, also after an update. To start from zero: `pnpm db:seed --reset`.
 
 Every seed also writes the progress to `backups/progress-latest.json`
 (plus the 10 newest dated copies). If the database is empty, for example

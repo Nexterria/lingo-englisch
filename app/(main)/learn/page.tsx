@@ -18,6 +18,7 @@ import { formatNumber, t } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
 import { Header } from "./header";
+import { ScrollToCurrent } from "./scroll-to-current";
 import { Unit } from "./unit";
 
 const LEVELS = ["A1", "A2", "B1", "B2", "C1", "C2"];
@@ -128,6 +129,7 @@ const LearnPage = async ({ searchParams }: LearnPageProps) => {
             </div>
           ))}
         </GlossaryProvider>
+        <ScrollToCurrent />
       </FeedWrapper>
     </div>
   );

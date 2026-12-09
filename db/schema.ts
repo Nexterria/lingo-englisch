@@ -151,6 +151,10 @@ export const userProgress = pgTable("user_progress", {
   hearts: integer("hearts").notNull().default(MAX_HEARTS),
   points: integer("points").notNull().default(0),
   dailyGoal: integer("daily_goal").notNull().default(20),
+  // The lesson last worked on: the app continues there
+  lastLessonId: integer("last_lesson_id").references(() => lessons.id, {
+    onDelete: "set null",
+  }),
 });
 
 export const userProgressRelations = relations(userProgress, ({ one }) => ({
