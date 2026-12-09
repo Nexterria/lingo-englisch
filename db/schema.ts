@@ -78,6 +78,8 @@ export const challenges = pgTable("challenges", {
   question: text("question").notNull(),
   // Explanation in Persian, shown after the answer is checked
   explanation: text("explanation"),
+  // Part of the lesson: vocabulary, grammar, gap, translation, spelling
+  part: text("part"),
   order: integer("order").notNull(),
 });
 

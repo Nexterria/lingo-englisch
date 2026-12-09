@@ -62,6 +62,7 @@ const ReviewPage = async () => {
       type: "SELECT",
       question: `${t.review.chooseWord} ${word.meaningFa}`,
       explanation: null,
+      part: null,
       order: reviewIndex + 1,
       completed: false,
       reviewId: review.id,

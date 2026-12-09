@@ -142,6 +142,13 @@ export const fa: Messages = {
     explanation: "توضیح",
     translateToFa: "به فارسی ترجمه کنید",
     translateToEn: "به انگلیسی ترجمه کنید",
+    parts: {
+      vocabulary: "واژه‌های تازه",
+      grammar: "دستور زبان",
+      gap: "جای خالی",
+      translation: "ترجمه",
+      spelling: "املا",
+    },
     hintTip: "نکته: روی واژه‌های زیرخط‌دار بزنید تا معنی آن‌ها را ببینید.",
   },
 

@@ -1,6 +1,8 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
+import { LESSON_PARTS, type LessonPart } from "../../lib/lesson-parts";
+
 /** One exercise = one CSV row, same columns as content/lessons.csv. */
 export type ExerciseRow = {
   course: string;
@@ -22,7 +24,37 @@ export type ExerciseRow = {
   answer: string;
   wrong: string[];
   explanation_fa?: string;
+  /** Which part of the lesson: vocabulary, grammar, gap, translation, spelling */
+  part?: Part;
 };
+
+/** Every lesson has all parts, in this order. */
+export const PARTS = LESSON_PARTS;
+export type Part = LessonPart;
+
+export type MixedLesson = {
+  unit: Pick<
+    ExerciseRow,
+    "course" | "level" | "unit" | "unit_description" | "unit_icon"
+  >;
+  level: string;
+  lesson: string;
+  parts: Record<Part, ExerciseRow[]>;
+};
+
+export const emptyParts = (): Record<Part, ExerciseRow[]> => ({
+  vocabulary: [],
+  grammar: [],
+  gap: [],
+  translation: [],
+  spelling: [],
+});
+
+/** The rows of the lessons, each lesson in the order of PARTS. */
+export const flattenLessons = (lessons: MixedLesson[]) =>
+  lessons.flatMap((l) =>
+    PARTS.flatMap((part) => l.parts[part].map((row) => ({ ...row, part })))
+  );
 
 export const COLUMNS = [
   "course",
@@ -38,6 +70,7 @@ export const COLUMNS = [
   "wrong_2",
   "wrong_3",
   "explanation_fa",
+  "part",
 ] as const;
 
 /** Answer cell: "text", "text|image" or "text|image|audio". */
@@ -76,6 +109,7 @@ export const writeRows = (file: string, rows: ExerciseRow[]) => {
         w2,
         w3,
         row.explanation_fa ?? "",
+        row.part ?? "",
       ]
         .map((cell) => quote(cell.replace(/\s+/g, " ").trim()))
         .join(",")

@@ -142,6 +142,13 @@ export const de = {
     explanation: "Erklärung",
     translateToFa: "Übersetze ins Persische",
     translateToEn: "Übersetze ins Englische",
+    parts: {
+      vocabulary: "Neue Wörter",
+      grammar: "Grammatik",
+      gap: "Lückentext",
+      translation: "Übersetzung",
+      spelling: "Rechtschreibung",
+    },
     hintTip:
       "Tipp: Tippe auf ein unterstrichenes Wort, um seine Bedeutung zu sehen.",
   },

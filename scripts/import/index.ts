@@ -10,7 +10,7 @@
  *
  * Sources and licenses: content/SOURCES.md and the "Quellen" page in the app.
  */
-import { writeFileSync, mkdirSync } from "node:fs";
+import { existsSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
 import {
@@ -20,12 +20,79 @@ import {
   buildVerbRows,
 } from "./englishcue";
 import { buildGlossary } from "./glossary";
-import { buildVocabularyRows, loadWords } from "./openjam";
-import { buildTranslationRows } from "./tatoeba";
-import { LEVELS, writeRows, type ExerciseRow } from "./rows";
+import { buildVocabularyLessons, loadWords } from "./openjam";
+import { loadSentencePairs } from "./tatoeba";
+import {
+  flattenLessons,
+  levelIndex,
+  LEVELS,
+  writeRows,
+  type ExerciseRow,
+  type MixedLesson,
+  type Part,
+} from "./rows";
 
 const COURSE = "Englisch";
 const OUT = path.join(process.cwd(), "content", "generated");
+
+// Older versions wrote one file per topic; their exercises are now part of
+// the mixed lessons, so the old files must not be loaded any more.
+const OLD_FILES = [
+  "irregular-verbs.csv",
+  "phrasal-verbs.csv",
+  "idioms.csv",
+  "collocations.csv",
+  "translations.csv",
+];
+
+/** The verb or phrase an extra exercise is about. */
+const groupOf = (row: ExerciseRow) =>
+  row.question.match(/„([^“]+)“/)?.[1] ?? row.answer;
+
+/**
+ * Spreads extra exercises (irregular verbs, phrasal verbs, idioms,
+ * collocations) evenly over the mixed lessons of the same level, a few
+ * per lesson; the exercises of one phrase or verb stay together.
+ */
+const spreadExtras = (
+  lessons: MixedLesson[],
+  extras: ExerciseRow[],
+  partOf: (row: ExerciseRow) => Part
+) => {
+  const groups = new Map<string, ExerciseRow[]>();
+  for (const row of extras) {
+    // one group per item: the exercises of one phrase (same answer word)
+    const key = `${row.level}::${row.unit}::${row.lesson}::${groupOf(row)}`;
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key)!.push(row);
+  }
+  const byLevel = new Map<string, ExerciseRow[][]>();
+  for (const rows of groups.values()) {
+    // nearest level that has lessons, not above the exercise's level
+    const level = [...LEVELS]
+      .slice(0, levelIndex(rows[0].level) + 1)
+      .reverse()
+      .find((l) => lessons.some((lesson) => lesson.level === l));
+    if (!level) continue;
+    if (!byLevel.has(level)) byLevel.set(level, []);
+    byLevel.get(level)!.push(rows);
+  }
+  for (const [level, list] of byLevel) {
+    const targets = lessons.filter((l) => l.level === level);
+    list.forEach((rows, k) => {
+      const target = targets[Math.floor((k * targets.length) / list.length)];
+      for (const row of rows)
+        target.parts[partOf(row)].push({
+          ...row,
+          ...target.unit,
+          lesson: target.lesson,
+        });
+    });
+  }
+};
+
+const gapOrWord = (row: ExerciseRow): Part =>
+  row.question.includes("___") ? "gap" : "vocabulary";
 
 const arg = (name: string) => {
   const i = process.argv.indexOf(`--${name}`);
@@ -39,34 +106,6 @@ const main = async () => {
     throw new Error(`--max-level must be one of ${LEVELS.join(", ")}`);
 
   mkdirSync(OUT, { recursive: true });
-
-  const jobs: [string, () => Promise<ExerciseRow[]>][] = [
-    [
-      "vocabulary.csv",
-      async () => {
-        const words = await loadWords(maxLevel, refresh);
-        writeFileSync(path.join(OUT, "words.json"), JSON.stringify(words));
-        console.log(`  words.json: ${words.length} words for the dictionary`);
-        return buildVocabularyRows(words, {
-          course: COURSE,
-          wordsPerLesson: 6,
-          maxWordsPerTopic: Number(arg("max-words-per-topic") ?? 60),
-        });
-      },
-    ],
-    ["irregular-verbs.csv", () => buildVerbRows(COURSE, maxLevel, refresh)],
-    [
-      "phrasal-verbs.csv",
-      () => buildPhrasalVerbRows(COURSE, maxLevel, refresh),
-    ],
-    ["idioms.csv", () => buildIdiomRows(COURSE, maxLevel, refresh)],
-    ["collocations.csv", () => buildCollocationRows(COURSE, maxLevel, refresh)],
-    [
-      "translations.csv",
-      async () =>
-        buildTranslationRows(COURSE, maxLevel, (w) => levelByWord.get(w)),
-    ],
-  ];
 
   let failed = 0;
 
@@ -92,17 +131,83 @@ const main = async () => {
     );
   }
 
-  for (const [file, build] of jobs) {
-    try {
-      const rows = await build();
-      writeRows(path.join(OUT, file), rows);
-      console.log(`✓ ${file}: ${rows.length} exercises`);
-    } catch (error) {
-      failed++;
-      console.warn(
-        `✗ ${file}: skipped (${error instanceof Error ? error.message : error})`
-      );
+  // Mixed lessons: every lesson has new words, grammar, a gap text,
+  // translation and spelling.
+  try {
+    const words = await loadWords(maxLevel, refresh);
+    writeFileSync(path.join(OUT, "words.json"), JSON.stringify(words));
+    console.log(`  words.json: ${words.length} words for the dictionary`);
+
+    const sentences = loadSentencePairs(maxLevel, (w) => levelByWord.get(w));
+    console.log(
+      sentences.length
+        ? `  Tatoeba: ${sentences.length} sentence pairs for translations`
+        : "  Tatoeba: no file, translations use sentence patterns (see scripts/import/tatoeba.ts)"
+    );
+
+    const lessons = buildVocabularyLessons(words, {
+      course: COURSE,
+      wordsPerLesson: 6,
+      maxWordsPerTopic: Number(arg("max-words-per-topic") ?? 60),
+      sentences,
+    });
+
+    const vocabVerbs = new Set(
+      words.filter((w) => w.partOfSpeech === "verb").map((w) => w.english)
+    );
+    const extras: [
+      string,
+      () => Promise<ExerciseRow[]>,
+      (r: ExerciseRow) => Part,
+    ][] = [
+      [
+        "irregular verbs",
+        // verbs of the vocabulary already get their forms in the lessons
+        async () =>
+          (await buildVerbRows(COURSE, maxLevel, refresh)).filter(
+            (row) => !vocabVerbs.has(groupOf(row))
+          ),
+        () => "grammar",
+      ],
+      [
+        "phrasal verbs",
+        () => buildPhrasalVerbRows(COURSE, maxLevel, refresh),
+        gapOrWord,
+      ],
+      ["idioms", () => buildIdiomRows(COURSE, maxLevel, refresh), gapOrWord],
+      [
+        "collocations",
+        () => buildCollocationRows(COURSE, maxLevel, refresh),
+        gapOrWord,
+      ],
+    ];
+    for (const [name, build, partOf] of extras) {
+      try {
+        const rows = await build();
+        spreadExtras(lessons, rows, partOf);
+        console.log(`  ${name}: ${rows.length} exercises added to the lessons`);
+      } catch (error) {
+        console.warn(
+          `  ${name}: skipped (${error instanceof Error ? error.message : error})`
+        );
+      }
     }
+
+    const rows = flattenLessons(lessons);
+    writeRows(path.join(OUT, "vocabulary.csv"), rows);
+    for (const file of OLD_FILES)
+      if (existsSync(path.join(OUT, file))) rmSync(path.join(OUT, file));
+    const complete = lessons.filter((l) =>
+      Object.values(l.parts).every((p) => p.length > 0)
+    ).length;
+    console.log(
+      `✓ vocabulary.csv: ${rows.length} exercises in ${lessons.length} lessons (${complete} with all 5 parts)`
+    );
+  } catch (error) {
+    failed++;
+    console.warn(
+      `✗ vocabulary.csv: skipped (${error instanceof Error ? error.message : error})`
+    );
   }
 
   console.log(

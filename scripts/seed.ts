@@ -42,6 +42,7 @@ import { Pool } from "pg";
 
 import * as schema from "../db/schema";
 import { CHALLENGE_TYPES } from "../lib/challenge-types";
+import { guessPart, isLessonPart, type LessonPart } from "../lib/lesson-parts";
 
 const LEVELS = ["A1", "A2", "B1", "B2", "C1", "C2"] as const;
 const TYPES = CHALLENGE_TYPES;
@@ -60,6 +61,7 @@ type Row = {
   wrong_2?: string;
   wrong_3?: string;
   explanation_fa?: string;
+  part?: string;
 };
 
 type Option = {
@@ -73,6 +75,7 @@ type Challenge = {
   type: (typeof TYPES)[number];
   question: string;
   explanation: string | null;
+  part: LessonPart;
   options: Option[];
 };
 type Lesson = { title: string; challenges: Challenge[] };
@@ -235,6 +238,9 @@ const readFile = (
       type,
       question: row.question,
       explanation: row.explanation_fa || null,
+      part: isLessonPart(row.part ?? "")
+        ? (row.part as LessonPart)
+        : guessPart(type, row.question, row.unit),
       options: shuffle(options, row.question),
     });
   });
@@ -320,7 +326,12 @@ type SavedProgress = {
   activeCourse: { user_id: string; title: string }[];
   users: Record<string, unknown>[];
   activity: Record<string, unknown>[];
+  /** Finished lessons: they stay finished even if exercises are added. */
+  lessons: { user_id: string; key: string }[];
 };
+
+const lessonKey = (level: string, unit: string, lesson: string) =>
+  createHash("sha1").update([level, unit, lesson].join("\u0000")).digest("hex");
 
 const KEY_SQL = `
   select c.id,
@@ -393,6 +404,26 @@ const saveProgress = async (pool: Pool): Promise<SavedProgress> => {
         `select user_id, activity_date, xp, lessons, reviews from daily_activity`
       )
     ).rows,
+    lessons: (
+      await pool.query<{
+        user_id: string;
+        level: string;
+        unit: string;
+        lesson: string;
+      }>(
+        `select p.user_id, u.level, u.title as unit, l.title as lesson
+         from challenge_progress p
+         join challenges c on c.id = p.challenge_id
+         join lessons l on l.id = c.lesson_id
+         join units u on u.id = l.unit_id
+         where p.completed
+         group by p.user_id, u.level, u.title, l.id, l.title
+         having count(*) = (select count(*) from challenges x where x.lesson_id = l.id)`
+      )
+    ).rows.map((r) => ({
+      user_id: r.user_id,
+      key: lessonKey(r.level, r.unit, r.lesson),
+    })),
   };
 };
 
@@ -433,13 +464,15 @@ const readBackup = (): SavedProgress | null => {
     activeCourse: data.activeCourse ?? [],
     users: data.users ?? [],
     activity: data.activity ?? [],
+    lessons: data.lessons ?? [],
   };
 };
 
 const restoreProgress = async (
   pool: Pool,
   saved: SavedProgress,
-  challengeIdByKey: Map<string, number>
+  challengeIdByKey: Map<string, number>,
+  lessonIdByKey: Map<string, number>
 ) => {
   for (const u of saved.users)
     await pool.query(
@@ -472,6 +505,21 @@ const restoreProgress = async (
       [p.user_id, id, p.completed]
     );
     exercises++;
+  }
+
+  // A lesson that was finished stays finished, even when the new content
+  // has more or other exercises in it.
+  let lessons = 0;
+  for (const l of saved.lessons) {
+    const id = lessonIdByKey.get(l.key);
+    if (!id) continue;
+    await pool.query(
+      `insert into challenge_progress (user_id, challenge_id, completed)
+       select $1, id, true from challenges where lesson_id = $2
+       on conflict (user_id, challenge_id) do update set completed = true`,
+      [l.user_id, id]
+    );
+    lessons++;
   }
 
   let reviews = 0;
@@ -512,7 +560,7 @@ const restoreProgress = async (
       [a.user_id, a.title]
     );
 
-  return `Progress kept: ${exercises} finished exercises, ${reviews} reviews.`;
+  return `Progress kept: ${lessons} finished lessons, ${exercises} exercises, ${reviews} reviews.`;
 };
 
 const main = async () => {
@@ -588,6 +636,7 @@ const main = async () => {
   // their progress; it is restored below.
   await db.delete(schema.courses);
   const challengeIdByKey = new Map<string, number>();
+  const lessonIdByKey = new Map<string, number>();
 
   let exercises = 0;
 
@@ -632,6 +681,7 @@ const main = async () => {
               type: challenge.type,
               question: challenge.question,
               explanation: challenge.explanation,
+              part: challenge.part,
               order: ci + 1,
             }))
           )
@@ -640,6 +690,10 @@ const main = async () => {
             order: schema.challenges.order,
           });
 
+        lessonIdByKey.set(
+          lessonKey(unit.level, unit.title, lesson.title),
+          l.id
+        );
         const idByOrder = new Map(inserted.map((c) => [c.order, c.id]));
         lesson.challenges.forEach((challenge, ci) =>
           challengeIdByKey.set(
@@ -736,7 +790,7 @@ const main = async () => {
 
   const restored = saved
     ? (fromBackup ? "From backup file. " : "") +
-      (await restoreProgress(pool, saved, challengeIdByKey))
+      (await restoreProgress(pool, saved, challengeIdByKey, lessonIdByKey))
     : "progress reset";
 
   console.log(

@@ -34,6 +34,23 @@ pnpm content:import --refresh                # download again
 
 Downloads are cached in `.cache/sources/`.
 
+**Every lesson is a mix of five parts**, always in this order (shown as a
+label above each exercise):
+
+1. **Neue Wörter**: the 6 new words (meaning, listening, matching pairs).
+2. **Grammatik**: forms of the words (plural, a/an, he/she/it, simple past,
+   past participle, comparative, superlative) and building a sentence. A
+   form is only used if it is certain: irregular forms come from a table in
+   `scripts/import/grammar.ts`, regular forms must also be in openjam's list.
+3. **Lückentext**: the word missing in its example sentence.
+4. **Übersetzung**: whole sentences, English → Persian and back. From
+   Tatoeba if you downloaded it (see below), otherwise simple sentences built
+   from patterns such as "Where is the apple?" = «سیب کجاست؟».
+5. **Rechtschreibung**: write the word from its meaning and after listening.
+
+Phrasal verbs, idioms, collocations and irregular verbs are spread over the
+lessons of their level instead of having units of their own.
+
 **Word hints:** in lessons, tips and the dictionary every English word is
 underlined. Tap it (phone) or point at it (mouse) to see its Persian
 meanings, English synonyms and pronunciation. Phrases such as "look for"
@@ -43,7 +60,7 @@ are recognised as a whole, forms such as "went" lead to "go".
 pairs from Tatoeba once by hand: [tatoeba.org/downloads](https://tatoeba.org/en/downloads)
 → "Sentence pairs" → English → Persian. Save the `.tsv` file as
 `content/sources/tatoeba-eng-pes.tsv` and run `pnpm content:import` again.
-It creates the "Sätze übersetzen" units (type `TRANSLATE`). The app also has a dictionary
+The lessons then use real sentences in the translation part. The app also has a dictionary
 (`/words`, search, level and topic filters, pronunciation) and a sources page
 (`/sources`).
 
@@ -65,6 +82,7 @@ Excel, LibreOffice or Google Sheets (UTF-8). One row = one exercise:
 | `answer` | The correct answer. With a picture: `apple\|/img/apple.svg` or `apple\|emoji:🍎`; with audio: `apple\|\|https://…/apple.mp3` |
 | `wrong_1` … `wrong_3` | Wrong answers (required for `SELECT`, `ASSIST`, and `LISTEN`; optional for `ORDER`, `TYPE`, `MATCH`, and `LISTEN_TYPE`) |
 | `explanation_fa` | Explanation in Persian, shown after checking |
+| `part` | Optional: `vocabulary`, `grammar`, `gap`, `translation` or `spelling`. Empty: guessed from the type (`TRANSLATE` → translation, `TYPE` → spelling, `___` in the question → gap, `ORDER` → grammar) |
 
 Units are sorted by level, rows keep their order. Answers are shuffled.
 Pictures go into `public/img/`. Sources for vocabulary and sentences:
@@ -72,7 +90,8 @@ Pictures go into `public/img/`. Sources for vocabulary and sentences:
 
 Load the file into the database. Your progress (finished exercises,
 reviews, points, streak) is kept; only exercises whose text changed start
-again. To start from zero: `pnpm db:seed --reset`.
+again. A lesson you finished stays finished, even if new exercises were
+added to it. To start from zero: `pnpm db:seed --reset`.
 
 Every seed also writes the progress to `backups/progress-latest.json`
 (plus the 10 newest dated copies). If the database is empty, for example

@@ -12,6 +12,8 @@ import { upsertChallengeProgress } from "@/actions/challenge-progress";
 import { getDailyGoalStatus } from "@/actions/daily-activity";
 import { recordReviewAnswer } from "@/actions/review";
 import { reduceHearts } from "@/actions/user-progress";
+import { isLessonPart, LESSON_PARTS } from "@/lib/lesson-parts";
+import { cn } from "@/lib/utils";
 import { MAX_HEARTS } from "@/constants";
 import { challengeOptions, challenges } from "@/db/schema";
 import { localDateKey } from "@/lib/daily-date";
@@ -358,6 +360,8 @@ const QuizInner = ({
   }
 
   const translate = challenge.type === "TRANSLATE";
+  const part =
+    challenge.part && isLessonPart(challenge.part) ? challenge.part : null;
   const title =
     challenge.type === "ASSIST"
       ? t.lesson.selectMeaning
@@ -384,6 +388,26 @@ const QuizInner = ({
       <div className="flex-1">
         <div className="flex h-full items-center justify-center">
           <div className="flex w-full flex-col gap-y-12 px-6 lg:min-h-[350px] lg:w-[600px] lg:px-0">
+            {part && (
+              <div className="-mb-8 flex items-center justify-center gap-x-2 lg:justify-start">
+                <span className="rounded-full bg-sky-100 px-3 py-1 text-xs font-bold uppercase tracking-wide text-sky-700 dark:bg-sky-900/50 dark:text-sky-200">
+                  {t.lesson.parts[part]}
+                </span>
+                <span className="flex gap-x-1" aria-hidden>
+                  {LESSON_PARTS.map((p) => (
+                    <span
+                      key={p}
+                      className={cn(
+                        "h-1.5 w-4 rounded-full",
+                        LESSON_PARTS.indexOf(p) <= LESSON_PARTS.indexOf(part)
+                          ? "bg-sky-400"
+                          : "bg-neutral-200 dark:bg-neutral-700"
+                      )}
+                    />
+                  ))}
+                </span>
+              </div>
+            )}
             <h1 className="text-center text-lg font-bold text-neutral-700 lg:text-start lg:text-3xl">
               <GlossText text={title} enabled={hintsOn && !translate} />
             </h1>

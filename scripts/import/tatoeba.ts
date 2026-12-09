@@ -1,6 +1,6 @@
 /**
- * Sentence translation exercises from Tatoeba (CC BY 2.0 FR): English
- * sentences with their Persian translation. Tatoeba can't be downloaded
+ * Sentence pairs from Tatoeba (CC BY 2.0 FR): English sentences with their
+ * Persian translation, used in the translation part of the lessons. Tatoeba can't be downloaded
  * automatically as a language pair, so download it once by hand:
  *
  *   tatoeba.org → Downloads → "Sentence pairs"
@@ -8,12 +8,13 @@
  *
  * and save the file as content/sources/tatoeba-eng-pes.tsv
  * (the .tsv inside the downloaded archive). Without the file this step is
- * skipped.
+ * skipped
+ * and the lessons use simple sentences built from patterns instead.
  */
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 
-import { chunk, LEVELS, levelIndex, type ExerciseRow } from "./rows";
+import { levelIndex } from "./rows";
 
 export const TATOEBA_FILE = path.join(
   process.cwd(),
@@ -24,10 +25,14 @@ export const TATOEBA_FILE = path.join(
 
 const PERSIAN = /[؀-ۿ]/;
 const LATIN = /[A-Za-z]/;
-const MAX_PER_LEVEL = 150;
-const PER_LESSON = 6;
+const MAX_PER_LEVEL = 3000;
 
-type Pair = { en: string; fa: string; level: string };
+export type SentencePair = {
+  en: string;
+  fa: string;
+  level: string;
+  source?: string;
+};
 
 const words = (s: string) => s.split(/\s+/).filter(Boolean);
 const tokens = (s: string) =>
@@ -46,20 +51,19 @@ const readPairs = (file: string) => {
 };
 
 /**
+ * Sentence pairs with their level (= level of the hardest known word), or
+ * an empty list if the file is missing.
  * @param levelOf CEFR level of a word (or its base form), if known
  */
-export const buildTranslationRows = (
-  course: string,
+export const loadSentencePairs = (
   maxLevel: string,
   levelOf: (word: string) => string | undefined
-): ExerciseRow[] => {
-  if (!existsSync(TATOEBA_FILE))
-    throw new Error(
-      `no file ${path.relative(process.cwd(), TATOEBA_FILE)} (see scripts/import/tatoeba.ts)`
-    );
+): SentencePair[] => {
+  if (!existsSync(TATOEBA_FILE)) return [];
 
   const seen = new Set<string>();
-  const byLevel = new Map<string, Pair[]>();
+  const count = new Map<string, number>();
+  const result: SentencePair[] = [];
 
   for (const { en, fa } of readPairs(TATOEBA_FILE)) {
     const enWords = words(en);
@@ -69,7 +73,6 @@ export const buildTranslationRows = (
     const key = en.toLowerCase();
     if (seen.has(key)) continue;
 
-    // level of the sentence = level of its hardest known word
     let level = "A1";
     let unknown = 0;
     // Names (capitalised, not at the start) don't count: "Tom", "Mary"
@@ -86,43 +89,10 @@ export const buildTranslationRows = (
       else if (levelIndex(l) > levelIndex(level)) level = l;
     }
     if (unknown > 1 || levelIndex(level) > levelIndex(maxLevel)) continue;
-    if (!byLevel.has(level)) byLevel.set(level, []);
-    const list = byLevel.get(level)!;
-    if (list.length >= MAX_PER_LEVEL) continue;
+    if ((count.get(level) ?? 0) >= MAX_PER_LEVEL) continue;
+    count.set(level, (count.get(level) ?? 0) + 1);
     seen.add(key);
-    list.push({ en, fa, level });
+    result.push({ en, fa, level, source: "Tatoeba, CC BY 2.0 FR" });
   }
-
-  const rows: ExerciseRow[] = [];
-  for (const level of LEVELS) {
-    const list = (byLevel.get(level) ?? []).sort(
-      (a, b) => words(a.en).length - words(b.en).length
-    );
-    chunk(list, PER_LESSON).forEach((lessonPairs, li) => {
-      lessonPairs.forEach((p, i) => {
-        // alternate: English → Persian, Persian → English
-        const toPersian = i % 2 === 0;
-        const answer = toPersian ? p.fa : p.en;
-        const answerWords = new Set(words(answer));
-        const decoys = lessonPairs
-          .filter((o) => o !== p)
-          .flatMap((o) => words(toPersian ? o.fa : o.en))
-          .filter((w) => !answerWords.has(w));
-        rows.push({
-          course,
-          level,
-          unit: "Sätze übersetzen",
-          unit_description: "ترجمه جمله‌ها با کاشی‌های واژه",
-          unit_icon: "💬",
-          lesson: `${li + 1}. ${lessonPairs[0].en}`,
-          type: "TRANSLATE",
-          question: toPersian ? p.en : p.fa,
-          answer,
-          wrong: [...new Set(decoys)].slice(0, 3),
-          explanation_fa: `«${p.en}» = «${p.fa}» (Tatoeba, CC BY 2.0 FR)`,
-        });
-      });
-    });
-  }
-  return rows;
+  return result;
 };
