@@ -51,7 +51,12 @@ export const upsertUserProgress = async (courseId: number) => {
   revalidatePath("/learn");
 };
 
-export const reduceHearts = async (challengeId: number) => {
+/**
+ * A wrong answer. The first time the question just moves to the end of the
+ * lesson; wrong again at the end (finalTry) it goes into the review and
+ * counts as done, so the lesson can still be finished.
+ */
+export const reduceHearts = async (challengeId: number, finalTry = false) => {
   const { userId } = await auth();
 
   if (!userId) throw new Error("Unauthorized.");
@@ -76,7 +81,16 @@ export const reduceHearts = async (challengeId: number) => {
   const isPractice = !!existingChallengeProgress;
 
   if (!currentUserProgress) throw new Error("User progress not found.");
-  await updateChallengeReview(userId, challengeId, false);
+  if (finalTry) {
+    await updateChallengeReview(userId, challengeId, false);
+    await db
+      .insert(challengeProgress)
+      .values({ userId, challengeId, completed: true })
+      .onConflictDoUpdate({
+        target: [challengeProgress.userId, challengeProgress.challengeId],
+        set: { completed: true },
+      });
+  }
 
   if (isPractice) {
     revalidatePath("/review");

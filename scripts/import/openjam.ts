@@ -10,7 +10,9 @@ import { fetchCached } from "./fetch";
 import {
   comparison,
   grammarItems,
+  indefiniteArticle,
   isCountable,
+  isPluralWord,
   shortMeaning,
   type GrammarItem,
 } from "./grammar";
@@ -222,34 +224,75 @@ const PERSIAN_WORD = /^[؀-ۿ‌]+$/;
 const sentenceMeaning = (w: Word) => {
   const fa = shortMeaning(w.meaningFa);
   const parts = fa.split(/\s+/);
-  return parts.length <= 3 && parts.every((p) => PERSIAN_WORD.test(p))
+  // a verb meaning ("افتخار احساس کردن") does not fit "It is ___"
+  const verbLike = /(کردن|شدن|داشتن|بودن|دادن|زدن|گرفتن)$/.test(fa);
+  return parts.length <= 3 &&
+    !verbLike &&
+    parts.every((p) => PERSIAN_WORD.test(p))
     ? fa
     : null;
 };
 
+/** Stable "random" number for a text: the same input gives the same pick
+    on every import, so progress stays matched to its exercises. */
+const hashOf = (text: string) => {
+  let h = 2166136261;
+  for (let i = 0; i < text.length; i++) {
+    h ^= text.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return h >>> 0;
+};
+
+const pickBy = <T>(items: T[], seed: string): T | undefined =>
+  items.length ? items[hashOf(seed) % items.length] : undefined;
+
+type Template = (en: string, a: string, fa: string) => [string, string];
+
+// Things you can see and hold (words with a picture): everyday sentences.
+const THING_TEMPLATES: Template[] = [
+  (en) => [`Where is the ${en}?`, "{fa} کجاست؟"],
+  (en, a) => [`I have ${a} ${en}.`, "یک {fa} دارم."],
+  (en, a) => [`I need ${a} ${en}.`, "به یک {fa} نیاز دارم."],
+  (en, a) => [`I see ${a} ${en}.`, "یک {fa} می‌بینم."],
+  (en) => [`The ${en} is here.`, "{fa} اینجاست."],
+  (en, a) => [`This is ${a} ${en}.`, "این یک {fa} است."],
+  (en) => [`I like the ${en}.`, "{fa} را دوست دارم."],
+  (en) => [`The ${en} is new.`, "{fa} جدید است."],
+];
+// Other nouns ("the access", "the ability"): sentences that fit any noun.
+const NOUN_TEMPLATES: Template[] = [
+  (en) => [`The ${en} is important.`, "{fa} مهم است."],
+  (en) => [`We talk about the ${en}.`, "درباره‌ی {fa} حرف می‌زنیم."],
+];
+const ADJECTIVE_TEMPLATES: Template[] = [
+  (en) => [`It is very ${en}.`, "خیلی {fa} است."],
+  (en) => [`It is not ${en}.`, "{fa} نیست."],
+  (en) => [`Is it ${en}?`, "آیا {fa} است؟"],
+];
+
 /**
- * A simple sentence with the word and its exact Persian translation,
- * built from a pattern (no machine translation).
+ * A short, easy sentence with the word and its exact Persian translation,
+ * built from a pattern (no machine translation). The pattern is picked at
+ * random per word, so the sentences vary.
  */
 const templateSentence = (w: Word): SentencePair | null => {
   if (!/^[a-z]+$/.test(w.english)) return null;
+  if (isPluralWord(w.english)) return null; // "children" is not "a child"
   const fa = sentenceMeaning(w);
   if (!fa) return null;
-  if (w.partOfSpeech === "noun" && isCountable(w))
-    return w.emoji
-      ? { en: `Where is the ${w.english}?`, fa: `${fa} کجاست؟`, level: w.level }
-      : {
-          en: `The ${w.english} is important.`,
-          fa: `${fa} مهم است.`,
-          level: w.level,
-        };
-  if (w.partOfSpeech === "adjective" && comparison(w))
-    return {
-      en: `It is very ${w.english}.`,
-      fa: `خیلی ${fa} است.`,
-      level: w.level,
-    };
-  return null;
+  const templates =
+    w.partOfSpeech === "noun" && isCountable(w)
+      ? TOPICS[w.category]?.concrete
+        ? THING_TEMPLATES
+        : NOUN_TEMPLATES
+      : w.partOfSpeech === "adjective" && comparison(w)
+        ? ADJECTIVE_TEMPLATES
+        : null;
+  const template = templates && pickBy(templates, w.english);
+  if (!template) return null;
+  const [en, faPattern] = template(w.english, indefiniteArticle(w.english), fa);
+  return { en, fa: faPattern.replace("{fa}", fa), level: w.level };
 };
 
 const tokensOf = (s: string) =>
@@ -625,11 +668,19 @@ export const buildVocabularyLessons = (
       for (const w of candidates) {
         if (picked.length >= 2) break;
         const forms = [w.english.toLowerCase(), ...w.forms];
-        const pair = forms
+        const fitting = forms
           .flatMap((f) => pairsByToken.get(f) ?? [])
-          .find(
+          .filter(
             (p) => !usedPairs.has(p) && levelIndex(p.level) <= levelIndex(level)
           );
+        // short sentences first (easy to write), then a random one of them
+        const shortest = Math.min(
+          ...fitting.map((p) => p.en.split(/\s+/).length)
+        );
+        const pair = pickBy(
+          fitting.filter((p) => p.en.split(/\s+/).length <= shortest + 2),
+          w.english
+        );
         if (pair) {
           usedPairs.add(pair);
           picked.push(pair);

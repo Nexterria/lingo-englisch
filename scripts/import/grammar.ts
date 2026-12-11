@@ -218,6 +218,12 @@ const AN_EXCEPTIONS = /^(hour|honest|honou?r|heir)/;
 const A_EXCEPTIONS =
   /^(uni|use|usu|eu|one|once|ur[aeiou]|u[bcdfgklmnprstvz][aeiou])/;
 
+/** "a" or "an" before a word (by sound: an hour, a university). */
+export const indefiniteArticle = (word: string) =>
+  AN_EXCEPTIONS.test(word) || (VOWEL.test(word[0]) && !A_EXCEPTIONS.test(word))
+    ? "an"
+    : "a";
+
 const articleItem = (w: GrammarWord): Item | null => {
   const n = w.english;
   if (!plural(w) || PLURAL_WORDS.has(n)) return null; // only countable nouns

@@ -19,6 +19,7 @@ import { challengeOptions, challenges } from "@/db/schema";
 import { localDateKey } from "@/lib/daily-date";
 import { t } from "@/lib/i18n";
 import { isEnglish } from "@/lib/speech";
+import { normalizeAnswer } from "@/lib/answer";
 
 const PERSIAN = /[\u0600-\u06FF]/;
 import { useSkipListening } from "@/lib/listening-preference";
@@ -46,9 +47,6 @@ type QuizProps = {
   reviewMode?: boolean;
   glossary?: Glossary;
 };
-
-const normalizeAnswer = (value: string) =>
-  value.toLowerCase().replace(/\p{P}/gu, "").replace(/\s+/g, " ").trim();
 
 export const Quiz = ({
   initialPercentage,
@@ -102,7 +100,10 @@ const QuizInner = ({
   const [percentage, setPercentage] = useState(() => {
     return initialPercentage === 100 ? 0 : initialPercentage;
   });
-  const [challenges] = useState(initialLessonChallenges);
+  // A question answered wrong moves to the end of the lesson once.
+  const [challenges, setChallenges] = useState(initialLessonChallenges);
+  const [total] = useState(initialLessonChallenges.length);
+  const [retried, setRetried] = useState<Set<number>>(() => new Set());
   const [activeIndex, setActiveIndex] = useState(() => {
     const uncompletedIndex = challenges.findIndex(
       (challenge) => !challenge.completed
@@ -187,6 +188,15 @@ const QuizInner = ({
     if (!ready) return;
 
     if (status === "wrong") {
+      // In a lesson the question comes back at the end (once); in the
+      // review it is asked again right away.
+      if (!reviewMode) {
+        if (!retried.has(challenge.id)) {
+          setRetried((prev) => new Set(prev).add(challenge.id));
+          setChallenges((prev) => [...prev, challenge]);
+        }
+        onNext();
+      }
       setStatus("none");
       setSelectedOption(undefined);
       setResponse("");
@@ -252,7 +262,7 @@ const QuizInner = ({
               void correctControls.play();
               setStatus("correct");
               setPercentage((prev) =>
-                challenges.length === 0 ? prev : prev + 100 / challenges.length
+                total === 0 ? prev : Math.min(prev + 100 / total, 100)
               );
             } else {
               void incorrectControls.play();
@@ -271,7 +281,7 @@ const QuizInner = ({
             void correctControls.play();
             setStatus("correct");
             setPercentage((prev) =>
-              challenges.length === 0 ? prev : prev + 100 / challenges.length
+              total === 0 ? prev : Math.min(prev + 100 / total, 100)
             );
 
             // every correct answer gives one heart back
@@ -280,11 +290,18 @@ const QuizInner = ({
           .catch(() => toast.error(t.errors.generic));
       });
     } else {
+      const finalTry = retried.has(challenge.id);
       startTransition(() => {
-        reduceHearts(challenge.id)
+        reduceHearts(challenge.id, finalTry)
           .then((response) => {
             void incorrectControls.play();
             setStatus("wrong");
+            // wrong again at the end: it is in the review now, the lesson
+            // goes on without it
+            if (finalTry)
+              setPercentage((prev) =>
+                total === 0 ? prev : Math.min(prev + 100 / total, 100)
+              );
 
             if (!response?.error) setHearts((prev) => Math.max(prev - 1, 0));
           })
@@ -330,7 +347,7 @@ const QuizInner = ({
 
           {!reviewMode && (
             <div className="flex w-full items-center gap-x-4">
-              <ResultCard variant="points" value={challenges.length * 10} />
+              <ResultCard variant="points" value={total * 10} />
               <ResultCard variant="hearts" value={hearts} />
             </div>
           )}
@@ -412,7 +429,7 @@ const QuizInner = ({
               )}
 
               <Challenge
-                key={challenge.id}
+                key={`${activeIndex}-${challenge.id}`}
                 options={options}
                 onSelect={onSelect}
                 status={status}

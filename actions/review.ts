@@ -54,5 +54,4 @@ export const recordReviewAnswer = async (
     })
     .where(eq(reviews.id, reviewId));
   if (correct) await recordDailyActivity(userId, localDate, { reviews: 1 });
-  if (correct) await recordDailyActivity(userId, localDate, { reviews: 1 });
 };
