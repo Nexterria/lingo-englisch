@@ -10,6 +10,7 @@ import { cn } from "@/lib/utils";
 type CardProps = {
   id: number;
   text: string;
+  imageSrc?: string | null;
   audioSrc: string | null;
   shortcut: string;
   selected?: boolean;

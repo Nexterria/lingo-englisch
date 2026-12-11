@@ -12,7 +12,7 @@ import { useRouter } from "next/navigation";
 const PERSIAN = /[\u0600-\u06FF]/;
 
 type FooterProps = {
-  onCheck: () => void;
+  onCheckAction: () => void;
   status: "correct" | "wrong" | "none" | "completed";
   disabled?: boolean;
   lessonId?: number;
@@ -21,7 +21,7 @@ type FooterProps = {
 };
 
 export const Footer = ({
-  onCheck,
+  onCheckAction,
   status,
   disabled,
   lessonId,
@@ -30,7 +30,7 @@ export const Footer = ({
 }: FooterProps) => {
   const router = useRouter();
 
-  useKey("Enter", onCheck, {}, [onCheck]);
+  useKey("Enter", onCheckAction, {}, [onCheckAction]);
   const isMobile = useMedia("(max-width: 1024px)");
 
   return (
@@ -107,7 +107,7 @@ export const Footer = ({
           disabled={disabled}
           aria-disabled={disabled}
           className="ms-auto"
-          onClick={onCheck}
+          onClick={onCheckAction}
           size={isMobile ? "sm" : "lg"}
           variant={status === "wrong" ? "danger" : "secondary"}
         >

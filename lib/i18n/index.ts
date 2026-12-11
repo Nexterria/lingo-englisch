@@ -3,10 +3,10 @@ import { fa } from "./fa";
 import type { Messages } from "./types";
 
 /**
- * UI language. Default: German. Set NEXT_PUBLIC_UI_LANG=fa in .env for a
- * Persian (right-to-left) interface.
+ * UI language. Default: Persian (right-to-left). Set NEXT_PUBLIC_UI_LANG=de
+ * in .env for a German interface.
  */
-const UI_LANG = process.env.NEXT_PUBLIC_UI_LANG === "fa" ? "fa" : "de";
+const UI_LANG = process.env.NEXT_PUBLIC_UI_LANG === "de" ? "de" : "fa";
 
 const LANGS = {
   de: { messages: de as Messages, dir: "ltr", numberLocale: "de-DE" },

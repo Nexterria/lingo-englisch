@@ -6,7 +6,7 @@
  * Usage:
  *   pnpm content:import                 use cached downloads if present
  *   pnpm content:import --refresh       download everything again
- *   pnpm content:import --max-level B2  only up to this level (default C2)
+ *   pnpm content:import --max-level B2  only up to this level (default C1)
  *
  * Sources and licenses: content/SOURCES.md and the "Quellen" page in the app.
  */
@@ -124,7 +124,7 @@ const arg = (name: string) => {
 
 const main = async () => {
   const refresh = process.argv.includes("--refresh");
-  const maxLevel = (arg("max-level") ?? "C2").toUpperCase();
+  const maxLevel = (arg("max-level") ?? "C1").toUpperCase();
   if (!LEVELS.includes(maxLevel as (typeof LEVELS)[number]))
     throw new Error(`--max-level must be one of ${LEVELS.join(", ")}`);
 
@@ -145,12 +145,12 @@ const main = async () => {
     }
     writeFileSync(path.join(OUT, "glossary.json"), JSON.stringify(glossary));
     console.log(
-      `✓ glossary.json: ${glossary.entries.length} words and phrases, ${glossary.forms.length} word forms`
+      `[ok] glossary.json: ${glossary.entries.length} words and phrases, ${glossary.forms.length} word forms`
     );
   } catch (error) {
     failed++;
     console.warn(
-      `✗ glossary.json: skipped (${error instanceof Error ? error.message : error})`
+      `[skip] glossary.json: skipped (${error instanceof Error ? error.message : error})`
     );
   }
 
@@ -180,13 +180,13 @@ const main = async () => {
 
     if (manualRows || cefrRows)
       console.log(
-        `✓ grammar.csv: ${manualRows} eigene Zeilen, ${cefrRows} CEFR-J Themen`
+        `[ok] grammar.csv: ${manualRows} eigene Zeilen, ${cefrRows} CEFR-J Themen`
       );
     else console.log("  grammar.csv: keine Grammatikdatei gefunden");
   } catch (error) {
     failed++;
     console.warn(
-      `✗ grammar.csv: skipped (${error instanceof Error ? error.message : error})`
+      `[skip] grammar.csv: skipped (${error instanceof Error ? error.message : error})`
     );
   }
 
@@ -260,12 +260,12 @@ const main = async () => {
       Object.values(l.parts).every((p) => p.length > 0)
     ).length;
     console.log(
-      `✓ vocabulary.csv: ${rows.length} exercises in ${lessons.length} lessons (${complete} with all 5 parts)`
+      `[ok] vocabulary.csv: ${rows.length} exercises in ${lessons.length} lessons (${complete} with all 5 parts)`
     );
   } catch (error) {
     failed++;
     console.warn(
-      `✗ vocabulary.csv: skipped (${error instanceof Error ? error.message : error})`
+      `[skip] vocabulary.csv: skipped (${error instanceof Error ? error.message : error})`
     );
   }
 

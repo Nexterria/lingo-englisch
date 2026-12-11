@@ -26,10 +26,23 @@ const visible = statuses
     )})`
   : sql`true`;
 
-export const getCourses = cache(async () => {
-  const data = await db.query.courses.findMany();
+const challengeColumns = {
+  id: true,
+  lessonId: true,
+  type: true,
+  question: true,
+  explanation: true,
+  part: true,
+  order: true,
+  source: true,
+  originalId: true,
+  validationStatus: true,
+  validationNotes: true,
+  importedAt: true,
+} as const;
 
-  return data;
+export const getCourses = cache(async () => {
+  return db.query.courses.findMany();
 });
 
 export const getUserProgress = cache(async () => {
@@ -37,14 +50,12 @@ export const getUserProgress = cache(async () => {
 
   if (!userId) return null;
 
-  const data = await db.query.userProgress.findFirst({
+  return db.query.userProgress.findFirst({
     where: eq(userProgress.userId, userId),
     with: {
       activeCourse: true,
     },
   });
-
-  return data;
 });
 
 /** Lesson ids of a course with completed state, in one SQL query. */
@@ -137,7 +148,7 @@ export const getUnits = cache(async (level?: string) => {
 });
 
 export const getCourseById = cache(async (courseId: number) => {
-  const data = await db.query.courses.findFirst({
+  return db.query.courses.findFirst({
     where: eq(courses.id, courseId),
     with: {
       units: {
@@ -150,8 +161,6 @@ export const getCourseById = cache(async (courseId: number) => {
       },
     },
   });
-
-  return data;
 });
 
 export const getCourseProgress = cache(async () => {
@@ -232,6 +241,7 @@ export const getLesson = cache(async (id?: number) => {
     where: eq(lessons.id, lessonId),
     with: {
       challenges: {
+        columns: challengeColumns,
         where: statuses
           ? inArray(challenges.validationStatus, statuses)
           : undefined,
@@ -273,11 +283,7 @@ export const getLessonPercentage = cache(async () => {
     (challenge) => challenge.completed
   );
 
-  const percentage = Math.round(
-    (completedChallenges.length / lesson.challenges.length) * 100
-  );
-
-  return percentage;
+  return Math.round((completedChallenges.length / lesson.challenges.length) * 100);
 });
 
 export const getDueReviews = cache(async () => {
@@ -293,6 +299,7 @@ export const getDueReviews = cache(async () => {
     limit: 20,
     with: {
       challenge: {
+        columns: challengeColumns,
         with: { challengeOptions: true },
       },
       word: true,

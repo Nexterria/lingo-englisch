@@ -8,7 +8,8 @@ import db from "@/db/drizzle";
 import { getGlossary, lessonTexts } from "@/lib/glossary";
 import { t } from "@/lib/i18n";
 
-type ReviewChallenge = typeof challenges.$inferSelect & {
+type ReviewChallenge = Omit<typeof challenges.$inferSelect, "grammarTopicId"> & {
+  grammarTopicId?: number | null;
   completed: boolean;
   reviewId: number;
   challengeOptions: (typeof challengeOptions.$inferSelect)[];
@@ -59,7 +60,6 @@ const ReviewPage = async () => {
     reviewChallenges.push({
       id: -review.id,
       lessonId: 0,
-      grammarTopicId: null,
       type: "SELECT",
       question: `${t.review.chooseWord} ${word.meaningFa}`,
       explanation: null,

@@ -22,6 +22,24 @@ const GrammarTopicPage = async ({ params }: GrammarTopicPageProps) => {
   if (!topic) notFound();
 
   const hasPractice = (practice?.challenges.length ?? 0) > 0;
+  const grammarTexts = t.grammar ?? {
+    examples: "مثال‌ها",
+    mistakes: "خطاهای رایج",
+    practice: "تمرین",
+    read: "خوانده شد",
+    markRead: "علامت‌گذاری به‌عنوان خوانده‌شده",
+    markUnread: "علامت‌گذاری به‌عنوان خوانده‌نشده",
+    autoUnverified: "این محتوا خودکار ساخته شده و هنوز بررسی نشده است.",
+    more: "مطالعه بیشتر",
+    showDeExplanation: "نمایش توضیح آلمانی",
+    noPractice: "هنوز تمرین مرتبطی برای این موضوع وجود ندارد.",
+    back: "بازگشت به گرامر",
+  };
+  const markerLabels = {
+    read: grammarTexts.read,
+    markRead: grammarTexts.markRead,
+    markUnread: grammarTexts.markUnread,
+  };
 
   return (
     <div className="px-6">
@@ -29,14 +47,18 @@ const GrammarTopicPage = async ({ params }: GrammarTopicPageProps) => {
         <div className="mb-4 flex items-center justify-between gap-3">
           <div>
             <Link href="/grammar" className="text-sm text-brand-600 hover:underline">
-              {t.grammar.back}
+              {grammarTexts.back}
             </Link>
             <h1 className="mt-1 text-2xl font-bold text-neutral-800">{topic.titleFa}</h1>
             <p className="text-sm text-muted-foreground" dir="ltr">
               {topic.level} · {topic.titleEn}
             </p>
           </div>
-          <GrammarReadMarker slug={topic.slug} autoMark />
+          <GrammarReadMarker
+            slug={topic.slug}
+            autoMark
+            labels={markerLabels}
+          />
         </div>
 
         <p dir="rtl" lang="fa" className="mb-4 rounded-2xl border-2 bg-white p-4 leading-loose dark:bg-card">
@@ -49,7 +71,7 @@ const GrammarTopicPage = async ({ params }: GrammarTopicPageProps) => {
         {topic.explanationDe && (
           <details className="mb-4 rounded-2xl border-2 bg-white p-4 dark:bg-card">
             <summary className="cursor-pointer font-bold text-brand-700 dark:text-brand-200">
-              {t.grammar.showDeExplanation}
+              {grammarTexts.showDeExplanation}
             </summary>
             <p className="mt-3 leading-relaxed text-neutral-700 dark:text-card-foreground">
               {topic.explanationDe}
@@ -59,13 +81,13 @@ const GrammarTopicPage = async ({ params }: GrammarTopicPageProps) => {
 
         {topic.validationStatus !== "verified" && (
           <p className="mb-4 rounded-xl border border-amber-300 bg-amber-50 px-3 py-2 text-sm font-semibold text-amber-700 dark:border-amber-500/60 dark:bg-amber-500/10 dark:text-amber-200">
-            {t.grammar.autoUnverified}
+            {grammarTexts.autoUnverified}
           </p>
         )}
 
         {topic.examples.length > 0 && (
           <section className="mb-6">
-            <h2 className="mb-2 text-lg font-bold">{t.grammar.examples}</h2>
+            <h2 className="mb-2 text-lg font-bold">{grammarTexts.examples}</h2>
             <ul className="space-y-2">
               {topic.examples.map((example) => (
                 <li
@@ -94,7 +116,7 @@ const GrammarTopicPage = async ({ params }: GrammarTopicPageProps) => {
 
         {topic.mistakes.length > 0 && (
           <section className="mb-6">
-            <h2 className="mb-2 text-lg font-bold">{t.grammar.mistakes}</h2>
+            <h2 className="mb-2 text-lg font-bold">{grammarTexts.mistakes}</h2>
             <ul className="space-y-2">
               {topic.mistakes.map((mistake) => (
                 <li
@@ -119,15 +141,15 @@ const GrammarTopicPage = async ({ params }: GrammarTopicPageProps) => {
         <div className="flex flex-wrap gap-3">
           {hasPractice ? (
             <Button asChild size="lg" variant="secondary">
-              <Link href={`/grammar/${topic.slug}/practice`}>{t.grammar.practice}</Link>
+              <Link href={`/grammar/${topic.slug}/practice`}>{grammarTexts.practice}</Link>
             </Button>
           ) : (
-            <p className="text-sm text-muted-foreground">{t.grammar.noPractice}</p>
+            <p className="text-sm text-muted-foreground">{grammarTexts.noPractice}</p>
           )}
           {topic.moreUrl && (
             <Button asChild size="lg" variant="secondaryOutline">
               <a href={topic.moreUrl} target="_blank" rel="noreferrer">
-                {t.grammar.more}
+                {grammarTexts.more}
               </a>
             </Button>
           )}

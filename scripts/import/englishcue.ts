@@ -78,7 +78,6 @@ export const buildVerbRows = async (
       level,
       unit: "Grammatik: Unregelmäßige Verben",
       unit_description: "افعال بی‌قاعده · Simple Past und Past Participle",
-      unit_icon: "🔁",
     };
 
     chunk(list, 5).forEach((lessonVerbs, li) => {
@@ -137,7 +136,7 @@ type PhraseItem = {
 const buildPhraseRows = (
   items: PhraseItem[],
   course: string,
-  unitInfo: { unit: string; unit_description: string; unit_icon: string },
+  unitInfo: { unit: string; unit_description: string; unit_icon?: string },
   perLesson: number
 ) => {
   const rows: ExerciseRow[] = [];
@@ -226,7 +225,6 @@ export const buildPhrasalVerbRows = async (
     {
       unit: "Phrasal Verbs",
       unit_description: "فعل‌های دوکلمه‌ای مثل get up و look for",
-      unit_icon: "🧩",
     },
     5
   );
@@ -259,7 +257,6 @@ export const buildIdiomRows = async (
     {
       unit: "Redewendungen (Idioms)",
       unit_description: "اصطلاحات رایج انگلیسی",
-      unit_icon: "💬",
     },
     5
   );
@@ -292,7 +289,6 @@ export const buildCollocationRows = async (
     {
       unit: "Kollokationen",
       unit_description: "ترکیب‌های رایج کلمات مثل make a decision",
-      unit_icon: "🔗",
     },
     5
   );

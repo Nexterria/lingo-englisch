@@ -20,24 +20,40 @@ const GrammarPage = async ({ searchParams }: GrammarPageProps) => {
     level,
     topics: topics.filter((topic) => topic.level === level),
   })).filter((group) => group.topics.length > 0);
+  const grammarTexts = t.grammar ?? {
+    title: "گرامر",
+    subtitle:
+      "موضوع‌ها بر اساس سطح CEFR، همراه با توضیح کوتاه، مثال و خطاهای رایج.",
+    search: "جست‌وجوی موضوع …",
+    empty: "موضوع گرامری مطابقی پیدا نشد.",
+    autoUnverified: "این محتوا خودکار ساخته شده و هنوز بررسی نشده است.",
+    read: "خوانده شد",
+    markRead: "علامت‌گذاری به‌عنوان خوانده‌شده",
+    markUnread: "علامت‌گذاری به‌عنوان خوانده‌نشده",
+  };
+  const markerLabels = {
+    read: grammarTexts.read,
+    markRead: grammarTexts.markRead,
+    markUnread: grammarTexts.markUnread,
+  };
 
   return (
     <div className="px-6">
       <FeedWrapper>
-        <h1 className="text-2xl font-bold text-neutral-800">{t.grammar.title}</h1>
-        <p className="mb-6 text-muted-foreground">{t.grammar.subtitle}</p>
+        <h1 className="text-2xl font-bold text-neutral-800">{grammarTexts.title}</h1>
+        <p className="mb-6 text-muted-foreground">{grammarTexts.subtitle}</p>
 
         <form action="/grammar" className="mb-6">
           <input
             name="q"
             defaultValue={query}
-            placeholder={t.grammar.search}
+            placeholder={grammarTexts.search}
             className="w-full rounded-xl border-2 border-slate-200 bg-transparent px-4 py-2 outline-none focus:border-brand-400"
           />
         </form>
 
         {grouped.length === 0 && (
-          <p className="text-muted-foreground">{t.grammar.empty}</p>
+          <p className="text-muted-foreground">{grammarTexts.empty}</p>
         )}
 
         <div className="space-y-6">
@@ -62,14 +78,14 @@ const GrammarPage = async ({ searchParams }: GrammarPageProps) => {
                       >
                         {locale.lang === "fa" ? topic.titleFa : topic.titleDe}
                       </Link>
-                      <GrammarReadMarker slug={topic.slug} />
+                      <GrammarReadMarker slug={topic.slug} labels={markerLabels} />
                     </div>
                     <p dir="rtl" lang="fa" className="text-sm text-neutral-700">
                       {topic.summaryFa}
                     </p>
                     {topic.validationStatus !== "verified" && (
                       <p className="mt-2 text-xs font-semibold text-amber-700 dark:text-amber-200">
-                        {t.grammar.autoUnverified}
+                        {grammarTexts.autoUnverified}
                       </p>
                     )}
                   </li>

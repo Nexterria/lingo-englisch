@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import Script from "next/script";
+import { cookies } from "next/headers";
 
 import { ExitModal } from "@/components/modals/exit-modal";
 import { HeartsModal } from "@/components/modals/hearts-modal";
@@ -13,28 +13,30 @@ import "vazirmatn/Vazirmatn-Variable-font-face.css";
 import "./globals.css";
 
 export const viewport: Viewport = {
-  themeColor: "#4F46E5",
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#4DC507" },
+    { media: "(prefers-color-scheme: dark)", color: "#245E0A" },
+  ],
 };
 
 export const metadata: Metadata = siteConfig;
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const cookieStore = await cookies();
+  const theme = cookieStore.get("lingo-theme")?.value;
+  const isDark = theme === "dark";
+
   return (
-    <html lang={locale.lang} dir={locale.dir} suppressHydrationWarning>
-      <head>
-        <Script id="theme-init" strategy="beforeInteractive">
-          {`try {
-            const saved = localStorage.getItem("lingo-theme");
-            const dark = saved ? saved === "dark" : window.matchMedia("(prefers-color-scheme: dark)").matches;
-            document.documentElement.classList.toggle("dark", dark);
-            document.documentElement.style.colorScheme = dark ? "dark" : "light";
-          } catch (_) {}`}
-        </Script>
-      </head>
+    <html
+      lang={locale.lang}
+      dir={locale.dir}
+      className={isDark ? "dark" : undefined}
+      suppressHydrationWarning
+    >
       <body className="font-fa">
         <Toaster richColors closeButton position="top-center" />
         <ExitModal />

@@ -31,6 +31,7 @@ import { Header } from "./header";
 import { ListeningControls } from "./listening-controls";
 import { QuestionBubble } from "./question-bubble";
 import { ResultCard } from "./result-card";
+import { TipsButton } from "./tips-button";
 
 const PERSIAN = /[\u0600-\u06FF]/;
 
@@ -39,7 +40,11 @@ type QuizProps = {
   initialHearts: number;
   initialPoints: number;
   initialLessonId: number;
-  initialLessonChallenges: (typeof challenges.$inferSelect & {
+  initialLessonChallenges: (Omit<
+    typeof challenges.$inferSelect,
+    "grammarTopicId"
+  > & {
+    grammarTopicId?: number | null;
     completed: boolean;
     reviewId?: number;
     challengeOptions: (typeof challengeOptions.$inferSelect)[];
@@ -72,7 +77,7 @@ export const Quiz = ({
   </GlossaryProvider>
 );
 
-const QuizInner = ({
+function QuizInner({
   initialPercentage,
   initialHearts,
   initialPoints,
@@ -80,7 +85,7 @@ const QuizInner = ({
   initialLessonChallenges,
   reviewMode = false,
   finishHref = "/learn",
-}: Omit<QuizProps, "glossary">) => {
+}: Omit<QuizProps, "glossary">) {
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const [correctAudio, _c, correctControls] = useAudio({ src: "/correct.wav" });
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
@@ -146,7 +151,7 @@ const QuizInner = ({
   const flashXp = (value: number) => {
     setXpBurst(value);
     setTimeout(() => setXpBurst(null), 520);
-  };
+  }
 
   const flashHearts = (kind: "gain" | "loss") => {
     setHeartEffect(kind);
@@ -435,7 +440,7 @@ const QuizInner = ({
         <Footer
           lessonId={reviewMode ? undefined : lessonId}
           status="completed"
-          onCheck={onFinish}
+          onCheckAction={onFinish}
         />
       </>
     );
@@ -521,9 +526,12 @@ const QuizInner = ({
                 </span>
               </div>
             )}
-            <h1 className="text-center text-lg font-bold text-neutral-700 lg:text-start lg:text-3xl">
-              <GlossText text={title} enabled={hintsOn && !translate} />
-            </h1>
+            <div className="flex items-center justify-between gap-3">
+              <h1 className="text-center text-lg font-bold text-neutral-700 lg:text-start lg:text-3xl">
+                <GlossText text={title} enabled={hintsOn && !translate} />
+              </h1>
+              <TipsButton explanation={challenge.explanation} />
+            </div>
 
             <div>
               {listeningChallenge && !skipListening && (
@@ -557,7 +565,7 @@ const QuizInner = ({
       <Footer
         disabled={!!challenge && (pending || !ready)}
         status={status}
-        onCheck={onContinue}
+        onCheckAction={onContinue}
         explanation={challenge.explanation}
         correctAnswer={correctAnswerText}
       />

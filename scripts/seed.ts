@@ -21,7 +21,7 @@
  * - type:  SELECT (question + English answers) or
  *          ASSIST (English sentence + its meaning as answers)
  * - answer / wrong_*: text, optionally with a picture and audio:
- *   "apple|/img/apple.svg", "apple|emoji:🍎" or "apple|emoji:🍎|https://…/apple.mp3"
+ *   "apple|/img/apple.svg" or "apple||https://…/apple.mp3"
  * - Rows keep their order: units, lessons and exercises appear as in the file.
  */
 import "dotenv/config";
@@ -312,7 +312,9 @@ const BASIC_WORDS =
 /**
  * Checks every exercise; one that fails a check gets "needs_review" with a
  * note (shown in the report, hidden with LESSON_MIN_STATUS=unverified).
+ * @param courses Parsed course/unit/lesson tree from CSV sources
  * @param known English words and word forms, null = skip the spelling check
+ * @param meaningByEnglish Persian meaning lookup by normalized English word
  */
 const checkContent = (
   courses: Course[],

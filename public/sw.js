@@ -1,4 +1,4 @@
-const VERSION = "lingo-v1";
+const VERSION = "lingo-v2";
 const STATIC_CACHE = `${VERSION}-static`;
 const PAGE_CACHE = `${VERSION}-pages`;
 const AUDIO_CACHE = `${VERSION}-audio`;

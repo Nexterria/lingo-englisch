@@ -29,8 +29,8 @@ export const ThemeToggle = ({ className }: ThemeToggleProps) => {
   const toggleTheme = () => {
     const nextIsDark = !document.documentElement.classList.contains("dark");
     document.documentElement.classList.toggle("dark", nextIsDark);
-    document.documentElement.style.colorScheme = nextIsDark ? "dark" : "light";
     localStorage.setItem("lingo-theme", nextIsDark ? "dark" : "light");
+    document.cookie = `lingo-theme=${nextIsDark ? "dark" : "light"}; path=/; max-age=31536000; samesite=lax`;
   };
 
   return (

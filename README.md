@@ -1,7 +1,8 @@
 # Lingo – Englisch lernen
 
 English learning app in the style of short daily lessons: levels A1–C2,
-topics, points, hearts and quests. German interface, Persian explanations
+topics, points, hearts and quests. Persian interface (default), optional
+German switch, Persian explanations
 after each answer. Single user, no login, no AI, no paid services. Runs in
 GitHub Codespaces, so nothing has to be installed.
 
@@ -84,11 +85,11 @@ Excel, LibreOffice or Google Sheets (UTF-8). One row = one exercise:
 | `level` | `A1`, `A2`, `B1`, `B2`, `C1` or `C2` |
 | `unit` | Topic, e.g. `Begrüßung & Menschen` |
 | `unit_description` | Short description of the topic |
-| `unit_icon` | Optional emoji for the topic, e.g. `👋` |
+| `unit_icon` | Optional short icon marker for the topic |
 | `lesson` | Lesson name inside the topic |
-| `type` | `TRANSLATE`: translate the sentence in `question` by building `answer` from word tiles (English → Persian or Persian → English); `wrong_1…3` add extra tiles. `SELECT`: choose an English answer (read aloud). `ASSIST`: choose a translation. `ORDER`: build the English sentence from tiles. `TYPE`: type an English answer (`|` separates accepted alternatives). `MATCH`: match 4–5 English/Persian pairs encoded as `en=fa;en=fa;…`. `LISTEN`: listen, then choose an answer. `LISTEN_TYPE`: listen and type the answer |
+| `type` | `TRANSLATE`: translate the sentence in `question` by building `answer` from word tiles (English → Persian or Persian → English); `wrong_1…3` add extra tiles. `SELECT`: choose an English answer (read aloud). `ASSIST`: choose a translation. `ORDER`: build the English sentence from tiles. `TYPE`: type an English answer (`&#124;` separates accepted alternatives). `MATCH`: match 4–5 English/Persian pairs encoded as `en=fa;en=fa;…`. `LISTEN`: listen, then choose an answer. `LISTEN_TYPE`: listen and type the answer |
 | `question` | The question or the English sentence |
-| `answer` | The correct answer. With a picture: `apple\|/img/apple.svg` or `apple\|emoji:🍎`; with audio: `apple\|\|https://…/apple.mp3` |
+| `answer` | The correct answer. With a picture: `apple&#124;/img/apple.svg`; with audio: `apple&#124;&#124;https://…/apple.mp3` |
 | `wrong_1` … `wrong_3` | Wrong answers (required for `SELECT`, `ASSIST`, and `LISTEN`; optional for `ORDER`, `TYPE`, `MATCH`, and `LISTEN_TYPE`) |
 | `explanation_fa` | Explanation in Persian, shown after checking |
 | `part` | Optional: `vocabulary`, `grammar`, `gap`, `translation` or `spelling`. Empty: guessed from the type (`TRANSLATE` → translation, `TYPE` → spelling, `___` in the question → gap, `ORDER` → grammar) |
@@ -191,9 +192,9 @@ content). Content that the importer makes from rules or patterns (sources
 
 ## Notes
 
-- UI texts: [`lib/i18n/de.ts`](lib/i18n/de.ts) (German, default) and
-  [`lib/i18n/fa.ts`](lib/i18n/fa.ts). Persian interface: set
-  `NEXT_PUBLIC_UI_LANG="fa"` in `.env` and restart.
+- UI texts: [`lib/i18n/fa.ts`](lib/i18n/fa.ts) (Persian, default) and
+  [`lib/i18n/de.ts`](lib/i18n/de.ts). German interface: set
+  `NEXT_PUBLIC_UI_LANG="de"` in `.env` and restart.
 - The database runs only inside the Codespace (`.devcontainer/docker-compose.yml`).
   Its password is a fixed local default, not a secret. Do not expose the app
   publicly: there is no login, and `/admin` can change all content.

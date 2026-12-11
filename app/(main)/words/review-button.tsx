@@ -2,6 +2,7 @@
 
 import { useTransition } from "react";
 import { toast } from "sonner";
+import { Repeat2 } from "lucide-react";
 
 import { addWordToReview } from "@/actions/review";
 import { Button } from "@/components/ui/button";
@@ -27,7 +28,7 @@ export const ReviewButton = ({ wordId }: { wordId: number }) => {
         })
       }
     >
-      <span aria-hidden>🔁</span>
+      <Repeat2 className="h-4 w-4" aria-hidden />
       <span className="hidden md:inline">{t.words.addToReview}</span>
     </Button>
   );

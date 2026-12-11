@@ -1,10 +1,8 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useSyncExternalStore } from "react";
 
 import { CheckCircle2 } from "lucide-react";
-
-import { t } from "@/lib/i18n";
 
 const KEY = "lingo-grammar-read";
 
@@ -25,24 +23,70 @@ const saveSet = (set: Set<string>) => {
   localStorage.setItem(KEY, JSON.stringify([...set]));
 };
 
+const STORAGE_EVENT = "lingo-grammar-read-change";
+
+const emitChange = () => {
+  if (typeof window === "undefined") return;
+  window.dispatchEvent(new Event(STORAGE_EVENT));
+};
+
+const subscribe = (onStoreChange: () => void) => {
+  if (typeof window === "undefined") return () => {};
+  const notify = () => onStoreChange();
+  window.addEventListener("storage", notify);
+  window.addEventListener(STORAGE_EVENT, notify);
+  return () => {
+    window.removeEventListener("storage", notify);
+    window.removeEventListener(STORAGE_EVENT, notify);
+  };
+};
+
 type GrammarReadMarkerProps = {
   slug: string;
   autoMark?: boolean;
+  labels?: {
+    read: string;
+    markRead: string;
+    markUnread: string;
+  };
 };
 
-export const GrammarReadMarker = ({ slug, autoMark }: GrammarReadMarkerProps) => {
-  const [read, setRead] = useState(() => {
+const FALLBACK_LABELS = {
+  read: "خوانده شد",
+  markRead: "علامت‌گذاری به‌عنوان خوانده‌شده",
+  markUnread: "علامت‌گذاری به‌عنوان خوانده‌نشده",
+};
+
+export const GrammarReadMarker = ({
+  slug,
+  autoMark,
+  labels,
+}: GrammarReadMarkerProps) => {
+  const grammarTexts = labels ?? FALLBACK_LABELS;
+
+  const safeTexts = {
+    read: grammarTexts.read || FALLBACK_LABELS.read,
+    markRead: grammarTexts.markRead || FALLBACK_LABELS.markRead,
+    markUnread: grammarTexts.markUnread || FALLBACK_LABELS.markUnread,
+  };
+
+  const read = useSyncExternalStore(
+    subscribe,
+    () => readSet().has(slug),
+    () => false
+  );
+
+  useEffect(() => {
     const set = readSet();
-    if (autoMark && slug && !set.has(slug)) {
-      set.add(slug);
-      saveSet(set);
-    }
-    return set.has(slug);
-  });
+    if (!autoMark || !slug || set.has(slug)) return;
+    set.add(slug);
+    saveSet(set);
+    emitChange();
+  }, [autoMark, slug]);
 
   const label = useMemo(
-    () => (read ? t.grammar.markUnread : t.grammar.markRead),
-    [read]
+    () => (read ? safeTexts.markUnread : safeTexts.markRead),
+    [read, safeTexts.markRead, safeTexts.markUnread]
   );
 
   return (
@@ -53,7 +97,7 @@ export const GrammarReadMarker = ({ slug, autoMark }: GrammarReadMarkerProps) =>
         if (set.has(slug)) set.delete(slug);
         else set.add(slug);
         saveSet(set);
-        setRead(set.has(slug));
+        emitChange();
       }}
       className="inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-bold text-slate-600 hover:bg-slate-50 dark:text-slate-200 dark:hover:bg-accent"
       aria-pressed={read}
@@ -63,7 +107,7 @@ export const GrammarReadMarker = ({ slug, autoMark }: GrammarReadMarkerProps) =>
       <CheckCircle2
         className={`h-3.5 w-3.5 ${read ? "text-emerald-500" : "text-slate-300 dark:text-slate-500"}`}
       />
-      {read ? t.grammar.read : t.grammar.markRead}
+      {read ? safeTexts.read : safeTexts.markRead}
     </button>
   );
 };

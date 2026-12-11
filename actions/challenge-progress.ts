@@ -30,6 +30,7 @@ export const upsertChallengeProgress = async (
   if (!currentUserProgress) throw new Error("User progress not found.");
 
   const challenge = await db.query.challenges.findFirst({
+    columns: { lessonId: true },
     where: eq(challenges.id, challengeId),
   });
 
@@ -102,6 +103,7 @@ export const upsertChallengeProgress = async (
 
   const statuses = lessonStatuses();
   const lessonChallenges = await db.query.challenges.findMany({
+    columns: { id: true },
     where: statuses
       ? and(
           eq(challenges.lessonId, lessonId),

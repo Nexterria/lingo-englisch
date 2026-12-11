@@ -64,6 +64,7 @@ export const reduceHearts = async (challengeId: number, finalTry = false) => {
   const currentUserProgress = await getUserProgress();
 
   const challenge = await db.query.challenges.findFirst({
+    columns: { lessonId: true },
     where: eq(challenges.id, challengeId),
   });
 
