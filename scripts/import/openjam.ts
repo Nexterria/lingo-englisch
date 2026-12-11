@@ -568,21 +568,16 @@ export const buildVocabularyLessons = (
       // openjam's Persian examples are not translations of the English
       // ones, so the word and its meaning are the hint instead.
       if (orderWord?.exampleEn) {
-        const sentenceTokens = new Set(
-          orderWord.exampleEn.toLowerCase().split(/\s+/)
-        );
-        const decoys = lessonWords
-          .filter((w) => w !== orderWord)
-          .map((w) => w.english)
-          .filter((word) => !sentenceTokens.has(word.toLowerCase()))
-          .slice(0, 3);
+        // No extra word tiles: other lesson words ("smith", "doctor")
+        // let the learner build a different, also correct sentence
+        // ("smith is a worker"), which would then count as wrong.
         parts.grammar.push(
           row({
             original_id: `openjam:${orderWord.id}`,
             type: "ORDER",
             question: `Satzbau: Bilde den Satz mit „${orderWord.english}“ (${orderWord.meaningFa}).`,
             answer: orderWord.exampleEn,
-            wrong: decoys,
+            wrong: [],
             explanation_fa: `ترتیب کلمات در جملهٔ انگلیسی: فاعل + فعل + مفعول. ${explanation(orderWord)}`,
           })
         );
