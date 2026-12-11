@@ -4,7 +4,7 @@ import { ThemeToggle } from "./theme-toggle";
 
 export const MobileHeader = () => {
   return (
-    <nav className="fixed top-0 z-50 flex h-[50px] w-full items-center border-b bg-brand-500 px-4 lg:hidden">
+    <nav className="fixed top-0 z-50 flex h-[50px] w-full items-center border-b border-brand-600 bg-brand-500 px-4 lg:hidden">
       <MobileSidebar />
       <div className="ms-auto flex items-center gap-2">
         <StreakDisplay />

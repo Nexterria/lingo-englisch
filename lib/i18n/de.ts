@@ -140,8 +140,15 @@ export const de = {
     removeTile: "entfernen",
     listenQuestion: "Was hörst du?",
     explanation: "Erklärung",
+    correctAnswer: "Richtige Lösung",
     translateToFa: "Übersetze ins Persische",
     translateToEn: "Übersetze ins Englische",
+    accuracy: "Genauigkeit",
+    time: "Zeit",
+    streakLabel: (streak: string, combo: string) =>
+      `Serie: ${streak} Tage · Aktuelle Combo: ${combo}`,
+    comboBonus: (combo: string, bonus: string) =>
+      `Combo ${combo}! Bonus +${bonus} XP`,
     parts: {
       vocabulary: "Neue Wörter",
       grammar: "Grammatik",

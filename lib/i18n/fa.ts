@@ -140,8 +140,15 @@ export const fa: Messages = {
     listenQuestion: "چه چیزی می‌شنوید؟",
     removeTile: "حذف",
     explanation: "توضیح",
+    correctAnswer: "پاسخ درست",
     translateToFa: "به فارسی ترجمه کنید",
     translateToEn: "به انگلیسی ترجمه کنید",
+    accuracy: "دقت",
+    time: "زمان",
+    streakLabel: (streak: string, combo: string) =>
+      `زنجیره: ${streak} روز · کمبو فعلی: ${combo}`,
+    comboBonus: (combo: string, bonus: string) =>
+      `کمبوی ${combo}! جایزه +${bonus} XP`,
     parts: {
       vocabulary: "واژه‌های تازه",
       grammar: "دستور زبان",

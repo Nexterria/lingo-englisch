@@ -13,7 +13,7 @@ import "vazirmatn/Vazirmatn-Variable-font-face.css";
 import "./globals.css";
 
 export const viewport: Viewport = {
-  themeColor: "#6750A4",
+  themeColor: "#4F46E5",
 };
 
 export const metadata: Metadata = siteConfig;

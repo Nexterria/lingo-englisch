@@ -1,7 +1,8 @@
-import { useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 import { challengeOptions, challenges } from "@/db/schema";
 import { t } from "@/lib/i18n";
+import { buildMatchColumns } from "@/lib/match-order";
 import { cn } from "@/lib/utils";
 
 import { Card } from "./card";
@@ -34,6 +35,27 @@ export const Challenge = ({
   onResponseChange,
 }: ChallengeProps) => {
   const [selectedEnglishId, setSelectedEnglishId] = useState<number>();
+  const [matchOrder, setMatchOrder] = useState<{
+    englishIds: number[];
+    persianIds: number[];
+  }>(() => ({
+    englishIds: options.map((option) => option.id),
+    persianIds: options.map((option) => option.id),
+  }));
+  const matchSeed = useMemo(
+    () => options.map((option) => option.id).join(","),
+    [options]
+  );
+
+  // Shuffle only in the browser to avoid hydration mismatches.
+  useEffect(() => {
+    if (type !== "MATCH") return;
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setMatchOrder(buildMatchColumns(options.map((option) => option.id)));
+    setSelectedEnglishId(undefined);
+    // options are represented by matchSeed to keep rerenders deterministic.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [type, matchSeed]);
 
   if (type === "TYPE" || type === "LISTEN_TYPE")
     return (
@@ -129,10 +151,13 @@ export const Challenge = ({
         return [option.id, { english, persian }] as const;
       })
     );
-    // Stable shuffle, so the Persian column is not in the same order.
-    const persianOptions = [...options].sort(
-      (a, b) => ((a.id * 7919) % 13) - ((b.id * 7919) % 13) || a.id - b.id
-    );
+    const optionById = new Map(options.map((option) => [option.id, option]));
+    const englishOptions = matchOrder.englishIds
+      .map((id) => optionById.get(id))
+      .filter((option): option is (typeof options)[number] => !!option);
+    const persianOptions = matchOrder.persianIds
+      .map((id) => optionById.get(id))
+      .filter((option): option is (typeof options)[number] => !!option);
 
     const match = (persianId: number) => {
       if (selectedEnglishId === undefined) return;
@@ -151,7 +176,7 @@ export const Challenge = ({
     return (
       <div className="grid grid-cols-2 gap-3">
         <div className="flex flex-col gap-2">
-          {options.map((option, index) => {
+          {englishOptions.map((option, index) => {
             const pair = pairById.get(option.id)!;
             const isMatched = option.id in matches;
             return (
@@ -185,7 +210,7 @@ export const Challenge = ({
             );
             const isMatched = !!partner;
             const partnerIndex = partner
-              ? options.findIndex((o) => o.id === Number(partner[0]))
+              ? englishOptions.findIndex((o) => o.id === Number(partner[0]))
               : -1;
             return (
               <button
@@ -225,7 +250,6 @@ export const Challenge = ({
           key={option.id}
           id={option.id}
           text={option.text}
-          imageSrc={option.imageSrc}
           shortcut={`${i + 1}`}
           selected={selectedOption === option.id}
           onClick={() => onSelect(option.id)}

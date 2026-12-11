@@ -1,7 +1,6 @@
 "use client";
 
-import { Volume2 } from "lucide-react";
-import Image from "next/image";
+import { MessageSquareText, Volume2 } from "lucide-react";
 
 import { GlossText } from "@/components/gloss";
 import { t } from "@/lib/i18n";
@@ -19,20 +18,9 @@ export const QuestionBubble = ({
 }: QuestionBubbleProps) => {
   return (
     <div className="mb-6 flex items-center gap-x-4">
-      <Image
-        src="/mascot.svg"
-        alt=""
-        height={60}
-        width={60}
-        className="hidden lg:block"
-      />
-      <Image
-        src="/mascot.svg"
-        alt=""
-        height={40}
-        width={40}
-        className="block lg:hidden"
-      />
+      <span className="inline-flex h-10 w-10 items-center justify-center rounded-full border-2 border-brand-200 bg-brand-50 text-brand-700 dark:border-brand-500 dark:bg-brand-50/20 dark:text-brand-200 lg:h-14 lg:w-14">
+        <MessageSquareText className="h-5 w-5 lg:h-7 lg:w-7" />
+      </span>
 
       <div className="relative rounded-xl border-2 px-4 py-2 text-base lg:text-lg">
         <GlossText text={question} enabled={hints} />

@@ -1,4 +1,3 @@
-import Image from "next/image";
 import Link from "next/link";
 
 import { t } from "@/lib/i18n";
@@ -13,9 +12,14 @@ export const Header = () => {
           prefetch
           className="flex items-center gap-x-3 pb-7 ps-4 pt-8"
         >
-          <Image src="/mascot.svg" alt="" height={40} width={40} />
+          <span
+            aria-hidden
+            className="inline-flex h-10 w-10 items-center justify-center rounded-full border-2 border-brand-200 bg-brand-50 text-lg font-black text-brand-700 dark:border-brand-500 dark:bg-brand-50/20 dark:text-brand-200"
+          >
+            L
+          </span>
 
-          <h1 className="text-2xl font-extrabold tracking-wide text-brand-600">
+          <h1 className="text-2xl font-extrabold tracking-wide text-brand-700 dark:text-brand-200">
             {t.appName}
           </h1>
         </Link>

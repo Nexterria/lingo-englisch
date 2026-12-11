@@ -97,7 +97,7 @@ export const DailyActivityChart = () => {
                 width={barWidth}
                 height={Math.max(height, 1)}
                 rx={4}
-                fill="#6750A4"
+                fill="hsl(var(--lingo-primary))"
               >
                 <title>
                   {t.quests.chartTooltip(day.date, formatNumber(day.xp))}

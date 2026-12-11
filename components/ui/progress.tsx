@@ -15,14 +15,14 @@ const Progress = React.forwardRef<
   <ProgressPrimitive.Root
     ref={ref}
     className={cn(
-      "relative h-4 w-full overflow-hidden rounded-full bg-secondary",
+      "relative h-4 w-full overflow-hidden rounded-full bg-secondary/80",
       className
     )}
     {...props}
   >
     {/* width instead of translateX, so the bar also fills correctly in RTL */}
     <ProgressPrimitive.Indicator
-      className={cn("h-full bg-brand-500 transition-all", indicatorClassName)}
+      className={cn("h-full bg-lingo-primary transition-all", indicatorClassName)}
       style={{ width: `${Math.min(Math.max(value || 0, 0), 100)}%` }}
     />
   </ProgressPrimitive.Root>

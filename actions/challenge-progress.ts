@@ -15,12 +15,15 @@ import { lessonStatuses } from "@/lib/validation";
 
 export const upsertChallengeProgress = async (
   challengeId: number,
-  localDate: string
+  localDate: string,
+  bonusXp = 0
 ) => {
   const { userId } = await auth();
 
   if (!userId) throw new Error("Unauthorized.");
   if (!isDateKey(localDate)) throw new Error("Invalid local date.");
+  if (![0, 5, 10, 20].includes(bonusXp))
+    throw new Error("Invalid bonus XP.");
 
   const currentUserProgress = await getUserProgress();
 
@@ -48,6 +51,7 @@ export const upsertChallengeProgress = async (
   });
 
   const isPractice = !!existingChallengeProgress;
+  const earnedXp = 10 + bonusXp;
 
   // No hearts left is no stop: correct answers fill them up again.
 
@@ -65,17 +69,17 @@ export const upsertChallengeProgress = async (
       .update(userProgress)
       .set({
         hearts: Math.min(currentUserProgress.hearts + 1, MAX_HEARTS),
-        points: currentUserProgress.points + 10,
+        points: currentUserProgress.points + earnedXp,
       })
       .where(eq(userProgress.userId, userId));
 
-    await recordDailyActivity(userId, localDate, { xp: 10 });
+    await recordDailyActivity(userId, localDate, { xp: earnedXp });
     revalidatePath("/learn");
     revalidatePath("/review");
     revalidatePath("/lesson");
     revalidatePath("/quests");
     revalidatePath(`/lesson/${lessonId}`);
-    return;
+    return { earnedXp };
   }
 
   await db
@@ -92,7 +96,7 @@ export const upsertChallengeProgress = async (
     .update(userProgress)
     .set({
       hearts: Math.min(currentUserProgress.hearts + 1, MAX_HEARTS),
-      points: currentUserProgress.points + 10,
+      points: currentUserProgress.points + earnedXp,
     })
     .where(eq(userProgress.userId, userId));
 
@@ -116,7 +120,7 @@ export const upsertChallengeProgress = async (
       item.challengeProgress.some((progress) => progress.completed)
     );
   await recordDailyActivity(userId, localDate, {
-    xp: 10,
+    xp: earnedXp,
     lessons: lessonCompleted ? 1 : 0,
   });
 
@@ -125,4 +129,5 @@ export const upsertChallengeProgress = async (
   revalidatePath("/lesson");
   revalidatePath("/quests");
   revalidatePath(`/lesson/${lessonId}`);
+  return { earnedXp };
 };

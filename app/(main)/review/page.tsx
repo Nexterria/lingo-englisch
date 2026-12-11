@@ -76,7 +76,7 @@ const ReviewPage = async () => {
         challengeId: -review.id,
         text: choice.english,
         correct,
-        imageSrc: choice.emoji ? `emoji:${choice.emoji}` : null,
+        imageSrc: null,
         audioSrc: choice.audioUrl,
         position: -1,
       })),
@@ -102,6 +102,7 @@ const ReviewPage = async () => {
         initialLessonId={0}
         initialLessonChallenges={reviewChallenges}
         initialHearts={userProgress.hearts}
+        initialPoints={userProgress.points}
         initialPercentage={0}
         reviewMode
       />

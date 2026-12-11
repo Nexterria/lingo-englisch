@@ -17,6 +17,7 @@ type FooterProps = {
   disabled?: boolean;
   lessonId?: number;
   explanation?: string | null;
+  correctAnswer?: string | null;
 };
 
 export const Footer = ({
@@ -25,6 +26,7 @@ export const Footer = ({
   disabled,
   lessonId,
   explanation,
+  correctAnswer,
 }: FooterProps) => {
   const router = useRouter();
 
@@ -51,6 +53,26 @@ export const Footer = ({
               <GlossText
                 text={explanation}
                 base={PERSIAN.test(explanation) ? "rtl" : "ltr"}
+              />
+            </p>
+          </div>
+        </div>
+      )}
+      {status === "wrong" && correctAnswer && (
+        <div className="mx-auto max-w-[1140px] px-6 pt-3 lg:px-10">
+          <div className="rounded-xl border border-rose-200 bg-white/80 p-3 text-neutral-700 dark:border-rose-500/40 dark:bg-card dark:text-card-foreground">
+            <p className="text-sm font-bold text-rose-700 dark:text-rose-200">
+              {t.lesson.correctAnswer}
+            </p>
+            <p
+              dir={PERSIAN.test(correctAnswer) ? "rtl" : "ltr"}
+              lang={PERSIAN.test(correctAnswer) ? "fa" : "en"}
+              className="text-base leading-loose"
+            >
+              <GlossText
+                text={correctAnswer}
+                base={PERSIAN.test(correctAnswer) ? "rtl" : "ltr"}
+                enabled={false}
               />
             </p>
           </div>

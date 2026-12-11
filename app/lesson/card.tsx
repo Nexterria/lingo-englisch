@@ -1,7 +1,6 @@
 import { useCallback } from "react";
 
 import { Volume2 } from "lucide-react";
-import Image from "next/image";
 import { useKey } from "react-use";
 
 import { challenges } from "@/db/schema";
@@ -11,7 +10,6 @@ import { cn } from "@/lib/utils";
 type CardProps = {
   id: number;
   text: string;
-  imageSrc: string | null;
   audioSrc: string | null;
   shortcut: string;
   selected?: boolean;
@@ -23,7 +21,6 @@ type CardProps = {
 
 export const Card = ({
   text,
-  imageSrc,
   audioSrc,
   shortcut,
   selected,
@@ -45,8 +42,6 @@ export const Card = ({
 
   useKey(shortcut, handleClick, {}, [handleClick]);
 
-  const emoji = imageSrc?.startsWith("emoji:") ? imageSrc.slice(6) : null;
-
   return (
     <div
       onClick={handleClick}
@@ -63,20 +58,6 @@ export const Card = ({
         type === "ASSIST" && "w-full lg:p-3"
       )}
     >
-      {emoji && (
-        <div
-          aria-hidden
-          className="mb-3 flex aspect-square max-h-[80px] w-full items-center justify-center text-[56px] leading-none lg:max-h-[130px] lg:text-[96px]"
-        >
-          {emoji}
-        </div>
-      )}
-      {imageSrc && !emoji && (
-        <div className="relative mb-4 aspect-square max-h-[80px] w-full lg:max-h-[150px]">
-          <Image src={imageSrc} fill alt={text} className="object-contain" />
-        </div>
-      )}
-
       <div
         className={cn(
           "flex items-center gap-2",

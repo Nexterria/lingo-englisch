@@ -120,7 +120,6 @@ const LearnPage = async ({ searchParams }: LearnPageProps) => {
                 description={unit.description}
                 title={unit.title}
                 level={unit.level}
-                icon={unit.icon}
                 lessons={unit.lessons}
                 activeLesson={courseProgress.activeLesson}
                 activeLessonPercentage={lessonPercentage}

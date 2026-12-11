@@ -133,7 +133,7 @@ const WordsPage = async ({ searchParams }: WordsPageProps) => {
                   : "border-slate-200 text-slate-500 hover:bg-slate-50"
               )}
             >
-              {info.icon} {locale.lang === "fa" ? info.fa : info.de}
+              {locale.lang === "fa" ? info.fa : info.de}
             </Link>
           ))}
         </div>
@@ -163,11 +163,6 @@ const WordsPage = async ({ searchParams }: WordsPageProps) => {
           <ul className="divide-y-2 divide-slate-100 rounded-2xl border-2">
             {list.map((w) => (
               <li key={w.id} className="flex gap-3 p-3 sm:p-4">
-                {w.emoji && (
-                  <div className="w-8 shrink-0 pt-1 text-center text-2xl leading-none sm:w-10 sm:text-3xl">
-                    {w.emoji}
-                  </div>
-                )}
                 <div className="min-w-0 flex-1">
                   <div className="flex items-start justify-between gap-2">
                     <div

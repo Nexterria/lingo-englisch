@@ -9,7 +9,6 @@ type UnitProps = {
   title: string;
   description: string;
   level: string;
-  icon: string | null;
   lessons: (typeof lessons.$inferSelect & {
     completed: boolean;
   })[];
@@ -25,7 +24,6 @@ type UnitProps = {
 export const Unit = ({
   title,
   level,
-  icon,
   description,
   lessons,
   activeLesson,
@@ -35,6 +33,8 @@ export const Unit = ({
   // "Continue" opens the first unfinished lesson of this unit
   const next = lessons.find((l) => !l.completed) ?? lessons[0];
   const done = lessons.filter((l) => l.completed).length;
+  const firstOpenIndex = lessons.findIndex((l) => !l.completed);
+  const openIndex = firstOpenIndex === -1 ? lessons.length - 1 : firstOpenIndex;
 
   return (
     <>
@@ -42,7 +42,6 @@ export const Unit = ({
         title={title}
         description={description}
         level={level}
-        icon={icon}
         href={next ? `/lesson/${next.id}` : "/lesson"}
         done={done}
         total={lessons.length}
@@ -59,6 +58,7 @@ export const Unit = ({
             totalCount={lessons.length - 1}
             current={lesson.id === activeLesson?.id}
             completed={lesson.completed}
+            locked={i > openIndex && !lesson.completed}
             percentage={
               lesson.id === activeLesson?.id ? activeLessonPercentage : 0
             }

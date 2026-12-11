@@ -2,14 +2,13 @@
 
 import { useEffect, useState, useTransition } from "react";
 
-import Image from "next/image";
 import { useRouter } from "next/navigation";
-import Confetti from "react-confetti";
-import { useAudio, useWindowSize, useMount } from "react-use";
+import { Flame, Target } from "lucide-react";
+import { useAudio, useMount } from "react-use";
 import { toast } from "sonner";
 
 import { upsertChallengeProgress } from "@/actions/challenge-progress";
-import { getDailyGoalStatus } from "@/actions/daily-activity";
+import { getDailyGoalStatus, getStreak } from "@/actions/daily-activity";
 import { recordReviewAnswer } from "@/actions/review";
 import { reduceHearts } from "@/actions/user-progress";
 import { isLessonPart, LESSON_PARTS } from "@/lib/lesson-parts";
@@ -17,11 +16,9 @@ import { cn } from "@/lib/utils";
 import { MAX_HEARTS } from "@/constants";
 import { challengeOptions, challenges } from "@/db/schema";
 import { localDateKey } from "@/lib/daily-date";
-import { t } from "@/lib/i18n";
+import { formatNumber, t } from "@/lib/i18n";
 import { isEnglish } from "@/lib/speech";
 import { normalizeAnswer } from "@/lib/answer";
-
-const PERSIAN = /[\u0600-\u06FF]/;
 import { useSkipListening } from "@/lib/listening-preference";
 import { usePracticeModal } from "@/store/use-practice-modal";
 
@@ -35,9 +32,12 @@ import { ListeningControls } from "./listening-controls";
 import { QuestionBubble } from "./question-bubble";
 import { ResultCard } from "./result-card";
 
+const PERSIAN = /[\u0600-\u06FF]/;
+
 type QuizProps = {
   initialPercentage: number;
   initialHearts: number;
+  initialPoints: number;
   initialLessonId: number;
   initialLessonChallenges: (typeof challenges.$inferSelect & {
     completed: boolean;
@@ -51,6 +51,7 @@ type QuizProps = {
 export const Quiz = ({
   initialPercentage,
   initialHearts,
+  initialPoints,
   initialLessonId,
   initialLessonChallenges,
   reviewMode = false,
@@ -60,6 +61,7 @@ export const Quiz = ({
     <QuizInner
       initialPercentage={initialPercentage}
       initialHearts={initialHearts}
+      initialPoints={initialPoints}
       initialLessonId={initialLessonId}
       initialLessonChallenges={initialLessonChallenges}
       reviewMode={reviewMode}
@@ -70,6 +72,7 @@ export const Quiz = ({
 const QuizInner = ({
   initialPercentage,
   initialHearts,
+  initialPoints,
   initialLessonId,
   initialLessonChallenges,
   reviewMode = false,
@@ -84,8 +87,6 @@ const QuizInner = ({
     src: "/finish.mp3",
     autoPlay: true,
   });
-  const { width, height } = useWindowSize();
-
   const router = useRouter();
   const skipListening = useSkipListening();
   const [pending, startTransition] = useTransition();
@@ -97,9 +98,19 @@ const QuizInner = ({
 
   const [lessonId] = useState(initialLessonId);
   const [hearts, setHearts] = useState(initialHearts);
+  const [points, setPoints] = useState(initialPoints);
   const [percentage, setPercentage] = useState(() => {
     return initialPercentage === 100 ? 0 : initialPercentage;
   });
+  const [combo, setCombo] = useState(0);
+  const [comboMilestone, setComboMilestone] = useState<number | null>(null);
+  const [xpBurst, setXpBurst] = useState<number | null>(null);
+  const [heartEffect, setHeartEffect] = useState<"gain" | "loss" | null>(null);
+  const [earnedXp, setEarnedXp] = useState(0);
+  const [correctCount, setCorrectCount] = useState(0);
+  const [wrongCount, setWrongCount] = useState(0);
+  const [streakAtFinish, setStreakAtFinish] = useState<number | null>(null);
+  const [elapsedSeconds, setElapsedSeconds] = useState(0);
   // A question answered wrong moves to the end of the lesson once.
   const [challenges, setChallenges] = useState(initialLessonChallenges);
   const [total] = useState(initialLessonChallenges.length);
@@ -118,6 +129,7 @@ const QuizInner = ({
   const [goalReached, setGoalReached] = useState(false);
 
   const challenge = challenges[activeIndex];
+  const hasChallenge = !!challenge;
   const options = challenge?.challengeOptions ?? [];
   const listeningChallenge =
     challenge?.type === "LISTEN" || challenge?.type === "LISTEN_TYPE";
@@ -127,6 +139,19 @@ const QuizInner = ({
       : skipListening && challenge?.type === "LISTEN_TYPE"
         ? "TYPE"
         : challenge?.type;
+  const flashXp = (value: number) => {
+    setXpBurst(value);
+    setTimeout(() => setXpBurst(null), 520);
+  };
+
+  const flashHearts = (kind: "gain" | "loss") => {
+    setHeartEffect(kind);
+    setTimeout(() => setHeartEffect(null), 520);
+  };
+
+  const comboBonus = (nextCombo: number) =>
+    nextCombo === 3 ? 5 : nextCombo === 5 ? 10 : nextCombo === 10 ? 20 : 0;
+
   const ready =
     challenge?.type === "TYPE" || challenge?.type === "LISTEN_TYPE"
       ? response.trim().length > 0
@@ -154,15 +179,25 @@ const QuizInner = ({
   useEffect(() => {
     if (challenge || reviewMode) return;
     let active = true;
-    getDailyGoalStatus(localDateKey())
-      .then(({ reached }) => {
-        if (active) setGoalReached(reached);
+    Promise.all([getDailyGoalStatus(localDateKey()), getStreak(localDateKey())])
+      .then(([goal, streak]) => {
+        if (!active) return;
+        setGoalReached(goal.reached);
+        setStreakAtFinish(streak);
       })
       .catch(() => toast.error(t.errors.generic));
     return () => {
       active = false;
     };
   }, [challenge, reviewMode]);
+
+  useEffect(() => {
+    if (reviewMode || !hasChallenge) return;
+    const timer = setInterval(() => {
+      setElapsedSeconds((prev) => prev + 1);
+    }, 1000);
+    return () => clearInterval(timer);
+  }, [reviewMode, hasChallenge]);
 
   const onNext = () => {
     setActiveIndex((current) => current + 1);
@@ -261,11 +296,13 @@ const QuizInner = ({
             if (correct) {
               void correctControls.play();
               setStatus("correct");
+              setCorrectCount((prev) => prev + 1);
               setPercentage((prev) =>
                 total === 0 ? prev : Math.min(prev + 100 / total, 100)
               );
             } else {
               void incorrectControls.play();
+              setWrongCount((prev) => prev + 1);
               setStatus("wrong");
             }
           })
@@ -275,22 +312,40 @@ const QuizInner = ({
     }
 
     if (correct) {
+      const nextCombo = combo + 1;
+      const bonus = comboBonus(nextCombo);
+      const xp = 10 + bonus;
       startTransition(() => {
-        upsertChallengeProgress(challenge.id, localDateKey())
+        upsertChallengeProgress(challenge.id, localDateKey(), bonus)
           .then(() => {
             void correctControls.play();
             setStatus("correct");
+            setCombo(nextCombo);
+            if (bonus > 0) {
+              setComboMilestone(nextCombo);
+              setTimeout(() => setComboMilestone(null), 520);
+            }
+            flashXp(xp);
             setPercentage((prev) =>
               total === 0 ? prev : Math.min(prev + 100 / total, 100)
             );
+            setCorrectCount((prev) => prev + 1);
+            setEarnedXp((prev) => prev + xp);
+            setPoints((prev) => prev + xp);
 
             // every correct answer gives one heart back
-            setHearts((prev) => Math.min(prev + 1, MAX_HEARTS));
+            setHearts((prev) => {
+              const next = Math.min(prev + 1, MAX_HEARTS);
+              if (next !== prev) flashHearts("gain");
+              return next;
+            });
           })
           .catch(() => toast.error(t.errors.generic));
       });
     } else {
       const finalTry = retried.has(challenge.id);
+      setCombo(0);
+      setWrongCount((prev) => prev + 1);
       startTransition(() => {
         reduceHearts(challenge.id, finalTry)
           .then((response) => {
@@ -303,52 +358,72 @@ const QuizInner = ({
                 total === 0 ? prev : Math.min(prev + 100 / total, 100)
               );
 
-            if (!response?.error) setHearts((prev) => Math.max(prev - 1, 0));
+            if (!response?.error)
+              setHearts((prev) => {
+                const next = Math.max(prev - 1, 0);
+                if (next !== prev) flashHearts("loss");
+                return next;
+              });
           })
           .catch(() => toast.error(t.errors.generic));
       });
     }
   };
 
+  const elapsedSafe = Math.max(elapsedSeconds, 1);
+  const elapsedLabel = `${Math.floor(elapsedSafe / 60)}:${String(
+    elapsedSafe % 60
+  ).padStart(2, "0")}`;
+  const accuracy = Math.round(
+    (correctCount / Math.max(correctCount + wrongCount, 1)) * 100
+  );
+
   if (!challenge) {
     return (
       <>
         {finishAudio}
-        <Confetti
-          recycle={false}
-          numberOfPieces={500}
-          tweenDuration={10_000}
-          width={width}
-          height={height}
-        />
-        <div className="mx-auto flex h-full max-w-lg flex-col items-center justify-center gap-y-4 text-center lg:gap-y-8">
-          <Image
-            src="/finish.svg"
-            alt=""
-            className="hidden lg:block"
-            height={100}
-            width={100}
-          />
-
-          <Image
-            src="/finish.svg"
-            alt=""
-            className="block lg:hidden"
-            height={100}
-            width={100}
-          />
+        <div className="mx-auto flex h-full max-w-xl flex-col items-center justify-center gap-y-4 text-center lg:gap-y-8">
+          <span className="inline-flex h-20 w-20 items-center justify-center rounded-full border-2 border-lingo-success bg-lingo-successSoft text-lingo-success">
+            <Target className="h-10 w-10" />
+          </span>
 
           <h1 className="text-lg font-bold text-neutral-700 lg:text-3xl">
             {reviewMode ? t.review.finished : t.lesson.finished}
           </h1>
           {!reviewMode && goalReached && (
-            <p className="font-bold text-emerald-600">{t.quests.goalReached}</p>
+            <p className="font-bold text-lingo-success">{t.quests.goalReached}</p>
           )}
 
           {!reviewMode && (
-            <div className="flex w-full items-center gap-x-4">
-              <ResultCard variant="points" value={total * 10} />
+            <div className="grid w-full grid-cols-2 gap-3 lg:grid-cols-4">
+              <ResultCard variant="points" value={earnedXp} />
               <ResultCard variant="hearts" value={hearts} />
+              <div className="rounded-2xl border-2 border-slate-200 bg-white p-3 dark:border-border dark:bg-card">
+                <p className="text-xs font-bold uppercase text-muted-foreground">
+                  {t.lesson.accuracy}
+                </p>
+                <p className="mt-1 text-xl font-black text-slate-800 dark:text-card-foreground">
+                  {formatNumber(accuracy)}%
+                </p>
+              </div>
+              <div className="rounded-2xl border-2 border-slate-200 bg-white p-3 dark:border-border dark:bg-card">
+                <p className="text-xs font-bold uppercase text-muted-foreground">
+                  {t.lesson.time}
+                </p>
+                <p className="mt-1 text-xl font-black text-slate-800 dark:text-card-foreground">
+                  {elapsedLabel}
+                </p>
+              </div>
+            </div>
+          )}
+
+          {!reviewMode && (
+            <div className="inline-flex items-center gap-2 rounded-full border border-amber-300 bg-amber-50 px-3 py-1 font-bold text-amber-700 dark:border-amber-500/60 dark:bg-amber-500/10 dark:text-amber-200">
+              <Flame className="h-4 w-4" />
+              {t.lesson.streakLabel(
+                formatNumber(streakAtFinish ?? 0),
+                formatNumber(combo)
+              )}
             </div>
           )}
         </div>
@@ -382,18 +457,49 @@ const QuizInner = ({
     translate ||
     challenge.type === "ORDER" ||
     challenge.question.includes("___");
+  const correctAnswerText =
+    challenge.type === "ORDER" || challenge.type === "TRANSLATE"
+      ? options
+          .filter((option) => option.correct)
+          .sort((a, b) => a.position - b.position)
+          .map((option) => option.text)
+          .join(" ")
+      : challenge.type === "MATCH"
+        ? options
+            .filter((option) => option.correct)
+            .map((option) => option.text.replace("=", " ↔ "))
+            .join(" · ")
+        : options
+            .filter((option) => option.correct)
+            .map((option) => option.text)
+            .join(" / ");
   return (
     <>
       {incorrectAudio}
       {correctAudio}
-      <Header hearts={hearts} percentage={percentage} />
+      <Header
+        hearts={hearts}
+        points={points}
+        percentage={percentage}
+        heartEffect={heartEffect}
+        xpBurst={xpBurst}
+      />
 
       <div className="flex-1">
         <div className="flex h-full items-center justify-center">
           <div className="flex w-full flex-col gap-y-12 px-6 lg:min-h-[350px] lg:w-[600px] lg:px-0">
+            {comboMilestone && (
+              <div className="mx-auto -mb-9 inline-flex items-center gap-2 rounded-full border border-lingo-gold bg-lingo-goldSoft px-3 py-1 text-sm font-bold text-lingo-goldForeground motion-safe:animate-pop-in lg:mx-0">
+                <Flame className="h-4 w-4" />
+                {t.lesson.comboBonus(
+                  formatNumber(comboMilestone),
+                  formatNumber(comboBonus(comboMilestone))
+                )}
+              </div>
+            )}
             {part && (
               <div className="-mb-8 flex items-center justify-center gap-x-2 lg:justify-start">
-                <span className="rounded-full bg-sky-100 px-3 py-1 text-xs font-bold uppercase tracking-wide text-sky-700 dark:bg-sky-900/50 dark:text-sky-200">
+                <span className="rounded-full bg-lingo-primarySoft px-3 py-1 text-xs font-bold uppercase tracking-wide text-brand-700 dark:bg-brand-50/20 dark:text-brand-200">
                   {t.lesson.parts[part]}
                 </span>
                 <span className="flex gap-x-1" aria-hidden>
@@ -403,7 +509,7 @@ const QuizInner = ({
                       className={cn(
                         "h-1.5 w-4 rounded-full",
                         LESSON_PARTS.indexOf(p) <= LESSON_PARTS.indexOf(part)
-                          ? "bg-sky-400"
+                          ? "bg-lingo-primary"
                           : "bg-neutral-200 dark:bg-neutral-700"
                       )}
                     />
@@ -449,6 +555,7 @@ const QuizInner = ({
         status={status}
         onCheck={onContinue}
         explanation={challenge.explanation}
+        correctAnswer={correctAnswerText}
       />
     </>
   );

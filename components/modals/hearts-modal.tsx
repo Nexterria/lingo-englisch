@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 
-import Image from "next/image";
+import { AlertTriangle } from "lucide-react";
 import { useRouter } from "next/navigation";
 
 import { Button } from "@/components/ui/button";
@@ -36,7 +36,9 @@ export const HeartsModal = () => {
       <DialogContent className="max-w-md">
         <DialogHeader>
           <div className="mb-5 flex w-full items-center justify-center">
-            <Image src="/mascot_bad.svg" alt="" height={80} width={80} />
+            <span className="inline-flex h-20 w-20 items-center justify-center rounded-full bg-lingo-dangerSoft text-lingo-danger">
+              <AlertTriangle className="h-10 w-10" />
+            </span>
           </div>
 
           <DialogTitle className="text-center text-2xl font-bold">

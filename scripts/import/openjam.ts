@@ -463,7 +463,7 @@ export const buildVocabularyLessons = (
       level,
       unit: `Wortschatz: ${topic.de}`,
       unit_description: `${topic.fa} · ${list.length} Wörter`,
-      unit_icon: topic.icon,
+      unit_icon: undefined,
     };
 
     chunk(list, wordsPerLesson).forEach((lessonWords, li) => {
@@ -476,8 +476,7 @@ export const buildVocabularyLessons = (
       const parts = emptyParts();
       const row = (r: Omit<ExerciseRow, keyof typeof unit | "lesson">) =>
         ({ source: "openjam", ...unit, lesson, ...r }) as ExerciseRow;
-      const opt = (w: Word) =>
-        option(w.english, w.emoji ? `emoji:${w.emoji}` : null, w.audioUrl);
+      const opt = (w: Word) => option(w.english, null, w.audioUrl);
 
       // Words of the lesson first, then the nearest words of the topic and
       // level, for parts the lesson's own words can't fill.

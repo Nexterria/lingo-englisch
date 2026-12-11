@@ -11,5 +11,5 @@ export const auth = async () => ({ userId: LOCAL_USER_ID as string | null });
 export const currentUser = async () => ({
   id: LOCAL_USER_ID,
   firstName: LOCAL_USER_NAME,
-  imageUrl: "/mascot.svg",
+  imageUrl: "/en.svg",
 });
