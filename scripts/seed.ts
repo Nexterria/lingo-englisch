@@ -489,9 +489,15 @@ const progressKey = (
     .digest("hex");
 
 type SavedProgress = {
-  progress: { user_id: string; completed: boolean; key: string }[];
+  progress: {
+    user_id: string;
+    completed: boolean;
+    key: string;
+    qkey?: string;
+  }[];
   reviews: (Record<string, unknown> & {
     key: string | null;
+    qkey?: string | null;
     english: string | null;
   })[];
   activeCourse: { user_id: string; title: string }[];
@@ -502,6 +508,11 @@ type SavedProgress = {
   /** The lesson each learner worked on last: the app continues there. */
   lastLessons: { user_id: string; key: string }[];
 };
+
+/* Fallback when the answers of an exercise changed (new wrong answers or
+   tiles after a content update): the same level, type and question. */
+const questionKey = (level: string, type: string, question: string) =>
+  "q:" + progressKey(level, type, question, []);
 
 const lessonKey = (level: string, unit: string, lesson: string) =>
   createHash("sha1").update([level, unit, lesson].join("\u0000")).digest("hex");
@@ -532,6 +543,9 @@ const saveProgress = async (pool: Pool): Promise<SavedProgress> => {
       progressKey(r.level, r.type, r.question, r.correct),
     ])
   );
+  const qkeyById = new Map(
+    keyed.rows.map((r) => [r.id, questionKey(r.level, r.type, r.question)])
+  );
 
   const progress = await pool.query<{
     user_id: string;
@@ -560,10 +574,12 @@ const saveProgress = async (pool: Pool): Promise<SavedProgress> => {
         user_id: p.user_id,
         completed: p.completed,
         key: keyById.get(p.challenge_id)!,
+        qkey: qkeyById.get(p.challenge_id),
       })),
     reviews: reviews.rows.map(({ challenge_id, ...r }) => ({
       ...r,
       key: challenge_id ? (keyById.get(challenge_id) ?? null) : null,
+      qkey: challenge_id ? (qkeyById.get(challenge_id) ?? null) : null,
     })),
     activeCourse: activeCourse.rows,
     users: (
@@ -687,7 +703,9 @@ const restoreProgress = async (
 
   let exercises = 0;
   for (const p of saved.progress) {
-    const id = challengeIdByKey.get(p.key);
+    const id =
+      challengeIdByKey.get(p.key) ??
+      (p.qkey ? challengeIdByKey.get(p.qkey) : undefined);
     if (!id) continue;
     await pool.query(
       `insert into challenge_progress (user_id, challenge_id, completed)
@@ -714,7 +732,9 @@ const restoreProgress = async (
 
   let reviews = 0;
   for (const r of saved.reviews) {
-    const challengeId = r.key ? challengeIdByKey.get(r.key) : undefined;
+    const challengeId =
+      (r.key ? challengeIdByKey.get(r.key) : undefined) ??
+      (r.qkey ? challengeIdByKey.get(r.qkey) : undefined);
     const word = r.english
       ? await pool.query<{ id: number }>(
           "select id from words where english = $1",
@@ -944,7 +964,8 @@ const main = async () => {
           l.id
         );
         const idByOrder = new Map(inserted.map((c) => [c.order, c.id]));
-        lesson.challenges.forEach((challenge, ci) =>
+        lesson.challenges.forEach((challenge, ci) => {
+          const id = idByOrder.get(ci + 1)!;
           challengeIdByKey.set(
             progressKey(
               unit.level,
@@ -952,9 +973,15 @@ const main = async () => {
               challenge.question,
               challenge.options.filter((o) => o.correct).map((o) => o.text)
             ),
-            idByOrder.get(ci + 1)!
-          )
-        );
+            id
+          );
+          const qkey = questionKey(
+            unit.level,
+            challenge.type,
+            challenge.question
+          );
+          if (!challengeIdByKey.has(qkey)) challengeIdByKey.set(qkey, id);
+        });
         await db.insert(schema.challengeOptions).values(
           lesson.challenges.flatMap((challenge, ci) =>
             challenge.options.map((o) => ({
