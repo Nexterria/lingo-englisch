@@ -7,11 +7,13 @@ import {
   primaryKey,
   serial,
   text,
+  timestamp,
   unique,
 } from "drizzle-orm/pg-core";
 
 import { MAX_HEARTS } from "@/constants";
 import { CHALLENGE_TYPES } from "@/lib/challenge-types";
+import { VALIDATION_STATUSES } from "@/lib/validation";
 
 export const courses = pgTable("courses", {
   id: serial("id").primaryKey(),
@@ -67,6 +69,28 @@ export const lessonsRelations = relations(lessons, ({ one, many }) => ({
 
 export const challengesEnum = pgEnum("type", [...CHALLENGE_TYPES]);
 
+/**
+ * Review status of a piece of content. Imported content starts as
+ * "unverified"; automatic checks that fail set "needs_review"; only a
+ * person sets "verified" (e.g. the status column of content/lessons.csv).
+ */
+export const validationStatusEnum = pgEnum("validation_status", [
+  ...VALIDATION_STATUSES,
+]);
+
+/** Where content comes from: name, link and license (attribution). */
+export const contentSources = pgTable("content_sources", {
+  key: text("key").primaryKey(),
+  name: text("name").notNull(),
+  url: text("url"),
+  license: text("license").notNull(),
+  licenseUrl: text("license_url"),
+  // may the content be used commercially under this license?
+  commercial: boolean("commercial").notNull(),
+  // content made by the importer itself (rules, patterns): never "verified"
+  generated: boolean("generated").notNull().default(false),
+});
+
 export const challenges = pgTable("challenges", {
   id: serial("id").primaryKey(),
   lessonId: integer("lesson_id")
@@ -81,6 +105,14 @@ export const challenges = pgTable("challenges", {
   // Part of the lesson: vocabulary, grammar, gap, translation, spelling
   part: text("part"),
   order: integer("order").notNull(),
+  // provenance and review status
+  source: text("source").references(() => contentSources.key),
+  originalId: text("original_id"),
+  validationStatus: validationStatusEnum("validation_status")
+    .notNull()
+    .default("unverified"),
+  validationNotes: text("validation_notes"),
+  importedAt: timestamp("imported_at", { mode: "date" }).notNull().defaultNow(),
 });
 
 export const challengesRelations = relations(challenges, ({ one, many }) => ({
@@ -179,6 +211,11 @@ export const words = pgTable("words", {
   exampleFa: text("example_fa"),
   emoji: text("emoji"),
   source: text("source").notNull(),
+  originalId: text("original_id"),
+  validationStatus: validationStatusEnum("validation_status")
+    .notNull()
+    .default("unverified"),
+  importedAt: timestamp("imported_at", { mode: "date" }).notNull().defaultNow(),
 });
 
 export const reviews = pgTable(

@@ -61,6 +61,8 @@ type OjWordCategory = { word_id: string; category_id: string };
 type OjForm = { form: string; word_id: string };
 
 export type Word = {
+  /** openjam word id */
+  id: string;
   english: string;
   level: string;
   category: string;
@@ -168,6 +170,7 @@ export const loadWords = async (maxLevel: string, refresh: boolean) => {
 
     const phon = phonBy.get(w.id);
     result.push({
+      id: w.id,
       english: w.english,
       level,
       category,
@@ -276,6 +279,16 @@ const sameMeaning = (a: Word, b: Word) => {
   return [...meaningSet(b)].some((m) => set.has(m));
 };
 
+/** One word per Persian meaning, so no two answer choices look the same. */
+const distinctMeanings = (list: Word[]) => {
+  const seen = new Set<string>();
+  return list.filter((w) => {
+    if (seen.has(w.meaningFa)) return false;
+    seen.add(w.meaningFa);
+    return true;
+  });
+};
+
 // word class of the gap → classes for wrong answers that cannot fit
 const GAP_DECOY_CLASS: Record<string, string[]> = {
   noun: ["adjective", "adverb"],
@@ -287,6 +300,8 @@ const GAP_DECOY_CLASS: Record<string, string[]> = {
 /* ---------- lessons ---------- */
 
 const grammarRow = (item: GrammarItem) => ({
+  source: "lingo-grammar",
+  original_id: `${item.kind}:${item.word}`,
   type: item.type,
   question: item.question,
   answer: item.answer,
@@ -378,6 +393,9 @@ export const buildVocabularyLessons = (
     grammarPool.set(lvl, mixed);
   }
   const usedTemplates = new Set<string>();
+  const usedSentences = new Set<string>();
+  const usedGaps = new Set<string>();
+  const usedSpelling = new Set<string>();
 
   const keys = [...groups.keys()].sort((a, b) => {
     const [la, ca] = a.split("::");
@@ -414,7 +432,7 @@ export const buildVocabularyLessons = (
       const lesson = `${li + 1}. ${lessonWords.map((w) => w.english).join(", ")}`;
       const parts = emptyParts();
       const row = (r: Omit<ExerciseRow, keyof typeof unit | "lesson">) =>
-        ({ ...unit, lesson, ...r }) as ExerciseRow;
+        ({ source: "openjam", ...unit, lesson, ...r }) as ExerciseRow;
       const opt = (w: Word) =>
         option(w.english, w.emoji ? `emoji:${w.emoji}` : null, w.audioUrl);
 
@@ -444,6 +462,7 @@ export const buildVocabularyLessons = (
           if (others.length === 0) return;
           parts.vocabulary.push(
             row({
+              original_id: `openjam:${w.id}`,
               type: "SELECT",
               question: `Welches Wort bedeutet „${w.meaningFa}“?`,
               answer: opt(w),
@@ -453,7 +472,7 @@ export const buildVocabularyLessons = (
           );
         } else {
           const others = pickOthers(
-            pool.filter((o) => !sameMeaning(o, w)),
+            distinctMeanings(pool.filter((o) => !sameMeaning(o, w))),
             w,
             3,
             i + 1
@@ -461,6 +480,7 @@ export const buildVocabularyLessons = (
           if (others.length === 0) return;
           parts.vocabulary.push(
             row({
+              original_id: `openjam:${w.id}`,
               type: "ASSIST",
               question: w.english,
               answer: w.meaningFa,
@@ -482,6 +502,7 @@ export const buildVocabularyLessons = (
       if (listenOthers.length > 0)
         parts.vocabulary.push(
           row({
+            original_id: `openjam:${listenWord.id}`,
             type: "LISTEN",
             question: listenWord.meaningFa,
             answer: opt(listenWord),
@@ -496,6 +517,7 @@ export const buildVocabularyLessons = (
       if (matchWords.length >= 4)
         parts.vocabulary.push(
           row({
+            original_id: matchWords.map((w) => `openjam:${w.id}`).join(" "),
             type: "MATCH",
             question:
               "Ordne die englischen Wörter ihren persischen Bedeutungen zu.",
@@ -537,10 +559,12 @@ export const buildVocabularyLessons = (
         if (again) parts.grammar.push(row(grammarRow(again)));
       }
 
+      // each sentence only once in the whole course
       const orderWord = candidates.find((w) => {
         const count = w.exampleEn?.trim().split(/\s+/).length ?? 0;
-        return count >= 3 && count <= 8;
+        return count >= 3 && count <= 8 && !usedSentences.has(w.exampleEn!);
       });
+      if (orderWord?.exampleEn) usedSentences.add(orderWord.exampleEn);
       // openjam's Persian examples are not translations of the English
       // ones, so the word and its meaning are the hint instead.
       if (orderWord?.exampleEn) {
@@ -554,6 +578,7 @@ export const buildVocabularyLessons = (
           .slice(0, 3);
         parts.grammar.push(
           row({
+            original_id: `openjam:${orderWord.id}`,
             type: "ORDER",
             question: `Satzbau: Bilde den Satz mit „${orderWord.english}“ (${orderWord.meaningFa}).`,
             answer: orderWord.exampleEn,
@@ -567,7 +592,8 @@ export const buildVocabularyLessons = (
       for (const w of candidates) {
         if (parts.gap.length >= 2) break;
         const gap = gapSentence(w);
-        if (!gap) continue;
+        if (!gap || usedGaps.has(gap.sentence)) continue;
+        usedGaps.add(gap.sentence);
         // Wrong answers of another word class, so only one answer makes
         // sense ("six ___ on the bus": men, not happy / again / quickly).
         const fits = GAP_DECOY_CLASS[w.partOfSpeech] ?? [];
@@ -589,6 +615,7 @@ export const buildVocabularyLessons = (
         if (others.length === 0) continue;
         parts.gap.push(
           row({
+            original_id: `openjam:${w.id}`,
             type: "SELECT",
             question: `Fülle die Lücke: ${gap.sentence}`,
             answer: gap.answer,
@@ -618,9 +645,15 @@ export const buildVocabularyLessons = (
         const pair = templateSentence(w);
         if (!pair || picked.some((p) => p.en === pair.en)) continue;
         // prefer sentences not used in an earlier lesson
-        if (usedTemplates.has(pair.en) && !lessonWords.includes(w)) continue;
+        if (usedTemplates.has(pair.en)) continue;
         usedTemplates.add(pair.en);
         picked.push(pair);
+      }
+      // every lesson needs a translation: repeat a sentence if nothing new
+      // is left (the check marks it as a duplicate)
+      if (picked.length === 0) {
+        const again = candidates.map(templateSentence).find((p) => !!p);
+        if (again) picked.push(again);
       }
       const faDecoys = lessonWords
         .map(sentenceMeaning)
@@ -640,6 +673,8 @@ export const buildVocabularyLessons = (
         ].filter((t) => !answerWords.has(t.toLowerCase()));
         parts.translation.push(
           row({
+            source: p.source ? "tatoeba" : "lingo-pattern",
+            original_id: p.id ?? `pattern:${p.en}`,
             type: "TRANSLATE",
             question: toPersian ? p.en : p.fa,
             answer,
@@ -653,15 +688,21 @@ export const buildVocabularyLessons = (
       const spellable = lessonWords.filter(
         (w) => !/[|;=]/.test(w.english) && !!w.meaningFa
       );
-      const typeWord = spellable[spellable.length - 1];
+      // a question that was asked in an earlier lesson is not repeated
+      const typeWord = [...spellable]
+        .reverse()
+        .find((w) => !usedSpelling.has(w.meaningFa));
+      if (typeWord) usedSpelling.add(typeWord.meaningFa);
       const listenTypeWord = spellable.find(
-        (w) => w !== typeWord && !!w.audioUrl
+        (w) => w !== typeWord && !!w.audioUrl && !usedSpelling.has(w.meaningFa)
       );
+      if (listenTypeWord) usedSpelling.add(listenTypeWord.meaningFa);
       if (typeWord) {
         // every English word with this Persian meaning is correct
         const synonyms = synonymsOf(typeWord);
         parts.spelling.push(
           row({
+            original_id: `openjam:${typeWord.id}`,
             type: "TYPE",
             question: `Schreibe auf Englisch: „${typeWord.meaningFa}“`,
             answer: [typeWord.english, ...synonyms].join("|"),
@@ -673,6 +714,7 @@ export const buildVocabularyLessons = (
       if (listenTypeWord)
         parts.spelling.push(
           row({
+            original_id: `openjam:${listenTypeWord.id}`,
             type: "LISTEN_TYPE",
             question: `Schreibe auf Englisch: „${listenTypeWord.meaningFa}“`,
             answer: listenTypeWord.english,

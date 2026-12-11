@@ -32,6 +32,8 @@ export type SentencePair = {
   fa: string;
   level: string;
   source?: string;
+  /** Tatoeba sentence ids "en-id/fa-id", if the file has them */
+  id?: string;
 };
 
 const words = (s: string) => s.split(/\s+/).filter(Boolean);
@@ -40,12 +42,15 @@ const tokens = (s: string) =>
 
 /** Reads the TSV no matter if it has 2 (en, fa) or 4 (id, en, id, fa) columns. */
 const readPairs = (file: string) => {
-  const pairs: { en: string; fa: string }[] = [];
+  const pairs: { en: string; fa: string; id?: string }[] = [];
   for (const line of readFileSync(file, "utf8").split(/\r?\n/)) {
     const cols = line.split("\t").map((c) => c.trim());
     const en = cols.find((c) => LATIN.test(c) && !PERSIAN.test(c));
     const fa = cols.find((c) => PERSIAN.test(c));
-    if (en && fa) pairs.push({ en, fa });
+    // 4 columns: id, English, id, Persian
+    const ids = cols.filter((c) => /^\d+$/.test(c));
+    if (en && fa)
+      pairs.push({ en, fa, id: ids.length === 2 ? ids.join("/") : undefined });
   }
   return pairs;
 };
@@ -65,7 +70,7 @@ export const loadSentencePairs = (
   const count = new Map<string, number>();
   const result: SentencePair[] = [];
 
-  for (const { en, fa } of readPairs(TATOEBA_FILE)) {
+  for (const { en, fa, id } of readPairs(TATOEBA_FILE)) {
     const enWords = words(en);
     const faWords = words(fa);
     if (enWords.length < 3 || enWords.length > 9) continue;
@@ -92,7 +97,13 @@ export const loadSentencePairs = (
     if ((count.get(level) ?? 0) >= MAX_PER_LEVEL) continue;
     count.set(level, (count.get(level) ?? 0) + 1);
     seen.add(key);
-    result.push({ en, fa, level, source: "Tatoeba, CC BY 2.0 FR" });
+    result.push({
+      en,
+      fa,
+      level,
+      source: "Tatoeba, CC BY 2.0 FR",
+      id: id ? `tatoeba:${id}` : undefined,
+    });
   }
   return result;
 };

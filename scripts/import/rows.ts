@@ -26,6 +26,10 @@ export type ExerciseRow = {
   explanation_fa?: string;
   /** Which part of the lesson: vocabulary, grammar, gap, translation, spelling */
   part?: Part;
+  /** key of the source in lib/sources.ts */
+  source?: string;
+  /** id of the item in the source, to trace it back */
+  original_id?: string;
 };
 
 /** Every lesson has all parts, in this order. */
@@ -71,6 +75,8 @@ export const COLUMNS = [
   "wrong_3",
   "explanation_fa",
   "part",
+  "source",
+  "original_id",
 ] as const;
 
 /** Answer cell: "text", "text|image" or "text|image|audio". */
@@ -110,6 +116,8 @@ export const writeRows = (file: string, rows: ExerciseRow[]) => {
         w3,
         row.explanation_fa ?? "",
         row.part ?? "",
+        row.source ?? "",
+        row.original_id ?? "",
       ]
         .map((cell) => quote(cell.replace(/\s+/g, " ").trim()))
         .join(",")

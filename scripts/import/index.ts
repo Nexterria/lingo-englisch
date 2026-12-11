@@ -86,6 +86,8 @@ const spreadExtras = (
           ...row,
           ...target.unit,
           lesson: target.lesson,
+          source: "englishcue",
+          original_id: `englishcue:${groupOf(row)}`,
         });
     });
   }

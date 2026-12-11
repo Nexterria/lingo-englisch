@@ -1,6 +1,57 @@
-/** Data sources used by the app. Shown on the "Quellen" page (attribution). */
-export const SOURCES = [
+/**
+ * Data sources used by the app. Shown on the "Quellen" page (attribution).
+ * Sources with a `key` provide lesson content; the key is stored with every
+ * exercise and word (content_sources table). `generated`: made by Lingo's
+ * own importer from rules or patterns, so it is never "verified" by itself.
+ */
+export const SOURCES: readonly {
+  key?: string;
+  name: string;
+  url: string;
+  content: string;
+  license: string;
+  licenseUrl: string;
+  note: string;
+  commercial?: boolean;
+  generated?: boolean;
+}[] = [
   {
+    key: "own",
+    name: "Eigene Inhalte (content/lessons.csv)",
+    url: "https://github.com/Nexterria/lingo-englisch/blob/main/content/lessons.csv",
+    content: "Von Hand geschriebene Lektionen und Tipps",
+    license: "Projektlizenz",
+    licenseUrl: "https://github.com/Nexterria/lingo-englisch",
+    note: "Mit der Spalte status kannst du geprüfte Zeilen als verified markieren.",
+    commercial: true,
+  },
+  {
+    key: "lingo-grammar",
+    name: "Lingo-Grammatikregeln",
+    url: "https://github.com/Nexterria/lingo-englisch/blob/main/scripts/import/grammar.ts",
+    content:
+      "Grammatikübungen (Plural, a/an, Simple Past, Steigerung …) aus Regeln und Tabellen, mit persischen Erklärungen",
+    license: "Projektlizenz",
+    licenseUrl: "https://github.com/Nexterria/lingo-englisch",
+    note: "Automatisch erzeugt. Erklärungen sind redaktionell erstellt und noch nicht fachlich geprüft.",
+    commercial: true,
+    generated: true,
+  },
+  {
+    key: "lingo-pattern",
+    name: "Lingo-Satzmuster",
+    url: "https://github.com/Nexterria/lingo-englisch/blob/main/scripts/import/openjam.ts",
+    content:
+      "Einfache Übersetzungssätze aus Mustern („Where is the …?“ = «… کجاست؟»), wenn keine Tatoeba-Datei da ist",
+    license: "Projektlizenz",
+    licenseUrl: "https://github.com/Nexterria/lingo-englisch",
+    note: "Automatisch erzeugt, nicht fachlich geprüft.",
+    commercial: true,
+    generated: true,
+  },
+  {
+    key: "openjam",
+    commercial: true,
     name: "openjam",
     url: "https://github.com/amirj4m/openjam",
     content:
@@ -10,6 +61,8 @@ export const SOURCES = [
     note: "Persische Übersetzungen teilweise KI-erstellt und von Muttersprachlern geprüft (laut Projekt). Basiert auf Princeton WordNet.",
   },
   {
+    key: "cefrj",
+    commercial: true,
     name: "CEFR-J Vocabulary Profile 1.5",
     url: "https://github.com/openlanguageprofiles/olp-en-cefrj",
     content: "CEFR-Niveau (A1–B2) der Wörter",
@@ -18,6 +71,8 @@ export const SOURCES = [
     note: "Tono Laboratory, Tokyo University of Foreign Studies (TUFS).",
   },
   {
+    key: "englishcue",
+    commercial: true,
     name: "EnglishCue open datasets",
     url: "https://englishcue.app/datasets",
     content:
@@ -27,10 +82,12 @@ export const SOURCES = [
     note: "EnglishCue (englishcue.app), CC BY 4.0.",
   },
   {
+    key: "tatoeba",
+    commercial: true,
     name: "Tatoeba",
     url: "https://tatoeba.org/en/downloads",
     content:
-      "Englisch–persische Satzpaare für „Sätze übersetzen“ (nur wenn selbst heruntergeladen)",
+      "Englisch–persische Satzpaare für den Übersetzungsteil der Lektionen (nur wenn selbst heruntergeladen)",
     license: "CC BY 2.0 FR",
     licenseUrl: "https://creativecommons.org/licenses/by/2.0/fr/",
     note: "Sätze von der Tatoeba-Community.",
@@ -59,4 +116,4 @@ export const SOURCES = [
     licenseUrl: "https://github.com/sanidhyy/duolingo-clone/blob/main/LICENSE",
     note: "Nicht mit Duolingo verbunden.",
   },
-] as const;
+];

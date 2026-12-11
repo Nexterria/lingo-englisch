@@ -1,7 +1,7 @@
 "use server";
 
 import { auth } from "@/lib/auth";
-import { and, eq } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 
 import { MAX_HEARTS } from "@/constants";
@@ -11,6 +11,7 @@ import { getUserProgress } from "@/db/queries";
 import { updateChallengeReview } from "@/db/reviews";
 import { challengeProgress, challenges, userProgress } from "@/db/schema";
 import { isDateKey } from "@/lib/daily-date";
+import { lessonStatuses } from "@/lib/validation";
 
 export const upsertChallengeProgress = async (
   challengeId: number,
@@ -95,8 +96,14 @@ export const upsertChallengeProgress = async (
     })
     .where(eq(userProgress.userId, userId));
 
+  const statuses = lessonStatuses();
   const lessonChallenges = await db.query.challenges.findMany({
-    where: eq(challenges.lessonId, lessonId),
+    where: statuses
+      ? and(
+          eq(challenges.lessonId, lessonId),
+          inArray(challenges.validationStatus, statuses)
+        )
+      : eq(challenges.lessonId, lessonId),
     with: {
       challengeProgress: {
         where: eq(challengeProgress.userId, userId),

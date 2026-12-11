@@ -19,7 +19,7 @@ export type GrammarWord = {
 export type GrammarItem = Pick<
   ExerciseRow,
   "type" | "question" | "answer" | "wrong" | "explanation_fa"
-> & { kind: string };
+> & { kind: string; word: string };
 
 /* ---------- tables ---------- */
 
@@ -189,7 +189,7 @@ const PLURAL_RULE_FA = {
   irregular: "این اسم جمع بی‌قاعده دارد و باید حفظ شود",
 };
 
-const pluralItem = (w: GrammarWord): GrammarItem | null => {
+const pluralItem = (w: GrammarWord): Item | null => {
   const p = plural(w);
   if (!p) return null;
   const n = w.english;
@@ -218,7 +218,7 @@ const AN_EXCEPTIONS = /^(hour|honest|honou?r|heir)/;
 const A_EXCEPTIONS =
   /^(uni|use|usu|eu|one|once|ur[aeiou]|u[bcdfgklmnprstvz][aeiou])/;
 
-const articleItem = (w: GrammarWord): GrammarItem | null => {
+const articleItem = (w: GrammarWord): Item | null => {
   const n = w.english;
   if (!plural(w) || PLURAL_WORDS.has(n)) return null; // only countable nouns
   const an =
@@ -277,10 +277,10 @@ const PAST_RULE_FA: Record<string, string> = {
     "در فعل‌های کوتاه با الگوی بی‌صدا-صدادار-بی‌صدا، حرف آخر دو بار نوشته می‌شود",
 };
 
-const verbItems = (w: GrammarWord): GrammarItem[] => {
+const verbItems = (w: GrammarWord): Item[] => {
   const v = w.english;
   if (NO_VERB_FORMS.has(v)) return [];
-  const items: GrammarItem[] = [];
+  const items: Item[] = [];
   const third = thirdPerson(w);
   const irregular = VERBS.get(v);
   const regular = irregular ? null : regularPast(w);
@@ -397,12 +397,12 @@ const COMPARE_RULE_FA = {
 const er = (a: string) => (a.endsWith("e") ? `${a}r` : `${a}er`);
 const est = (a: string) => (a.endsWith("e") ? `${a}st` : `${a}est`);
 
-const adjectiveItems = (w: GrammarWord): GrammarItem[] => {
+const adjectiveItems = (w: GrammarWord): Item[] => {
   const c = comparison(w);
   if (!c) return [];
   const a = w.english;
   const rule = `${COMPARE_RULE_FA[c.rule]}: ${a} – ${c.comp} – ${c.sup}.`;
-  const items: GrammarItem[] = [
+  const items: Item[] = [
     {
       kind: "comparative",
       type: "SELECT",
@@ -435,11 +435,16 @@ const adjectiveItems = (w: GrammarWord): GrammarItem[] => {
 };
 
 /** All grammar exercises that can be made from one word. */
-export const grammarItems = (w: GrammarWord): GrammarItem[] => {
+export const grammarItems = (w: GrammarWord): GrammarItem[] =>
+  itemsOf(w).map((item) => ({ ...item, word: w.english }));
+
+type Item = Omit<GrammarItem, "word">;
+
+const itemsOf = (w: GrammarWord): Item[] => {
   if (!simpleWord(w.english)) return [];
   if (w.partOfSpeech === "noun")
     return [pluralItem(w), articleItem(w)].filter(
-      (item): item is GrammarItem => !!item
+      (item): item is Item => !!item
     );
   if (w.partOfSpeech === "verb") return verbItems(w);
   if (w.partOfSpeech === "adjective") return adjectiveItems(w);

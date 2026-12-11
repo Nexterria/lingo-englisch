@@ -43,6 +43,17 @@ import { Pool } from "pg";
 import * as schema from "../db/schema";
 import { CHALLENGE_TYPES } from "../lib/challenge-types";
 import { guessPart, isLessonPart, type LessonPart } from "../lib/lesson-parts";
+import { SOURCES } from "../lib/sources";
+import {
+  isValidationStatus,
+  normalizePersian,
+  VALIDATION_STATUSES,
+  type ValidationStatus,
+} from "../lib/validation";
+
+const SOURCE_KEYS = new Set(
+  SOURCES.flatMap((source) => (source.key ? [source.key] : []))
+);
 
 const LEVELS = ["A1", "A2", "B1", "B2", "C1", "C2"] as const;
 const TYPES = CHALLENGE_TYPES;
@@ -62,6 +73,9 @@ type Row = {
   wrong_3?: string;
   explanation_fa?: string;
   part?: string;
+  source?: string;
+  original_id?: string;
+  status?: string;
 };
 
 type Option = {
@@ -77,6 +91,12 @@ type Challenge = {
   explanation: string | null;
   part: LessonPart;
   options: Option[];
+  source: string;
+  originalId: string | null;
+  status: ValidationStatus;
+  notes: string[];
+  /** file and line, for the validation report */
+  where: string;
 };
 type Lesson = { title: string; challenges: Challenge[] };
 type Unit = {
@@ -151,6 +171,23 @@ const readFile = (
 
     const type = row.type.toUpperCase() as Challenge["type"];
     if (!TYPES.includes(type)) fail(`type must be one of ${TYPES.join(", ")}.`);
+
+    const source = row.source || "own";
+    if (!SOURCE_KEYS.has(source))
+      fail(`source "${source}" is unknown (see lib/sources.ts).`);
+    if (row.status && !isValidationStatus(row.status))
+      fail(`status must be one of ${VALIDATION_STATUSES.join(", ")}.`);
+
+    // Arabic ي/ك → Persian ی/ک, spaces
+    for (const key of [
+      "question",
+      "answer",
+      "wrong_1",
+      "wrong_2",
+      "wrong_3",
+      "explanation_fa",
+    ] as const)
+      if (row[key]) row[key] = normalizePersian(row[key]!);
 
     const wrong = [row.wrong_1, row.wrong_2, row.wrong_3].filter(
       (cell): cell is string => !!cell
@@ -241,9 +278,141 @@ const readFile = (
       part: isLessonPart(row.part ?? "")
         ? (row.part as LessonPart)
         : guessPart(type, row.question, row.unit),
+      source,
+      originalId: row.original_id || null,
+      // only a person marks content as checked: rows of your own file
+      status:
+        source === "own" && row.status === "verified"
+          ? "verified"
+          : "unverified",
+      notes: [],
+      where: `${path.basename(file)}:${line}`,
       options: shuffle(options, row.question),
     });
   });
+};
+
+/* ---------- automatic checks (import gates) ---------- */
+
+const CHOICE_TYPES = new Set(["SELECT", "ASSIST", "LISTEN"]);
+// types whose correct answer is an English word (ASSIST answers are
+// translations, ORDER/TRANSLATE answers are tiles)
+const ENGLISH_ANSWER_TYPES = new Set([
+  "SELECT",
+  "LISTEN",
+  "TYPE",
+  "LISTEN_TYPE",
+]);
+// Basic words that are not in the word lists
+const BASIC_WORDS =
+  `one two three four five six seven eight nine ten eleven twelve thirteen
+  fourteen fifteen sixteen seventeen eighteen nineteen twenty thirty forty
+  fifty sixty seventy eighty ninety hundred thousand million a an the`.split(
+    /\s+/
+  );
+const compareText = (text: string) =>
+  text
+    .toLowerCase()
+    .replace(/[.,!?؟،]/g, "")
+    .replace(/\s+/g, " ")
+    .trim();
+
+/**
+ * Checks every exercise; one that fails a check gets "needs_review" with a
+ * note (shown in the report, hidden with LESSON_MIN_STATUS=unverified).
+ * @param known English words and word forms, null = skip the spelling check
+ */
+const checkContent = (courses: Course[], known: Set<string> | null) => {
+  const seen = new Map<string, string>();
+  for (const course of courses)
+    for (const unit of course.units.values())
+      for (const lesson of unit.lessons.values())
+        for (const c of lesson.challenges) {
+          const texts = c.options.map((o) => compareText(o.text));
+          if (c.type !== "ORDER" && c.type !== "TRANSLATE") {
+            if (new Set(texts).size !== texts.length)
+              c.notes.push("Antwortmöglichkeit doppelt");
+          }
+          if (CHOICE_TYPES.has(c.type) && !c.options.some((o) => !o.correct))
+            c.notes.push("keine falsche Antwort");
+
+          const key = progressKey(
+            unit.level,
+            c.type,
+            c.question,
+            c.options.filter((o) => o.correct).map((o) => o.text)
+          );
+          if (seen.has(key)) c.notes.push(`doppelt, auch in ${seen.get(key)}`);
+          else seen.set(key, c.where);
+
+          // English answers must be known words (spelling)
+          if (known && ENGLISH_ANSWER_TYPES.has(c.type))
+            for (const o of c.options) {
+              if (!o.correct) continue;
+              const word = o.text.toLowerCase();
+              if (!/^[a-z]+$/.test(word)) continue;
+              if (!known.has(word))
+                c.notes.push(`unbekanntes englisches Wort: ${o.text}`);
+            }
+
+          if (c.notes.length && c.status !== "verified")
+            c.status = "needs_review";
+        }
+};
+
+/** Terms and word forms of the glossary, lower case. */
+const glossaryWords = (file: string) => {
+  const g = JSON.parse(readFileSync(file, "utf8")) as {
+    entries: { term: string }[];
+    forms: { form: string }[];
+  };
+  return [
+    ...g.entries.map((e) => e.term.toLowerCase()),
+    ...g.forms.map((f) => f.form.toLowerCase()),
+  ];
+};
+
+/** Writes the list of exercises that need a review. */
+const writeReport = (courses: Course[], file: string | null) => {
+  const all = courses.flatMap((course) =>
+    [...course.units.values()].flatMap((unit) =>
+      [...unit.lessons.values()].flatMap((lesson) =>
+        lesson.challenges.map((c) => ({ unit, lesson, c }))
+      )
+    )
+  );
+  const count = (status: ValidationStatus) =>
+    all.filter(({ c }) => c.status === status).length;
+  const summary = {
+    verified: count("verified"),
+    unverified: count("unverified"),
+    needs_review: count("needs_review"),
+  };
+  if (file)
+    writeFileSync(
+      file,
+      JSON.stringify(
+        {
+          createdAt: new Date().toISOString(),
+          summary,
+          needsReview: all
+            .filter(({ c }) => c.status === "needs_review")
+            .map(({ unit, lesson, c }) => ({
+              where: c.where,
+              level: unit.level,
+              unit: unit.title,
+              lesson: lesson.title,
+              type: c.type,
+              question: c.question,
+              source: c.source,
+              notes: c.notes,
+            })),
+        },
+        null,
+        2
+      )
+    );
+  return summary;
 };
 
 type WordEntry = {
@@ -258,6 +427,8 @@ type WordEntry = {
   exampleEn: string | null;
   exampleFa: string | null;
   emoji: string | null;
+  id?: string;
+  forms?: string[];
 };
 
 type TipRow = {
@@ -623,6 +794,26 @@ const main = async () => {
       .map((word) => [word.english.toLowerCase(), word.audioUrl])
   );
   const courses = readCourses(files, audioByWord);
+
+  // Known English words for the spelling check: dictionary + glossary
+  const glossaryJson = path.join(generatedDir, "glossary.json");
+  const known = existsSync(glossaryJson)
+    ? new Set<string>([
+        ...wordEntries.flatMap((w) => [
+          w.english.toLowerCase(),
+          ...(w.forms ?? []).map((f) => f.toLowerCase()),
+        ]),
+        ...glossaryWords(glossaryJson),
+        ...BASIC_WORDS,
+      ])
+    : null;
+  checkContent(courses, known);
+  const report = writeReport(
+    courses,
+    existsSync(generatedDir)
+      ? path.join(generatedDir, "validation-report.json")
+      : null
+  );
   const tipsFile = path.resolve("content/tips.csv");
   const tips = existsSync(tipsFile) ? readTips(tipsFile) : [];
 
@@ -663,6 +854,32 @@ const main = async () => {
   // Deleting courses cascades to units, lessons, exercises, options and
   // their progress; it is restored below.
   await db.delete(schema.courses);
+
+  // Sources with name and license (every exercise points to one)
+  for (const source of SOURCES)
+    if (source.key)
+      await db
+        .insert(schema.contentSources)
+        .values({
+          key: source.key,
+          name: source.name,
+          url: source.url,
+          license: source.license,
+          licenseUrl: source.licenseUrl,
+          commercial: source.commercial ?? false,
+          generated: source.generated ?? false,
+        })
+        .onConflictDoUpdate({
+          target: schema.contentSources.key,
+          set: {
+            name: source.name,
+            url: source.url,
+            license: source.license,
+            licenseUrl: source.licenseUrl,
+            commercial: source.commercial ?? false,
+            generated: source.generated ?? false,
+          },
+        });
   const challengeIdByKey = new Map<string, number>();
   const lessonIdByKey = new Map<string, number>();
 
@@ -710,6 +927,10 @@ const main = async () => {
               question: challenge.question,
               explanation: challenge.explanation,
               part: challenge.part,
+              source: challenge.source,
+              originalId: challenge.originalId,
+              validationStatus: challenge.status,
+              validationNotes: challenge.notes.join("; ") || null,
               order: ci + 1,
             }))
           )
@@ -786,6 +1007,7 @@ const main = async () => {
             exampleFa: w.exampleFa,
             emoji: w.emoji,
             source: "openjam",
+            originalId: w.id ? `openjam:${w.id}` : null,
           }))
         )
         .onConflictDoNothing();
@@ -823,6 +1045,12 @@ const main = async () => {
 
   console.log(
     `Done: ${courses.length} course(s), ${exercises} exercises, ${wordCount} dictionary words, ${glossaryCount} glossary entries, ${tips.length} tips. ${restored}`
+  );
+  console.log(
+    `Review status: ${report.verified} verified, ${report.unverified} unverified, ${report.needs_review} need review` +
+      (report.needs_review
+        ? " (see content/generated/validation-report.json)"
+        : "")
   );
   await pool.end();
 };

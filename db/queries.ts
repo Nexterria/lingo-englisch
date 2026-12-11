@@ -1,7 +1,8 @@
 import { cache } from "react";
 
 import { auth } from "@/lib/auth";
-import { and, eq, sql } from "drizzle-orm";
+import { and, eq, inArray, sql } from "drizzle-orm";
+import { lessonStatuses } from "@/lib/validation";
 
 import db from "./drizzle";
 import {
@@ -13,6 +14,16 @@ import {
   units,
   userProgress,
 } from "./schema";
+
+// Content shown in lessons, by review status (LESSON_MIN_STATUS, see
+// lib/validation.ts). "c" is the alias of the challenges table in SQL.
+const statuses = lessonStatuses();
+const visible = statuses
+  ? sql`c.validation_status::text in (${sql.join(
+      statuses.map((status) => sql`${status}`),
+      sql`, `
+    )})`
+  : sql`true`;
 
 export const getCourses = cache(async () => {
   const data = await db.query.courses.findMany();
@@ -52,7 +63,7 @@ const getLessonStates = async (
       count(p.id) filter (where p.completed)::int as done
     from ${lessons} l
     join ${units} u on u.id = l.unit_id
-    left join ${challenges} c on c.lesson_id = l.id
+    left join ${challenges} c on c.lesson_id = l.id and ${visible}
     left join ${challengeProgress} p on p.challenge_id = c.id and p.user_id = ${userId}
     where u.course_id = ${courseId} ${level ? sql`and u.level = ${level}` : sql``}
     group by l.id, u.id
@@ -79,7 +90,7 @@ export const getLevelSummary = cache(async () => {
         bool_and(p.completed is true) and count(c.id) > 0 as finished
       from ${lessons} l
       join ${units} u on u.id = l.unit_id
-      left join ${challenges} c on c.lesson_id = l.id
+      left join ${challenges} c on c.lesson_id = l.id and ${visible}
       left join ${challengeProgress} p on p.challenge_id = c.id and p.user_id = ${userId}
       where u.course_id = ${progress.activeCourseId}
       group by u.level, l.id
@@ -156,7 +167,7 @@ export const getCourseProgress = cache(async () => {
     where u.course_id = ${userProgress.activeCourseId}
       and exists (
         select 1 from ${challenges} c
-        where c.lesson_id = l.id
+        where c.lesson_id = l.id and ${visible}
           and not exists (
             select 1 from ${challengeProgress} p
             where p.challenge_id = c.id and p.user_id = ${userId} and p.completed
@@ -184,7 +195,7 @@ export const getCourseProgress = cache(async () => {
           and (u."order", l."order") >= (last.unit_order, last.lesson_order)
           and exists (
             select 1 from ${challenges} c
-            where c.lesson_id = l.id
+            where c.lesson_id = l.id and ${visible}
               and not exists (
                 select 1 from ${challengeProgress} p
                 where p.challenge_id = c.id and p.user_id = ${userId} and p.completed
@@ -220,6 +231,9 @@ export const getLesson = cache(async (id?: number) => {
     where: eq(lessons.id, lessonId),
     with: {
       challenges: {
+        where: statuses
+          ? inArray(challenges.validationStatus, statuses)
+          : undefined,
         orderBy: (challenges, { asc }) => [asc(challenges.order)],
         with: {
           challengeOptions: true,

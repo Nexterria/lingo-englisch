@@ -91,6 +91,9 @@ Excel, LibreOffice or Google Sheets (UTF-8). One row = one exercise:
 | `wrong_1` … `wrong_3` | Wrong answers (required for `SELECT`, `ASSIST`, and `LISTEN`; optional for `ORDER`, `TYPE`, `MATCH`, and `LISTEN_TYPE`) |
 | `explanation_fa` | Explanation in Persian, shown after checking |
 | `part` | Optional: `vocabulary`, `grammar`, `gap`, `translation` or `spelling`. Empty: guessed from the type (`TRANSLATE` → translation, `TYPE` → spelling, `___` in the question → gap, `ORDER` → grammar) |
+| `source` | Optional: key of the source (see `lib/sources.ts`), default `own` |
+| `original_id` | Optional: id of the item in its source |
+| `status` | Optional: `verified` marks a row you checked yourself (only for `own` rows) |
 
 Units are sorted by level, rows keep their order. Answers are shuffled.
 Pictures go into `public/img/`. Sources for vocabulary and sentences:
@@ -153,6 +156,37 @@ content and keeps your progress), then step 5. The progress backup is in
 with `LINGO_BACKUP_DIR` in `.env.docker`), so it survives a new clone too.
 Never use `docker compose down -v`: it deletes the database. Logs:
 `docker compose --env-file .env.docker logs -f app`.
+
+## Database on an SSD, backups
+
+The database stays in the Docker volume `lingo_db-data` unless you set
+`LINGO_DB_DIR` in `.env.docker` (for example `/mnt/ssd/lingo/postgres`).
+Moving it, preparing the second NVMe and daily backups are described step
+by step in [`docs/ssd-datenbank.md`](docs/ssd-datenbank.md).
+
+- `scripts/db-backup.sh`: dump of the whole database (content and
+  progress) to `LINGO_DB_BACKUP_DIR`, keeps the 14 newest.
+- `scripts/db-restore.sh <file>`: restores a dump (asks first, saves the
+  current state before).
+
+## Where content comes from, review status
+
+Every exercise and dictionary word stores its source (table
+`content_sources`: name, link, license, commercial use), the id in the
+source, the import date and a review status:
+
+| Status | Meaning |
+|---|---|
+| `unverified` | imported, not checked by a person (default) |
+| `needs_review` | an automatic check failed (duplicate, same answer twice, unknown English word …) |
+| `verified` | checked by a person (`status` column in `content/lessons.csv`) |
+
+`pnpm db:seed` prints the numbers and writes the list of exercises that
+need a review to `content/generated/validation-report.json`.
+`LESSON_MIN_STATUS` in `.env.docker` sets what appears in lessons: `all`
+(default), `unverified` (hides `needs_review`) or `verified` (only checked
+content). Content that the importer makes from rules or patterns (sources
+`lingo-grammar`, `lingo-pattern`) is never marked `verified` on its own.
 
 ## Notes
 
