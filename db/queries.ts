@@ -1,7 +1,7 @@
 import { cache } from "react";
 
 import { auth } from "@/lib/auth";
-import { and, eq, inArray, sql } from "drizzle-orm";
+import { and, eq, ilike, inArray, or, sql } from "drizzle-orm";
 import { lessonStatuses } from "@/lib/validation";
 
 import db from "./drizzle";
@@ -9,6 +9,7 @@ import {
   challengeProgress,
   challenges,
   courses,
+  grammarTopics,
   lessons,
   reviews,
   units,
@@ -314,3 +315,71 @@ export const getDueReviewCount = cache(async () => {
     );
   return result.count;
 });
+
+export const getGrammarTopics = cache(async (query?: string) => {
+  const q = query?.trim();
+  return db.query.grammarTopics.findMany({
+    where: q
+      ? or(
+          ilike(grammarTopics.titleEn, `%${q}%`),
+          ilike(grammarTopics.titleFa, `%${q}%`),
+          ilike(grammarTopics.titleDe, `%${q}%`),
+          ilike(grammarTopics.summaryFa, `%${q}%`)
+        )
+      : undefined,
+    orderBy: (topic, { asc }) => [
+      sql`array_position(array['A1','A2','B1','B2','C1','C2'], ${topic.level})`,
+      asc(topic.titleEn),
+    ],
+    with: {
+      examples: true,
+    },
+  });
+});
+
+export const getGrammarTopicBySlug = cache(async (slug: string) => {
+  return db.query.grammarTopics.findFirst({
+    where: eq(grammarTopics.slug, slug),
+    with: {
+      examples: true,
+      mistakes: true,
+    },
+  });
+});
+
+export const getGrammarPracticeChallenges = cache(
+  async (slug: string, limit = 8) => {
+    const { userId } = await auth();
+    if (!userId) return null;
+
+    const topic = await db.query.grammarTopics.findFirst({
+      where: eq(grammarTopics.slug, slug),
+    });
+    if (!topic) return null;
+
+    const list = await db.query.challenges.findMany({
+      where: and(
+        eq(challenges.grammarTopicId, topic.id),
+        statuses ? inArray(challenges.validationStatus, statuses) : undefined
+      ),
+      orderBy: (challenge, { asc }) => [asc(challenge.order), asc(challenge.id)],
+      limit: Math.max(1, Math.min(limit, 20)),
+      with: {
+        challengeOptions: true,
+        challengeProgress: {
+          where: eq(challengeProgress.userId, userId),
+        },
+      },
+    });
+
+    return {
+      topic,
+      challenges: list.map((challenge) => ({
+        ...challenge,
+        completed:
+          challenge.challengeProgress.length > 0 &&
+          challenge.challengeProgress.every((entry) => entry.completed),
+      })),
+    };
+  }
+);

@@ -14,6 +14,7 @@ export const de = {
 
   nav: {
     learn: "Lernen",
+    grammar: "Grammatik",
     review: "Wiederholen",
     settings: "Einstellungen",
     quests: "Ziele",
@@ -95,6 +96,26 @@ export const de = {
       "Woher die Lerninhalte kommen. Danke an alle, die sie frei teilen!",
     content: "Inhalt",
     license: "Lizenz",
+  },
+
+  grammar: {
+    title: "Grammatik",
+    subtitle:
+      "Themen nach CEFR-Stufe, mit kurzen Erklärungen, Beispielen und typischen Fehlern.",
+    search: "Thema suchen …",
+    empty: "Keine passenden Grammatikthemen gefunden.",
+    examples: "Beispiele",
+    mistakes: "Typische Fehler",
+    practice: "Üben",
+    read: "Gelesen",
+    markRead: "Als gelesen markieren",
+    markUnread: "Als ungelesen markieren",
+    autoUnverified: "Automatisch erstellt, noch nicht geprüft.",
+    more: "Mehr dazu",
+    showDeExplanation: "Deutsche Erklärung zeigen",
+    hideDeExplanation: "Deutsche Erklärung ausblenden",
+    noPractice: "Für dieses Thema gibt es noch keine verknüpften Übungen.",
+    back: "Zurück zu Grammatik",
   },
 
   progress: {

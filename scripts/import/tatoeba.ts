@@ -73,7 +73,7 @@ export const loadSentencePairs = (
   for (const { en, fa, id } of readPairs(TATOEBA_FILE)) {
     const enWords = words(en);
     const faWords = words(fa);
-    if (enWords.length < 3 || enWords.length > 9) continue;
+    if (enWords.length < 3 || enWords.length > 8) continue;
     if (faWords.length < 2 || faWords.length > 12) continue;
     const key = en.toLowerCase();
     if (seen.has(key)) continue;

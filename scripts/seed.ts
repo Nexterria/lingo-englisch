@@ -42,6 +42,12 @@ import { Pool } from "pg";
 
 import * as schema from "../db/schema";
 import { CHALLENGE_TYPES } from "../lib/challenge-types";
+import { collectContentNotes } from "../lib/content-checks";
+import {
+  buildGrammarTopics,
+  parseGrammarCsv,
+  type GrammarTopicSeed,
+} from "../lib/grammar-content";
 import { guessPart, isLessonPart, type LessonPart } from "../lib/lesson-parts";
 import { SOURCES } from "../lib/sources";
 import {
@@ -50,6 +56,7 @@ import {
   VALIDATION_STATUSES,
   type ValidationStatus,
 } from "../lib/validation";
+import { isPluralWord, shortMeaning } from "./import/grammar";
 
 const SOURCE_KEYS = new Set(
   SOURCES.flatMap((source) => (source.key ? [source.key] : []))
@@ -294,15 +301,6 @@ const readFile = (
 
 /* ---------- automatic checks (import gates) ---------- */
 
-const CHOICE_TYPES = new Set(["SELECT", "ASSIST", "LISTEN"]);
-// types whose correct answer is an English word (ASSIST answers are
-// translations, ORDER/TRANSLATE answers are tiles)
-const ENGLISH_ANSWER_TYPES = new Set([
-  "SELECT",
-  "LISTEN",
-  "TYPE",
-  "LISTEN_TYPE",
-]);
 // Basic words that are not in the word lists
 const BASIC_WORDS =
   `one two three four five six seven eight nine ten eleven twelve thirteen
@@ -310,31 +308,32 @@ const BASIC_WORDS =
   fifty sixty seventy eighty ninety hundred thousand million a an the`.split(
     /\s+/
   );
-const compareText = (text: string) =>
-  text
-    .toLowerCase()
-    .replace(/[.,!?؟،]/g, "")
-    .replace(/\s+/g, " ")
-    .trim();
 
 /**
  * Checks every exercise; one that fails a check gets "needs_review" with a
  * note (shown in the report, hidden with LESSON_MIN_STATUS=unverified).
  * @param known English words and word forms, null = skip the spelling check
  */
-const checkContent = (courses: Course[], known: Set<string> | null) => {
+const checkContent = (
+  courses: Course[],
+  known: Set<string> | null,
+  meaningByEnglish: Map<string, string>
+) => {
   const seen = new Map<string, string>();
   for (const course of courses)
     for (const unit of course.units.values())
       for (const lesson of unit.lessons.values())
         for (const c of lesson.challenges) {
-          const texts = c.options.map((o) => compareText(o.text));
-          if (c.type !== "ORDER" && c.type !== "TRANSLATE") {
-            if (new Set(texts).size !== texts.length)
-              c.notes.push("Antwortmöglichkeit doppelt");
-          }
-          if (CHOICE_TYPES.has(c.type) && !c.options.some((o) => !o.correct))
-            c.notes.push("keine falsche Antwort");
+          c.notes.push(
+            ...collectContentNotes(
+              { type: c.type, question: c.question, options: c.options },
+              {
+                knownEnglishWords: known,
+                meaningByEnglish,
+                isPluralWord,
+              }
+            )
+          );
 
           const key = progressKey(
             unit.level,
@@ -345,15 +344,7 @@ const checkContent = (courses: Course[], known: Set<string> | null) => {
           if (seen.has(key)) c.notes.push(`doppelt, auch in ${seen.get(key)}`);
           else seen.set(key, c.where);
 
-          // English answers must be known words (spelling)
-          if (known && ENGLISH_ANSWER_TYPES.has(c.type))
-            for (const o of c.options) {
-              if (!o.correct) continue;
-              const word = o.text.toLowerCase();
-              if (!/^[a-z]+$/.test(word)) continue;
-              if (!known.has(word))
-                c.notes.push(`unbekanntes englisches Wort: ${o.text}`);
-            }
+          c.notes = [...new Set(c.notes)];
 
           if (c.notes.length && c.status !== "verified")
             c.status = "needs_review";
@@ -429,6 +420,9 @@ type WordEntry = {
   emoji: string | null;
   id?: string;
   forms?: string[];
+  source?: string;
+  originalId?: string | null;
+  validationStatus?: ValidationStatus;
 };
 
 type TipRow = {
@@ -469,6 +463,30 @@ const readTips = (file: string) => {
   });
 
   return records.map(({ record }) => record);
+};
+
+const readGrammarTopics = (files: string[]) => {
+  const merged = new Map<string, GrammarTopicSeed>();
+  for (const file of files) {
+    const parsed = parseGrammarCsv(readFileSync(file, "utf8"));
+    const topics = buildGrammarTopics(parsed, path.basename(file));
+    for (const topic of topics) merged.set(topic.slug, topic);
+  }
+  return [...merged.values()];
+};
+
+const grammarSlugFromQuestion = (question: string) => {
+  const q = question.toLowerCase();
+  if (q.includes("plural")) return "plural-nouns";
+  if (q.includes("a/an") || q.includes("it is ___")) return "articles-a-an-the";
+  if (q.includes("he/she/it") || q.includes("simple present"))
+    return "present-simple";
+  if (q.includes("past participle")) return "past-participle";
+  if (q.includes("simple past") || q.includes("past von")) return "past-simple";
+  if (q.includes("komparativ") || q.includes("superlativ") || q.includes("than"))
+    return "comparatives-superlatives";
+  if (q.includes("satzbau")) return "sentence-order-basics";
+  return null;
 };
 
 /* ---------- keep the learning progress across reloads ---------- */
@@ -796,7 +814,7 @@ const main = async () => {
         path.resolve("content/lessons.csv"),
         ...(existsSync(generatedDir)
           ? readdirSync(generatedDir)
-              .filter((f) => f.endsWith(".csv"))
+              .filter((f) => f.endsWith(".csv") && !f.startsWith("grammar"))
               .sort()
               .map((f) => path.join(generatedDir, f))
           : []),
@@ -806,6 +824,11 @@ const main = async () => {
     existsSync(wordsFile) && existsSync(generatedDir)
       ? (JSON.parse(readFileSync(wordsFile, "utf8")) as WordEntry[])
       : [];
+  const meaningByEnglish = new Map(
+    wordEntries
+      .filter((word) => !!word.english && !!word.meaningFa)
+      .map((word) => [word.english.toLowerCase(), shortMeaning(word.meaningFa)])
+  );
   const audioByWord = new Map(
     wordEntries
       .filter(
@@ -827,7 +850,7 @@ const main = async () => {
         ...BASIC_WORDS,
       ])
     : null;
-  checkContent(courses, known);
+  checkContent(courses, known, meaningByEnglish);
   const report = writeReport(
     courses,
     existsSync(generatedDir)
@@ -836,6 +859,29 @@ const main = async () => {
   );
   const tipsFile = path.resolve("content/tips.csv");
   const tips = existsSync(tipsFile) ? readTips(tipsFile) : [];
+  const generatedGrammarFile = path.join(generatedDir, "grammar.csv");
+  const generatedCefrjGrammarFile = path.join(generatedDir, "grammar-cefrj.csv");
+  const manualGrammarFile = path.resolve("content/grammar.csv");
+  const grammarFiles = [
+    ...(existsSync(generatedCefrjGrammarFile) ? [generatedCefrjGrammarFile] : []),
+    ...(existsSync(generatedGrammarFile)
+      ? [generatedGrammarFile]
+      : existsSync(manualGrammarFile)
+        ? [manualGrammarFile]
+        : []),
+  ];
+  const grammarTopics = grammarFiles.length ? readGrammarTopics(grammarFiles) : [];
+  for (const topic of grammarTopics) {
+    if (!SOURCE_KEYS.has(topic.source))
+      throw new Error(
+        `grammar topic "${topic.slug}": unknown source "${topic.source}" (see lib/sources.ts).`
+      );
+    for (const example of topic.examples)
+      if (!SOURCE_KEYS.has(example.source))
+        throw new Error(
+          `grammar example in "${topic.slug}": unknown source "${example.source}" (see lib/sources.ts).`
+        );
+  }
 
   const pool = new Pool({ connectionString: process.env.DATABASE_URL });
   const db = drizzle(pool, { schema });
@@ -902,6 +948,70 @@ const main = async () => {
         });
   const challengeIdByKey = new Map<string, number>();
   const lessonIdByKey = new Map<string, number>();
+  const grammarTopicIdBySlug = new Map<string, number>();
+
+  await db.delete(schema.grammarMistakes);
+  await db.delete(schema.grammarExamples);
+  await db.delete(schema.grammarTopics);
+
+  if (grammarTopics.length > 0) {
+    const insertedTopics = await db
+      .insert(schema.grammarTopics)
+      .values(
+        grammarTopics.map((topic) => ({
+          slug: topic.slug,
+          level: topic.level,
+          titleEn: topic.titleEn,
+          titleFa: topic.titleFa,
+          titleDe: topic.titleDe,
+          summaryFa: topic.summaryFa,
+          explanationFa: topic.explanationFa,
+          explanationDe: topic.explanationDe,
+          source: topic.source,
+          originalId: topic.originalId,
+          validationStatus: topic.status,
+          moreUrl: topic.moreUrl,
+        }))
+      )
+      .returning({
+        id: schema.grammarTopics.id,
+        slug: schema.grammarTopics.slug,
+      });
+
+    for (const topic of insertedTopics) grammarTopicIdBySlug.set(topic.slug, topic.id);
+
+    const exampleRows: (typeof schema.grammarExamples.$inferInsert)[] = [];
+    for (const topic of grammarTopics) {
+      const topicId = grammarTopicIdBySlug.get(topic.slug);
+      if (!topicId) continue;
+      for (const example of topic.examples)
+        exampleRows.push({
+          topicId,
+          en: example.en,
+          fa: example.fa,
+          noteFa: example.noteFa,
+          source: example.source,
+          originalId: example.originalId,
+          validationStatus: example.status,
+        });
+    }
+    if (exampleRows.length) await db.insert(schema.grammarExamples).values(exampleRows);
+
+    const mistakeRows: (typeof schema.grammarMistakes.$inferInsert)[] = [];
+    for (const topic of grammarTopics) {
+      const topicId = grammarTopicIdBySlug.get(topic.slug);
+      if (!topicId) continue;
+      for (const mistake of topic.mistakes)
+        mistakeRows.push({
+          topicId,
+          wrongEn: mistake.wrongEn,
+          rightEn: mistake.rightEn,
+          whyFa: mistake.whyFa,
+          validationStatus: mistake.status,
+        });
+    }
+    if (mistakeRows.length) await db.insert(schema.grammarMistakes).values(mistakeRows);
+  }
 
   let exercises = 0;
 
@@ -942,6 +1052,12 @@ const main = async () => {
           .insert(schema.challenges)
           .values(
             lesson.challenges.map((challenge, ci) => ({
+              grammarTopicId:
+                challenge.part === "grammar"
+                  ? (grammarTopicIdBySlug.get(
+                      grammarSlugFromQuestion(challenge.question) ?? ""
+                    ) ?? null)
+                  : null,
               lessonId: l.id,
               type: challenge.type,
               question: challenge.question,
@@ -1033,8 +1149,10 @@ const main = async () => {
             exampleEn: w.exampleEn,
             exampleFa: w.exampleFa,
             emoji: w.emoji,
-            source: "openjam",
-            originalId: w.id ? `openjam:${w.id}` : null,
+            source: w.source ?? "openjam",
+            originalId:
+              w.originalId ?? (w.id ? `openjam:${w.id}` : w.english.toLowerCase()),
+            validationStatus: w.validationStatus ?? "unverified",
           }))
         )
         .onConflictDoNothing();
@@ -1071,7 +1189,7 @@ const main = async () => {
     : "progress reset";
 
   console.log(
-    `Done: ${courses.length} course(s), ${exercises} exercises, ${wordCount} dictionary words, ${glossaryCount} glossary entries, ${tips.length} tips. ${restored}`
+    `Done: ${courses.length} course(s), ${exercises} exercises, ${wordCount} dictionary words, ${glossaryCount} glossary entries, ${tips.length} tips, ${grammarTopics.length} grammar topics. ${restored}`
   );
   console.log(
     `Review status: ${report.verified} verified, ${report.unverified} unverified, ${report.needs_review} need review` +

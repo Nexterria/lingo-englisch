@@ -46,6 +46,7 @@ type QuizProps = {
   })[];
   reviewMode?: boolean;
   glossary?: Glossary;
+  finishHref?: string;
 };
 
 export const Quiz = ({
@@ -56,6 +57,7 @@ export const Quiz = ({
   initialLessonChallenges,
   reviewMode = false,
   glossary = {},
+  finishHref = "/learn",
 }: QuizProps) => (
   <GlossaryProvider glossary={glossary}>
     <QuizInner
@@ -65,6 +67,7 @@ export const Quiz = ({
       initialLessonId={initialLessonId}
       initialLessonChallenges={initialLessonChallenges}
       reviewMode={reviewMode}
+      finishHref={finishHref}
     />
   </GlossaryProvider>
 );
@@ -76,6 +79,7 @@ const QuizInner = ({
   initialLessonId,
   initialLessonChallenges,
   reviewMode = false,
+  finishHref = "/learn",
 }: Omit<QuizProps, "glossary">) => {
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const [correctAudio, _c, correctControls] = useAudio({ src: "/correct.wav" });
@@ -210,7 +214,7 @@ const QuizInner = ({
       return;
     }
 
-    router.push("/learn");
+    router.push(finishHref);
   };
 
   const onSelect = (id: number) => {

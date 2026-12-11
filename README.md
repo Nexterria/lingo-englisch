@@ -22,11 +22,12 @@ Afterwards, starting the Codespace again is enough. The app starts with `pnpm de
 
 `pnpm content:import` downloads free word lists (openjam, CEFR-J,
 EnglishCue, see [`content/SOURCES.md`](content/SOURCES.md)) and turns them
-into exercises in `content/generated/` (not committed). Then load them with
-`pnpm db:setup`.
+into exercises in `content/generated/` (not committed). It also reads
+`content/grammar.csv` and builds grammar topic files for `/grammar`. Then
+load everything with `pnpm db:setup`.
 
 ```bash
-pnpm content:import                          # A1–C1, up to 60 words per topic
+pnpm content:import                          # A1–C2, up to 60 words per topic
 pnpm content:import --max-level B1           # only A1–B1
 pnpm content:import --max-words-per-topic 120
 pnpm content:import --refresh                # download again
@@ -68,9 +69,9 @@ are recognised as a whole, forms such as "went" lead to "go".
 pairs from Tatoeba once by hand: [tatoeba.org/downloads](https://tatoeba.org/en/downloads)
 → "Sentence pairs" → English → Persian. Save the `.tsv` file as
 `content/sources/tatoeba-eng-pes.tsv` and run `pnpm content:import` again.
-The lessons then use real sentences in the translation part. The app also has a dictionary
-(`/words`, search, level and topic filters, pronunciation) and a sources page
-(`/sources`).
+The lessons then use real sentences in the translation part. The app also has
+a dictionary (`/words`, search, level and topic filters, pronunciation), a
+grammar area (`/grammar`) and a sources page (`/sources`).
 
 ## Your own content
 
@@ -124,7 +125,7 @@ changes can also be made in the browser under `/admin`.
 | Command | Purpose |
 |---|---|
 | `pnpm dev` | Start the app on port 3000 |
-| `pnpm content:import` | Download free word lists into `content/generated/` |
+| `pnpm content:import` | Download free word lists and prepare grammar files in `content/generated/` |
 | `pnpm db:setup` | Create tables and load `content/lessons.csv` plus `content/generated/` |
 | `pnpm db:seed` | Reload content, keeps your progress (`--reset` deletes it) |
 | `pnpm progress:backup` | Save your progress to `backups/progress-latest.json` |
@@ -202,8 +203,8 @@ content). Content that the importer makes from rules or patterns (sources
   Accessibility → Spoken Content → Voices (English, "Enhanced"/"Premium").
 - Font: Vazirmatn (SIL Open Font License), loaded from the npm package, no CDN.
 - `/review` contains spaced-repetition cards, `/settings` contains the daily XP
-  goal and listening preference, and `/quests` shows the 14-day activity chart
-  and streak.
+  goal and listening preference, `/quests` shows the 14-day activity chart
+  and streak, and `/grammar` shows CEFR-grouped grammar topics with examples.
 - Grammar tips are loaded from [`content/tips.csv`](content/tips.csv) by
   `pnpm db:setup`; the learning path shows matching tips in each unit banner.
 - Lingo can be installed as a PWA. Service workers require HTTPS or localhost;

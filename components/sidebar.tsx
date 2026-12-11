@@ -40,6 +40,11 @@ export const Sidebar = async ({ className }: SidebarProps) => {
       <div className="flex flex-1 flex-col gap-y-2">
         <SidebarItem label={t.nav.learn} href="/learn" iconSrc="/learn.svg" />
         <SidebarItem
+          label={t.nav.grammar}
+          href="/grammar"
+          iconSrc="/grammar.svg"
+        />
+        <SidebarItem
           label={t.nav.review}
           href="/review"
           iconSrc="/review.svg"

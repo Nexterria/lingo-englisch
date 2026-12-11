@@ -91,6 +91,55 @@ export const contentSources = pgTable("content_sources", {
   generated: boolean("generated").notNull().default(false),
 });
 
+export const grammarTopics = pgTable("grammar_topics", {
+  id: serial("id").primaryKey(),
+  slug: text("slug").notNull().unique(),
+  level: text("level").notNull(),
+  titleEn: text("title_en").notNull(),
+  titleFa: text("title_fa").notNull(),
+  titleDe: text("title_de").notNull(),
+  summaryFa: text("summary_fa").notNull(),
+  explanationFa: text("explanation_fa").notNull(),
+  explanationDe: text("explanation_de"),
+  source: text("source")
+    .references(() => contentSources.key)
+    .notNull(),
+  originalId: text("original_id"),
+  validationStatus: validationStatusEnum("validation_status")
+    .notNull()
+    .default("unverified"),
+  importedAt: timestamp("imported_at", { mode: "date" }).notNull().defaultNow(),
+  moreUrl: text("more_url"),
+});
+
+export const grammarExamples = pgTable("grammar_examples", {
+  id: serial("id").primaryKey(),
+  topicId: integer("topic_id")
+    .references(() => grammarTopics.id, { onDelete: "cascade" })
+    .notNull(),
+  en: text("en").notNull(),
+  fa: text("fa").notNull(),
+  noteFa: text("note_fa"),
+  source: text("source").notNull(),
+  originalId: text("original_id"),
+  validationStatus: validationStatusEnum("validation_status")
+    .notNull()
+    .default("unverified"),
+});
+
+export const grammarMistakes = pgTable("grammar_mistakes", {
+  id: serial("id").primaryKey(),
+  topicId: integer("topic_id")
+    .references(() => grammarTopics.id, { onDelete: "cascade" })
+    .notNull(),
+  wrongEn: text("wrong_en").notNull(),
+  rightEn: text("right_en").notNull(),
+  whyFa: text("why_fa").notNull(),
+  validationStatus: validationStatusEnum("validation_status")
+    .notNull()
+    .default("unverified"),
+});
+
 export const challenges = pgTable("challenges", {
   id: serial("id").primaryKey(),
   lessonId: integer("lesson_id")
@@ -104,6 +153,9 @@ export const challenges = pgTable("challenges", {
   explanation: text("explanation"),
   // Part of the lesson: vocabulary, grammar, gap, translation, spelling
   part: text("part"),
+  grammarTopicId: integer("grammar_topic_id").references(() => grammarTopics.id, {
+    onDelete: "set null",
+  }),
   order: integer("order").notNull(),
   // provenance and review status
   source: text("source").references(() => contentSources.key),
@@ -120,8 +172,32 @@ export const challengesRelations = relations(challenges, ({ one, many }) => ({
     fields: [challenges.lessonId],
     references: [lessons.id],
   }),
+  grammarTopic: one(grammarTopics, {
+    fields: [challenges.grammarTopicId],
+    references: [grammarTopics.id],
+  }),
   challengeOptions: many(challengeOptions),
   challengeProgress: many(challengeProgress),
+}));
+
+export const grammarTopicsRelations = relations(grammarTopics, ({ many }) => ({
+  examples: many(grammarExamples),
+  mistakes: many(grammarMistakes),
+  challenges: many(challenges),
+}));
+
+export const grammarExamplesRelations = relations(grammarExamples, ({ one }) => ({
+  topic: one(grammarTopics, {
+    fields: [grammarExamples.topicId],
+    references: [grammarTopics.id],
+  }),
+}));
+
+export const grammarMistakesRelations = relations(grammarMistakes, ({ one }) => ({
+  topic: one(grammarTopics, {
+    fields: [grammarMistakes.topicId],
+    references: [grammarTopics.id],
+  }),
 }));
 
 export const challengeOptions = pgTable("challenge_options", {

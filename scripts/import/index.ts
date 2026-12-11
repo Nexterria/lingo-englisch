@@ -6,11 +6,17 @@
  * Usage:
  *   pnpm content:import                 use cached downloads if present
  *   pnpm content:import --refresh       download everything again
- *   pnpm content:import --max-level B2  only up to this level (default C1)
+ *   pnpm content:import --max-level B2  only up to this level (default C2)
  *
  * Sources and licenses: content/SOURCES.md and the "Quellen" page in the app.
  */
-import { existsSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import path from "node:path";
 
 import {
@@ -31,9 +37,24 @@ import {
   type MixedLesson,
   type Part,
 } from "./rows";
+import {
+  buildCefrjGrammarRows,
+  parseGrammarCsv,
+  serializeGrammarCsv,
+} from "../../lib/grammar-content";
 
 const COURSE = "Englisch";
 const OUT = path.join(process.cwd(), "content", "generated");
+const GRAMMAR_CSV = path.join(process.cwd(), "content", "grammar.csv");
+const GRAMMAR_OUT = path.join(OUT, "grammar.csv");
+const CEFRJ_GRAMMAR_PROFILE = path.join(
+  process.cwd(),
+  "content",
+  "sources",
+  "cefrj",
+  "cefrj-grammar-profile-20180315.csv"
+);
+const CEFRJ_GRAMMAR_OUT = path.join(OUT, "grammar-cefrj.csv");
 
 // Older versions wrote one file per topic; their exercises are now part of
 // the mixed lessons, so the old files must not be loaded any more.
@@ -103,7 +124,7 @@ const arg = (name: string) => {
 
 const main = async () => {
   const refresh = process.argv.includes("--refresh");
-  const maxLevel = (arg("max-level") ?? "C1").toUpperCase();
+  const maxLevel = (arg("max-level") ?? "C2").toUpperCase();
   if (!LEVELS.includes(maxLevel as (typeof LEVELS)[number]))
     throw new Error(`--max-level must be one of ${LEVELS.join(", ")}`);
 
@@ -130,6 +151,42 @@ const main = async () => {
     failed++;
     console.warn(
       `✗ glossary.json: skipped (${error instanceof Error ? error.message : error})`
+    );
+  }
+
+  try {
+    let manualRows = 0;
+    if (existsSync(GRAMMAR_CSV)) {
+      const parsed = parseGrammarCsv(readFileSync(GRAMMAR_CSV, "utf8"));
+      manualRows = parsed.length;
+      writeFileSync(
+        GRAMMAR_OUT,
+        serializeGrammarCsv(parsed.map(({ record }) => record))
+      );
+    } else if (existsSync(GRAMMAR_OUT)) {
+      rmSync(GRAMMAR_OUT);
+    }
+
+    let cefrRows = 0;
+    if (existsSync(CEFRJ_GRAMMAR_PROFILE)) {
+      const rows = buildCefrjGrammarRows(
+        readFileSync(CEFRJ_GRAMMAR_PROFILE, "utf8")
+      );
+      cefrRows = rows.length;
+      writeFileSync(CEFRJ_GRAMMAR_OUT, serializeGrammarCsv(rows));
+    } else if (existsSync(CEFRJ_GRAMMAR_OUT)) {
+      rmSync(CEFRJ_GRAMMAR_OUT);
+    }
+
+    if (manualRows || cefrRows)
+      console.log(
+        `✓ grammar.csv: ${manualRows} eigene Zeilen, ${cefrRows} CEFR-J Themen`
+      );
+    else console.log("  grammar.csv: keine Grammatikdatei gefunden");
+  } catch (error) {
+    failed++;
+    console.warn(
+      `✗ grammar.csv: skipped (${error instanceof Error ? error.message : error})`
     );
   }
 

@@ -5,6 +5,7 @@
  */
 import { parse } from "csv-parse/sync";
 
+import { loadLocalCefrProfiles } from "./cefr-profiles";
 import { emojiFor } from "./emoji";
 import { fetchCached } from "./fetch";
 import {
@@ -78,6 +79,9 @@ export type Word = {
   emoji: string | null;
   rank: number;
   forms: string[];
+  source: string;
+  originalId: string | null;
+  validationStatus: "unverified";
 };
 
 const POS_FA: Record<string, string> = {
@@ -138,6 +142,7 @@ export const loadWords = async (maxLevel: string, refresh: boolean) => {
 
   const faBySense = new Map(translations.map((t) => [t.sense_id, t]));
   const phonBy = new Map(phonetics.map((p) => [p.word_id, p]));
+  const localProfiles = loadLocalCefrProfiles();
   const slugById = new Map(categories.map((c) => [c.id, c.slug]));
   const catsBy = new Map<string, Set<string>>();
   for (const wc of wordCategories) {
@@ -162,7 +167,9 @@ export const loadWords = async (maxLevel: string, refresh: boolean) => {
     const fa = faBySense.get(sense.id);
     if (!fa?.meaning) continue;
 
-    const level = cefrj.get(w.english.toLowerCase()) ?? w.level;
+    const profile = localProfiles.get(w.english.toLowerCase());
+    const cefrLevel = cefrj.get(w.english.toLowerCase());
+    const level = profile?.level ?? cefrLevel ?? w.level;
     if (levelIndex(level) < 0 || levelIndex(level) > levelIndex(maxLevel))
       continue;
 
@@ -189,6 +196,13 @@ export const loadWords = async (maxLevel: string, refresh: boolean) => {
           : null,
       rank: w.frequency_rank ?? 999_999,
       forms: formsBy.get(w.id) ?? [],
+      source: profile?.source ?? (cefrLevel ? "cefrj" : "openjam"),
+      originalId: profile?.originalId
+        ? `${profile.source}:${profile.originalId}`
+        : cefrLevel
+          ? `cefrj:${w.english.toLowerCase()}`
+          : `openjam:${w.id}`,
+      validationStatus: "unverified",
     });
   }
 

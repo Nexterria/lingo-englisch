@@ -59,6 +59,7 @@ const ReviewPage = async () => {
     reviewChallenges.push({
       id: -review.id,
       lessonId: 0,
+      grammarTopicId: null,
       type: "SELECT",
       question: `${t.review.chooseWord} ${word.meaningFa}`,
       explanation: null,

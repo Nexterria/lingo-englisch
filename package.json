@@ -11,10 +11,12 @@
     "format": "prettier --check .",
     "format:fix": "prettier --write .",
     "db:studio": "drizzle-kit studio",
+    "db:generate": "drizzle-kit generate",
+    "db:migrate": "drizzle-kit migrate",
     "db:push": "drizzle-kit push",
     "db:seed": "tsx ./scripts/seed.ts",
     "progress:backup": "tsx ./scripts/seed.ts --backup-only",
-    "db:setup": "drizzle-kit push --force && tsx ./scripts/seed.ts",
+    "db:setup": "drizzle-kit push && tsx ./scripts/seed.ts",
     "content:import": "tsx ./scripts/import/index.ts",
     "test": "tsx --test lib/*.test.ts"
   },
