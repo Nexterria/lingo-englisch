@@ -61,6 +61,28 @@ export const SOURCES: readonly {
     note: "Persische Übersetzungen teilweise KI-erstellt und von Muttersprachlern geprüft (laut Projekt). Basiert auf Princeton WordNet.",
   },
   {
+    key: "wiktionary",
+    commercial: true,
+    name: "Wiktionary (über Wiktextract / kaikki.org)",
+    url: "https://kaikki.org/dictionary/rawdata.html",
+    content:
+      "Persische Übersetzungen englischer Wörter, häufigste Bedeutung zuerst",
+    license: "CC BY-SA 4.0",
+    licenseUrl: "https://en.wiktionary.org/wiki/Wiktionary:Copyrights",
+    note: "Optional: nur wenn die Datei in content/sources/wiktionary/ liegt.",
+  },
+  {
+    key: "google-translate",
+    commercial: true,
+    generated: true,
+    name: "Google Cloud Translation",
+    url: "https://cloud.google.com/translate",
+    content: "Maschinelle Übersetzung der Beispielsätze ins Persische",
+    license: "Google Cloud Nutzungsbedingungen",
+    licenseUrl: "https://cloud.google.com/terms",
+    note: "Optional, eigener API-Schlüssel nötig. Maschinelle Übersetzung, nie als geprüft markiert.",
+  },
+  {
     key: "cefrj",
     commercial: true,
     name: "CEFR-J Vocabulary Profile 1.5",

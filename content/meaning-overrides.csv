@@ -1,0 +1,10 @@
+# Eigene Korrekturen: diese Bedeutung wird gelernt, egal was die Quellen sagen.
+# english = Wort, pos = noun/verb/adjective/adverb (leer = egal),
+# meaning_fa = die Bedeutung, die zuerst gelernt wird.
+english,pos,meaning_fa
+lazy,adjective,تنبل
+ghost,noun,روح، شبح
+shy,adjective,خجالتی، کمرو
+run,verb,دویدن
+smith,noun,آهنگر
+oath,noun,سوگند، قسم

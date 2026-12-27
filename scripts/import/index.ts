@@ -196,6 +196,32 @@ const main = async () => {
     const words = await loadWords(maxLevel, refresh);
     writeFileSync(path.join(OUT, "words.json"), JSON.stringify(words));
     console.log(`  words.json: ${words.length} words for the dictionary`);
+    const fromWiktionary = words.filter(
+      (w) => w.meaningSource === "wiktionary"
+    ).length;
+    const fromOverrides = words.filter(
+      (w) => w.meaningSource === "override"
+    ).length;
+    console.log(
+      `  meanings: ${fromOverrides} from content/meaning-overrides.csv, ${fromWiktionary} from Wiktionary, ${words.filter((w) => w.exampleTranslationFa).length} example sentences translated`
+    );
+
+    // Hover hints show the most common meaning first, like the lessons.
+    const glossaryFile = path.join(OUT, "glossary.json");
+    if (existsSync(glossaryFile)) {
+      const glossary = JSON.parse(readFileSync(glossaryFile, "utf8")) as {
+        entries: { term: string; kind: string; meaningsFa: string[] }[];
+      };
+      const byTerm = new Map(words.map((w) => [w.english.toLowerCase(), w]));
+      for (const e of glossary.entries) {
+        const w = e.kind === "word" ? byTerm.get(e.term) : undefined;
+        if (w)
+          e.meaningsFa = [
+            ...new Set([w.meaningFa, ...w.otherMeaningsFa, ...e.meaningsFa]),
+          ].slice(0, 5);
+      }
+      writeFileSync(glossaryFile, JSON.stringify(glossary));
+    }
 
     const sentences = loadSentencePairs(maxLevel, (w) => levelByWord.get(w));
     console.log(

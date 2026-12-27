@@ -27,7 +27,10 @@ import {
   type ExerciseRow,
   type MixedLesson,
 } from "./rows";
+import { translateSentences } from "./google-translate";
+import { chooseMeaning, loadMeaningOverrides } from "./meanings";
 import type { SentencePair } from "./tatoeba";
+import { loadWiktionary } from "./wiktionary";
 import { TOPIC_ORDER, TOPICS } from "../../lib/topics";
 
 const OPENJAM_TAG = "v0.8.1";
@@ -73,9 +76,15 @@ export type Word = {
   ipa: string | null;
   audioUrl: string | null;
   meaningFa: string;
+  /** other meanings of the word, most common first */
+  otherMeaningsFa: string[];
+  /** where meaningFa comes from: openjam, wiktionary or override */
+  meaningSource: string;
   definitionEn: string;
   exampleEn: string | null;
   exampleFa: string | null;
+  /** machine translation of exampleEn (Google), if available */
+  exampleTranslationFa: string | null;
   emoji: string | null;
   rank: number;
   forms: string[];
@@ -100,6 +109,9 @@ const json = async <T>(file: string, refresh: boolean) =>
     )
   ) as T;
 
+/** Parts of speech per word from CEFR-J (filled by loadCefrj). */
+const posByWord = new Map<string, string[]>();
+
 export const loadCefrj = async (refresh: boolean) => {
   const rows = parse(
     await fetchCached(CEFRJ, "cefrj-vocabulary-profile-1.5.csv", refresh),
@@ -107,9 +119,10 @@ export const loadCefrj = async (refresh: boolean) => {
       columns: true,
       skip_empty_lines: true,
     }
-  ) as { headword: string; CEFR: string }[];
+  ) as { headword: string; CEFR: string; pos?: string }[];
 
   const levels = new Map<string, string>();
+  posByWord.clear();
   for (const row of rows)
     for (const head of row.headword.split("/")) {
       const key = head.trim().toLowerCase();
@@ -117,6 +130,17 @@ export const loadCefrj = async (refresh: boolean) => {
       // keep the lowest level if a word appears more than once
       if (!current || levelIndex(row.CEFR) < levelIndex(current))
         levels.set(key, row.CEFR);
+      // parts of speech of the lowest level ("shy": adjective; "run":
+      // noun and verb, then other sources decide)
+      if (row.pos) {
+        const level = levelIndex(row.CEFR);
+        if (!current || level < levelIndex(current))
+          posByWord.set(key, [row.pos]);
+        else if (level === levelIndex(current))
+          posByWord.set(key, [
+            ...new Set([...(posByWord.get(key) ?? []), row.pos]),
+          ]);
+      }
     }
   return levels;
 };
@@ -139,6 +163,8 @@ export const loadWords = async (maxLevel: string, refresh: boolean) => {
     json<OjForm[]>("word_forms.json", refresh),
     loadCefrj(refresh),
   ]);
+  const wiktionary = await loadWiktionary();
+  const overrides = loadMeaningOverrides();
 
   const faBySense = new Map(translations.map((t) => [t.sense_id, t]));
   const phonBy = new Map(phonetics.map((p) => [p.word_id, p]));
@@ -160,12 +186,25 @@ export const loadWords = async (maxLevel: string, refresh: boolean) => {
   const result: Word[] = [];
 
   for (const w of words) {
-    const sense = [...w.senses].sort(
-      (a, b) => a.sense_order - b.sense_order
-    )[0];
-    if (!sense) continue;
+    // the most common meaning, not just openjam's first one (WordNet order)
+    const withFa = w.senses.filter((x) => !!faBySense.get(x.id)?.meaning);
+    const key = w.english.toLowerCase();
+    const choice = chooseMeaning({
+      senses: withFa.map((x) => ({
+        pos: x.part_of_speech,
+        fa: faBySense.get(x.id)!.meaning,
+        order: x.sense_order,
+      })),
+      cefrPos: posByWord.get(key),
+      wiktionary: wiktionary.get(key),
+      override: overrides.get(key),
+    });
+    const sense =
+      withFa[choice?.senseIndex ?? -1] ??
+      withFa.find((x) => x.part_of_speech === choice?.pos) ??
+      [...withFa].sort((a, b) => a.sense_order - b.sense_order)[0];
+    if (!sense || !choice) continue;
     const fa = faBySense.get(sense.id);
-    if (!fa?.meaning) continue;
 
     const profile = localProfiles.get(w.english.toLowerCase());
     const cefrLevel = cefrj.get(w.english.toLowerCase());
@@ -183,13 +222,16 @@ export const loadWords = async (maxLevel: string, refresh: boolean) => {
       english: w.english,
       level,
       category,
-      partOfSpeech: sense.part_of_speech,
+      partOfSpeech: choice.pos || sense.part_of_speech,
       ipa: phon?.ipa ?? null,
       audioUrl: phon?.audio_url ?? null,
-      meaningFa: fa.meaning,
+      meaningFa: choice.fa,
+      otherMeaningsFa: choice.others,
+      meaningSource: choice.source,
       definitionEn: sense.definition_en,
       exampleEn: sense.example_en,
-      exampleFa: fa.example,
+      exampleFa: fa?.example ?? null,
+      exampleTranslationFa: null,
       emoji:
         sense.part_of_speech === "noun" && TOPICS[category]?.concrete
           ? emojiFor(w.english)
@@ -206,6 +248,15 @@ export const loadWords = async (maxLevel: string, refresh: boolean) => {
     });
   }
 
+  // whole example sentences in Persian (optional, Google Cloud Translation)
+  const translated = await translateSentences(
+    result.map((w) => w.exampleEn).filter((e): e is string => !!e)
+  );
+  for (const w of result)
+    w.exampleTranslationFa = w.exampleEn
+      ? (translated.get(w.exampleEn) ?? null)
+      : null;
+
   return result;
 };
 
@@ -213,7 +264,13 @@ const explanation = (w: Word) => {
   const ipa = w.ipa ? ` /${w.ipa}/` : "";
   const pos = POS_FA[w.partOfSpeech] ? ` (${POS_FA[w.partOfSpeech]})` : "";
   const example = w.exampleEn ? ` مثال: ${w.exampleEn}` : "";
-  return `«${w.english}»${ipa}${pos} یعنی: ${w.meaningFa}.${example}`;
+  const exampleFa = w.exampleTranslationFa
+    ? ` (ترجمهٔ ماشینی: ${w.exampleTranslationFa})`
+    : "";
+  const others = w.otherMeaningsFa?.length
+    ? ` معانی دیگر: ${w.otherMeaningsFa.join(" / ")}.`
+    : "";
+  return `«${w.english}»${ipa}${pos} یعنی: ${w.meaningFa}.${others}${example}${exampleFa}`;
 };
 
 /** Finds the word (or one of its forms) in the example and blanks it. */

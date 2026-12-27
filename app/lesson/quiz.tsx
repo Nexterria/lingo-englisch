@@ -571,4 +571,4 @@ function QuizInner({
       />
     </>
   );
-};
+}

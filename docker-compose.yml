@@ -61,9 +61,14 @@ services:
         condition: service_healthy
     environment:
       DATABASE_URL: postgresql://lingo:${POSTGRES_PASSWORD}@db:5432/lingo
+      # Optional: Persian translations of example sentences (Google Cloud)
+      GOOGLE_TRANSLATE_API_KEY: ${GOOGLE_TRANSLATE_API_KEY:-}
     volumes:
       # Keep downloads between runs.
       - import-cache:/app/.cache
+      # Big downloads (Wiktionary, 3 GB) are read from the folder, not
+      # copied into the image (see .dockerignore).
+      - ./content/sources/wiktionary:/app/content/sources/wiktionary:ro
       # Progress backup, outside the repository folder: it survives a new
       # clone, "docker compose down -v" and a deleted project folder.
       - ${LINGO_BACKUP_DIR:-${HOME}/lingo-backups}:/app/backups

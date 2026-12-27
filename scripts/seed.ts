@@ -657,10 +657,14 @@ const saveProgress = async (pool: Pool): Promise<SavedProgress> => {
 const BACKUP_DIR = path.resolve(process.env.BACKUP_DIR ?? "backups");
 const LATEST = path.join(BACKUP_DIR, "progress-latest.json");
 
+// Only real learning progress counts. A database with users but no
+// progress is what an interrupted seed leaves behind (the content was
+// deleted, the rest not yet loaded): then the backup must not be
+// overwritten with nothing, but used.
 const hasProgress = (saved: SavedProgress) =>
   saved.progress.length > 0 ||
   saved.reviews.length > 0 ||
-  saved.users.length > 0;
+  saved.lessons.length > 0;
 
 const writeBackup = (saved: SavedProgress) => {
   mkdirSync(BACKUP_DIR, { recursive: true });

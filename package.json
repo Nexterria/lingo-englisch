@@ -18,6 +18,7 @@
     "progress:backup": "tsx ./scripts/seed.ts --backup-only",
     "db:setup": "drizzle-kit push && tsx ./scripts/seed.ts",
     "content:import": "tsx ./scripts/import/index.ts",
+    "content:wiktionary": "tsx ./scripts/import/wiktionary.ts",
     "test": "tsx --test lib/*.test.ts"
   },
   "dependencies": {
