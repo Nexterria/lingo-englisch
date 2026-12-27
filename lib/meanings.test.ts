@@ -7,9 +7,14 @@ import { test } from "node:test";
 import { parseResponse, requestBody } from "../scripts/import/google-translate";
 import {
   chooseMeaning,
+  commonness,
   loadMeaningOverrides,
 } from "../scripts/import/meanings";
-import { meaningsOfEntry } from "../scripts/import/wiktionary";
+import {
+  englishKeys,
+  meaningsOfEntry,
+  reverseIndex,
+} from "../scripts/import/wiktionary";
 
 // openjam's senses as they are (WordNet order)
 const lazy = [
@@ -134,4 +139,73 @@ test("same CEFR-J level for two parts of speech: Wiktionary decides", () => {
     wiktionary: [{ pos: "verb", fa: ["دویدن"] }],
   })!;
   assert.equal(c.fa, "دویدن");
+});
+
+test("openjam describes the meaning: Wiktionary's word is learned", () => {
+  const c = chooseMeaning({
+    senses: [{ pos: "noun", fa: "قایق کوچک برای سفر در آب", order: 1 }],
+    wiktionary: [{ pos: "noun", fa: ["قایق", "کشتی"] }],
+  })!;
+  assert.equal(c.fa, "قایق، کشتی");
+  assert.equal(c.senseIndex, 0);
+});
+
+test("rare or old words are left out, common ones come first", () => {
+  const freq = new Map([
+    ["شکلات", 900],
+    ["شوکولات", 3],
+    ["درس", 5000],
+    ["خواند", 300],
+  ]);
+  assert.equal(commonness("درس خواندن", freq), 300); // infinitive → past
+  const choc = chooseMeaning({
+    senses: [
+      { pos: "noun", fa: "نوشیدنی گرم از پودر کاکائو، شیر و شکر", order: 1 },
+    ],
+    wiktionary: [
+      { pos: "noun", fa: ["شوکولات", "شکلات", "کاکاؤ"], reverse: true },
+    ],
+    freq,
+  })!;
+  assert.equal(choc.fa, "شکلات، شوکولات");
+  const study = chooseMeaning({
+    senses: [
+      {
+        pos: "verb",
+        fa: "دانشجو بودن؛ یک دوره تحصیلی را دنبال کردن",
+        order: 1,
+      },
+    ],
+    wiktionary: [{ pos: "verb", fa: ["درآموختن"] }],
+    freq,
+  })!;
+  // "درآموختن" is not in use, so openjam's meaning stays
+  assert.equal(study.source, "openjam");
+});
+
+test("Persian dictionary read the other way round", () => {
+  const idx = reverseIndex([
+    { word: "شکلات", pos: "noun", senses: [{ glosses: ["chocolate"] }] },
+    {
+      word: "رسیدن",
+      pos: "verb",
+      senses: [{ glosses: ["to arrive; to reach"] }],
+    },
+    {
+      word: "آمدن",
+      pos: "verb",
+      senses: [{ glosses: ["to come"] }, { glosses: ["to arrive"] }],
+    },
+  ]);
+  assert.deepEqual(idx.chocolate, [
+    { pos: "noun", fa: ["شکلات"], reverse: true },
+  ]);
+  assert.deepEqual(idx.arrive, [
+    { pos: "verb", fa: ["رسیدن"], reverse: true },
+    { pos: "verb", fa: ["آمدن"], reverse: true },
+  ]);
+  assert.deepEqual(englishKeys("to arrive (somewhere); the house"), [
+    "arrive",
+    "house",
+  ]);
 });

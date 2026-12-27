@@ -47,7 +47,14 @@ export const EXTRACT = path.join(
 );
 
 /** Meanings of one word, most common first. */
-export type WiktionaryMeanings = { pos: string; fa: string[] }[];
+export type WiktionaryMeanings = {
+  pos: string;
+  fa: string[];
+  /** found the other way round: Persian words whose English meaning is
+      this word ("شکلات" = chocolate); used when the English entry has no
+      Persian translation, the most common Persian word first */
+  reverse?: boolean;
+}[];
 
 const POS: Record<string, string> = {
   noun: "noun",
@@ -76,8 +83,12 @@ type Entry = {
   lang_code?: string;
   pos?: string;
   translations?: Translation[];
-  senses?: { translations?: Translation[] }[];
+  senses?: { translations?: Translation[]; tags?: string[] }[];
 };
+
+// Meanings a learner should not get as "the" meaning ("blow")
+const RUDE =
+  /vulgar|offensive|derogatory|slur|obscene|sexual|fellatio|slang|ethnic/i;
 
 const persianWords = (list: Translation[]) =>
   [
@@ -103,11 +114,13 @@ export const meaningsOfEntry = (entry: Entry): WiktionaryMeanings => {
   // table number. Sorted by place, the most common meaning comes first.
   const groups: { place: number; table: boolean; fa: string[] }[] = [];
   (entry.senses ?? []).forEach((sense, i) => {
+    if ((sense.tags ?? []).some((t) => RUDE.test(t))) return;
     const fa = persianWords(sense.translations ?? []);
     if (fa.length) groups.push({ place: i, table: false, fa });
   });
   const bySense = new Map<string, Translation[]>();
   for (const t of entry.translations ?? []) {
+    if (RUDE.test(t.sense ?? "")) continue;
     const key = t.sense ?? "";
     if (!bySense.has(key)) bySense.set(key, []);
     bySense.get(key)!.push(t);
@@ -123,6 +136,80 @@ export const meaningsOfEntry = (entry: Entry): WiktionaryMeanings => {
 
 const sourceFile = () =>
   SOURCE_FILES.map((f) => path.join(WIKTIONARY_DIR, f)).find(existsSync);
+
+// The Persian dictionary of the English Wiktionary (Persian words with
+// English meanings), about 100 MB:
+//   https://kaikki.org/dictionary/Persian/kaikki.org-dictionary-Persian.jsonl
+const PERSIAN_FILES = [
+  "kaikki.org-dictionary-Persian.jsonl",
+  "kaikki.org-dictionary-Persian.jsonl.gz",
+];
+const persianFile = () =>
+  PERSIAN_FILES.map((f) => path.join(WIKTIONARY_DIR, f)).find(existsSync);
+
+const readLines = (file: string) => {
+  const input = createReadStream(file);
+  return createInterface({
+    input: file.endsWith(".gz") ? input.pipe(createGunzip()) : input,
+    crlfDelay: Infinity,
+  });
+};
+
+type PersianEntry = {
+  word?: string;
+  pos?: string;
+  senses?: { glosses?: string[]; tags?: string[] }[];
+};
+
+/** "to arrive; to come" → ["arrive", "come"]; only short meanings. */
+export const englishKeys = (gloss: string) =>
+  gloss
+    .split(/[;,]/)
+    .map((p) =>
+      p
+        .replace(/\(.*?\)/g, "")
+        .trim()
+        .toLowerCase()
+        .replace(/^(to|a|an|the) /, "")
+        .trim()
+    )
+    .filter((p) => p && p.split(/\s+/).length <= 2);
+
+/**
+ * english → Persian words from the Persian dictionary: first the words for
+ * which it is the main meaning, then the others.
+ */
+export const reverseIndex = (entries: PersianEntry[]) => {
+  const index = new Map<
+    string,
+    Map<string, { main: string[]; more: string[] }>
+  >();
+  for (const e of entries) {
+    const fa = e.word?.replace(/[\u064B-\u0652\u0670]/g, "").trim();
+    if (!fa || !PERSIAN.test(fa) || LATIN.test(fa)) continue;
+    const pos = POS[e.pos ?? ""] ?? e.pos ?? "";
+    (e.senses ?? []).forEach((sense, i) => {
+      if ((sense.tags ?? []).some((t) => RUDE.test(t))) return;
+      for (const key of englishKeys(sense.glosses?.[0] ?? "")) {
+        if (!index.has(key)) index.set(key, new Map());
+        const byPos = index.get(key)!;
+        if (!byPos.has(pos)) byPos.set(pos, { main: [], more: [] });
+        const slot = byPos.get(pos)!;
+        const list = i === 0 ? slot.main : slot.more;
+        if (!slot.main.includes(fa) && !list.includes(fa)) list.push(fa);
+      }
+    });
+  }
+  const result: Record<string, WiktionaryMeanings> = {};
+  for (const [key, byPos] of index)
+    for (const [pos, { main, more }] of byPos) {
+      if (main.length)
+        (result[key] ??= []).push({ pos, fa: main, reverse: true });
+      if (more.length)
+        (result[key] ??= []).push({ pos, fa: more, reverse: true });
+    }
+  return result;
+};
 
 /** Reads the big download and keeps only English words with Persian. */
 export const buildExtract = async (file: string) => {
@@ -150,10 +237,28 @@ export const buildExtract = async (file: string) => {
     (result[key] ??= []).push(...meanings);
     count++;
   }
+  // the other way round, from the Persian dictionary, for the words
+  // whose English entry has no Persian translation ("chocolate")
+  const fa = persianFile();
+  let reverse = 0;
+  if (fa) {
+    const entries: PersianEntry[] = [];
+    for await (const line of readLines(fa)) {
+      try {
+        entries.push(JSON.parse(line) as PersianEntry);
+      } catch {
+        // skip broken lines
+      }
+    }
+    for (const [key, groups] of Object.entries(reverseIndex(entries))) {
+      (result[key] ??= []).push(...groups);
+      reverse++;
+    }
+  }
   mkdirSync(path.dirname(EXTRACT), { recursive: true });
   writeFileSync(EXTRACT, JSON.stringify(result));
   console.log(
-    `Wiktionary: ${count} entries with Persian translations saved to ${path.relative(process.cwd(), EXTRACT)}`
+    `Wiktionary: ${count} entries with Persian translations, ${reverse} words from the Persian dictionary, saved to ${path.relative(process.cwd(), EXTRACT)}`
   );
   return result;
 };

@@ -72,6 +72,15 @@ export const SOURCES: readonly {
     note: "Optional: nur wenn die Datei in content/sources/wiktionary/ liegt.",
   },
   {
+    name: "FrequencyWords (Hermit Dave)",
+    url: "https://github.com/hermitdave/FrequencyWords",
+    content:
+      "Häufigkeit persischer Wörter in Filmuntertiteln: wählt die im Alltag gebräuchliche Übersetzung",
+    license: "CC BY-SA 4.0 (Daten), MIT (Code)",
+    licenseUrl: "https://github.com/hermitdave/FrequencyWords",
+    note: "Datei content/data/fa-frequency.txt",
+  },
+  {
     key: "google-translate",
     commercial: true,
     generated: true,

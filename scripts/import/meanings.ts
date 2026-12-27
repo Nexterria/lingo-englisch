@@ -45,31 +45,127 @@ const terms = (fa: string) =>
     .map((t) => t.trim())
     .filter(Boolean);
 
-const shares = (a: string, b: string[]) => {
-  const ta = terms(a);
-  return b.some((t) => ta.includes(t));
+/** Spelling-neutral form: "روان‌شناس" = "روانشناس", "آنفلوانزا" = "انفلوانزا". */
+const norm = (t: string) =>
+  t
+    .replace(/[\u064B-\u0652\u0670]/g, "")
+    .replace(/ي/g, "ی")
+    .replace(/ك/g, "ک")
+    .replace(/[آأإ]/g, "ا")
+    .replace(/[\s\u200C]+/g, "");
+
+/** The same word, also as infinitive ("لذت برد" = "لذت بردن") or as the
+    head of a longer phrase ("پنبه خام" = "پنبه"). */
+const sameTerm = (a: string, b: string) => {
+  const na = norm(a);
+  const nb = norm(b);
+  if (!na || !nb) return false;
+  if (na === nb) return true;
+  if (na + "ن" === nb || nb + "ن" === na) return true;
+  const headA = norm(a.trim().split(/\s+/)[0]);
+  const headB = norm(b.trim().split(/\s+/)[0]);
+  return headA === nb || headB === na;
 };
 
-/** A description rather than a translation: more than three words. */
+const shares = (a: string, b: string[]) =>
+  terms(a).some((t) => b.some((u) => sameTerm(t, u)));
+
+/** A description rather than a translation: its first meaning has more
+    than two words ("ماهواره طبیعی زمین" for "moon", "گروهی از انسان‌ها"
+    for "people"). */
 const isDescription = (fa: string) =>
-  fa
-    .replace(/\(.*?\)/g, "")
-    .trim()
-    .split(/\s+/).length > 3;
+  (terms(fa)[0] ?? "").split(/\s+/).length > 2;
 
 const unique = (list: string[]) => [...new Set(list.filter(Boolean))];
+
+/* ---------- how common a Persian word is ---------- */
+
+/** Persian word → count in film subtitles (everyday language). */
+export type Frequency = Map<string, number>;
+
+// small words that say nothing about how common a meaning is
+const FILLER = new Set(
+  "کردن شدن داشتن دادن زدن گرفتن بودن است به از با در را و یا که برای".split(
+    " "
+  )
+);
+
+/** Count of a word; an infinitive is rare in film subtitles, so it also
+    counts as its past form ("وزیدن" → "وزید"). */
+const countOf = (word: string, freq: Frequency) => {
+  const plain = word.replace(/\u200C/g, "");
+  const direct = freq.get(word) ?? freq.get(plain) ?? 0;
+  if (direct || !/[دت]ن$/.test(plain)) return direct;
+  return freq.get(plain.slice(0, -1)) ?? 0;
+};
+
+/** How common a meaning is: its rarest content word ("مطالعه کردن" →
+    "مطالعه"). 0 if a word is unknown. */
+export const commonness = (term: string, freq: Frequency) => {
+  const words = term
+    .replace(/\(.*?\)/g, "")
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean);
+  const content = words.filter((w) => !FILLER.has(w));
+  const list = content.length ? content : words;
+  if (!list.length) return 0;
+  return Math.min(...list.map((w) => countOf(w, freq)));
+};
+
+/** Wiktionary's words of one meaning without rare or old words
+    ("درآموختن", "ارجاعیدن") that are not used in everyday Persian.
+    Wiktionary's order stays (it puts the usual word first). */
+const inUse = (list: string[], freq?: Frequency) =>
+  freq?.size ? list.filter((t) => commonness(t, freq) > 0) : list;
+
+/** Words found the other way round have no order of their own: the
+    most common Persian word first ("شکلات" before "شوکولات"). */
+const commonFirst = (list: string[], freq?: Frequency) => {
+  if (!freq?.size) return list;
+  return inUse(list, freq)
+    .map((t, i) => ({ t, i, n: commonness(t, freq) }))
+    .sort((a, b) => b.n - a.n || a.i - b.i)
+    .map((x) => x.t);
+};
+
+/** How much more common Wiktionary's word must be to replace openjam's
+    short meaning ("برکت" instead of "تصویب رسمی" for "blessing"). */
+const MUCH_MORE_COMMON = 5;
+const MIN_COMMON = 50;
+
+export const FREQUENCY_FILE = path.join(
+  process.cwd(),
+  "content",
+  "data",
+  "fa-frequency.txt"
+);
+
+/** Reads "word count" lines (FrequencyWords, CC BY-SA 4.0). */
+export const loadFrequency = (file = FREQUENCY_FILE): Frequency => {
+  const map: Frequency = new Map();
+  if (!existsSync(file)) return map;
+  for (const line of readFileSync(file, "utf8").split(/\r?\n/)) {
+    const [word, count] = line.trim().split(/\s+/);
+    if (word && count && !map.has(word)) map.set(word, Number(count));
+  }
+  return map;
+};
 
 export const chooseMeaning = ({
   senses,
   cefrPos = [],
   wiktionary = [],
   override,
+  freq,
 }: {
   senses: SenseOption[];
   /** parts of speech of the word's lowest CEFR-J level */
   cefrPos?: string[];
   wiktionary?: WiktionaryMeanings;
   override?: { pos?: string; fa: string };
+  /** Persian word frequencies, to prefer words in common use */
+  freq?: Frequency;
 }): MeaningChoice | null => {
   if (senses.length === 0 && !override) return null;
   const ordered = senses
@@ -92,29 +188,55 @@ export const chooseMeaning = ({
   const candidates = ofPos.length ? ofPos : ordered;
   // only meanings of the same part of speech ("call" the noun is not
   // "صدا زدن")
-  const wiktOfPos = wiktionary.filter((w) => w.pos === pos);
+  const wiktRaw = wiktionary.filter((w) => w.pos === pos);
+  const wiktOfPos = wiktRaw
+    .map((w) => ({
+      ...w,
+      fa: w.reverse ? commonFirst(w.fa, freq) : inUse(w.fa, freq),
+    }))
+    .filter((w) => w.fa.length > 0);
+  const wiktWords = wiktOfPos[0]?.fa.slice(0, 2).join("، ") ?? "";
+  // Wiktionary's own first word is in much wider use than openjam's
+  // meaning. Only its first word counts: a common word further down the
+  // list can be another meaning ("text": نوشتار, کتاب).
+  const muchMoreCommon = (openjamFa: string) => {
+    const first = wiktRaw[0]?.reverse ? wiktOfPos[0]?.fa[0] : wiktRaw[0]?.fa[0];
+    if (!freq?.size || !first) return false;
+    const w = commonness(first, freq);
+    const o = commonness(terms(openjamFa)[0] ?? "", freq);
+    return w >= MIN_COMMON && w >= o * MUCH_MORE_COMMON;
+  };
 
   let fa: string;
   let sense = candidates[0];
   let source: MeaningChoice["source"];
   // Wiktionary's first two meanings, matched with openjam's text
-  const matched = wiktOfPos
-    .slice(0, 2)
-    .map((w) => candidates.find((s) => shares(s.fa, w.fa)))
-    .find((s) => !!s);
+  const match = wiktOfPos
+    .slice(0, 3)
+    .map((w) => ({ w, s: candidates.find((s) => shares(s.fa, w.fa)) }))
+    .find((m) => !!m.s);
   if (override) {
     fa = override.fa;
     sense = candidates.find((s) => shares(s.fa, terms(override.fa))) ?? sense;
     source = "override";
-  } else if (matched) {
+  } else if (match?.s && !isDescription(match.s.fa)) {
     // openjam's text is longer and checked: "تنبل، بی‌انگیزه برای کار"
-    sense = matched;
-    fa = matched.fa;
+    sense = match.s;
+    fa = match.s.fa;
     source = "openjam";
-  } else if (wiktOfPos.length && isDescription(sense?.fa ?? "")) {
-    // openjam only has a description ("خیال یا یادی که ..."), Wiktionary
-    // has the word itself ("روح")
-    fa = wiktOfPos[0].fa.slice(0, 2).join("، ");
+  } else if (match?.s) {
+    // same meaning, but openjam describes it ("قایق کوچک برای سفر در آب"):
+    // learn Wiktionary's words ("قایق"), keep openjam's example
+    sense = match.s;
+    fa = match.w.fa.slice(0, 2).join("، ");
+    source = "wiktionary";
+  } else if (
+    wiktWords &&
+    (isDescription(sense?.fa ?? "") || muchMoreCommon(sense?.fa ?? ""))
+  ) {
+    // openjam only has a description ("خیال یا یادی که ...") or a rare
+    // word; Wiktionary has the word in everyday use ("روح")
+    fa = wiktWords;
     source = "wiktionary";
   } else {
     fa = sense?.fa ?? "";

@@ -28,7 +28,7 @@ import {
   type MixedLesson,
 } from "./rows";
 import { translateSentences } from "./google-translate";
-import { chooseMeaning, loadMeaningOverrides } from "./meanings";
+import { chooseMeaning, loadFrequency, loadMeaningOverrides } from "./meanings";
 import type { SentencePair } from "./tatoeba";
 import { loadWiktionary } from "./wiktionary";
 import { TOPIC_ORDER, TOPICS } from "../../lib/topics";
@@ -165,6 +165,7 @@ export const loadWords = async (maxLevel: string, refresh: boolean) => {
   ]);
   const wiktionary = await loadWiktionary();
   const overrides = loadMeaningOverrides();
+  const freq = loadFrequency();
 
   const faBySense = new Map(translations.map((t) => [t.sense_id, t]));
   const phonBy = new Map(phonetics.map((p) => [p.word_id, p]));
@@ -198,6 +199,7 @@ export const loadWords = async (maxLevel: string, refresh: boolean) => {
       cefrPos: posByWord.get(key),
       wiktionary: wiktionary.get(key),
       override: overrides.get(key),
+      freq,
     });
     const sense =
       withFa[choice?.senseIndex ?? -1] ??
