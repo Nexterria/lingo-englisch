@@ -27,6 +27,7 @@ export const fa: Messages = {
     sources: "منابع",
     admin: "مدیریت محتوا",
     menu: "منو",
+    dragHint: "با یک ضربه منو باز می‌شود؛ با کشیدن، دکمه جابه‌جا می‌شود.",
     theme: "ظاهر",
     themeLight: "حالت روشن",
     themeDark: "حالت تاریک",

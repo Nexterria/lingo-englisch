@@ -25,6 +25,7 @@ export const de = {
     sources: "Quellen",
     admin: "Inhalte verwalten",
     menu: "Menü",
+    dragHint: "Antippen öffnet das Menü, Ziehen verschiebt den Knopf.",
     theme: "Erscheinungsbild",
     themeLight: "Hellmodus",
     themeDark: "Dunkelmodus",

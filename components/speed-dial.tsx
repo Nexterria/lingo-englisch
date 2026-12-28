@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { X } from "lucide-react";
 import Link from "next/link";
@@ -13,15 +13,50 @@ type DialItem = { href: string; label: string; emoji: string; badge?: number };
 
 const RADIUS = 160; // ring of the round buttons
 const LABEL_RADIUS = 192; // names sit just outside their button
-const SPREAD = (80 / 180) * Math.PI; // from -80° (top) to +80° (bottom)
+const SPREAD = (80 / 180) * Math.PI; // ±80° around the opening direction
+const BUTTON = 56;
+const EDGE = 34; // centre of the button when it sits at a side
+const HEADER = 50;
+const FAN = 232; // how far the half circle reaches, names included
+const STORAGE_KEY = "lingo-dial-position";
+
+type Point = { x: number; y: number };
+
+const clamp = (value: number, min: number, max: number) =>
+  Math.min(Math.max(value, min), Math.max(min, max));
+
+/** keep the button fully on the screen, below the top bar */
+const keepOnScreen = ({ x, y }: Point): Point => ({
+  x: clamp(x, BUTTON / 2 + 4, window.innerWidth - BUTTON / 2 - 4),
+  y: clamp(y, HEADER + BUTTON / 2 + 4, window.innerHeight - BUTTON / 2 - 4),
+});
+
+/** where the menu opens: at the nearer side, high enough for the fan */
+const openPlace = ({ x, y }: Point) => {
+  const left = x < window.innerWidth / 2;
+  const min = HEADER + FAN;
+  const max = window.innerHeight - FAN;
+  return {
+    point: {
+      x: left ? EDGE : window.innerWidth - EDGE,
+      y: min <= max ? clamp(y, min, max) : (window.innerHeight + HEADER) / 2,
+    },
+    direction: left ? 0 : Math.PI,
+  };
+};
 
 /**
- * Round quick menu at the left edge: a tap opens all menu entries as a half
- * circle (like a speed dial). The sidebar and the phone menu stay as they
- * are; this is an extra way in.
+ * Round quick menu: a tap on the 📚 button opens all menu entries as a half
+ * circle (like a speed dial). The button can be dragged anywhere, so it never
+ * hides text; its place is remembered on this device.
  */
 export const SpeedDial = ({ reviewCount = 0 }: { reviewCount?: number }) => {
   const [open, setOpen] = useState(false);
+  const [place, setPlace] = useState<Point | null>(null);
+  const [dragging, setDragging] = useState(false);
+  const drag = useRef<{ start: Point; offset: Point; moved: boolean } | null>(
+    null
+  );
   const pathname = usePathname();
 
   const items: DialItem[] = [
@@ -35,6 +70,27 @@ export const SpeedDial = ({ reviewCount = 0 }: { reviewCount?: number }) => {
     { href: "/shop", label: t.nav.shop, emoji: "🛍️" },
     { href: "/settings", label: t.nav.settings, emoji: "⚙️" },
   ];
+
+  // the remembered place (stored relative to the screen size)
+  useEffect(() => {
+    const fallback = { x: EDGE, y: (window.innerHeight + HEADER) / 2 };
+    let saved: Point | null = null;
+    try {
+      const raw = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? "null");
+      if (raw && typeof raw.x === "number" && typeof raw.y === "number")
+        saved = {
+          x: raw.x * window.innerWidth,
+          y: raw.y * window.innerHeight,
+        };
+    } catch {
+      saved = null;
+    }
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setPlace(keepOnScreen(saved ?? fallback));
+    const onResize = () => setPlace((p) => (p ? keepOnScreen(p) : p));
+    window.addEventListener("resize", onResize);
+    return () => window.removeEventListener("resize", onResize);
+  }, []);
 
   // close after a page change and with Escape
   useEffect(() => {
@@ -50,6 +106,61 @@ export const SpeedDial = ({ reviewCount = 0 }: { reviewCount?: number }) => {
     return () => window.removeEventListener("keydown", onKey);
   }, [open]);
 
+  const onPointerDown = (event: React.PointerEvent<HTMLButtonElement>) => {
+    if (!place || event.button !== 0) return;
+    event.currentTarget.setPointerCapture(event.pointerId);
+    drag.current = {
+      start: { x: event.clientX, y: event.clientY },
+      offset: { x: place.x - event.clientX, y: place.y - event.clientY },
+      moved: false,
+    };
+  };
+  const onPointerMove = (event: React.PointerEvent<HTMLButtonElement>) => {
+    const d = drag.current;
+    if (!d) return;
+    const distance = Math.hypot(
+      event.clientX - d.start.x,
+      event.clientY - d.start.y
+    );
+    if (!d.moved && distance < 6) return;
+    if (!d.moved) {
+      d.moved = true;
+      setDragging(true);
+      setOpen(false);
+    }
+    setPlace(
+      keepOnScreen({
+        x: event.clientX + d.offset.x,
+        y: event.clientY + d.offset.y,
+      })
+    );
+  };
+  const onPointerUp = () => {
+    const d = drag.current;
+    drag.current = null;
+    if (!d) return;
+    if (!d.moved) {
+      setOpen((value) => !value);
+      return;
+    }
+    setDragging(false);
+    setPlace((p) => {
+      if (p)
+        localStorage.setItem(
+          STORAGE_KEY,
+          JSON.stringify({
+            x: p.x / window.innerWidth,
+            y: p.y / window.innerHeight,
+          })
+        );
+      return p;
+    });
+  };
+
+  // open: the menu moves to the nearer side so the whole half circle fits
+  const opened = open && place ? openPlace(place) : null;
+  const center = opened?.point ?? place;
+  const direction = opened?.direction ?? 0;
   const step = (2 * SPREAD) / (items.length - 1);
 
   return (
@@ -66,12 +177,24 @@ export const SpeedDial = ({ reviewCount = 0 }: { reviewCount?: number }) => {
       <nav
         data-speed-dial
         aria-label={t.nav.menu}
-        className="fixed left-0 top-1/2 z-[61]"
+        style={
+          center
+            ? { transform: `translate(${center.x}px, ${center.y}px)` }
+            : { transform: `translate(${EDGE}px, 50vh)` }
+        }
+        className={cn(
+          "fixed left-0 top-0 z-[61]",
+          !dragging && "transition-transform duration-300 ease-out"
+        )}
       >
-        <ul className="absolute left-[34px] top-0">
+        <ul className="absolute left-0 top-0">
           {items.map((item, i) => {
-            // a half circle opening to the right, top to bottom
-            const angle = -SPREAD + i * step;
+            // a half circle towards the middle of the screen
+            // (first entry at the top on both sides)
+            const angle =
+              direction === 0
+                ? -SPREAD + i * step
+                : Math.PI + SPREAD - i * step;
             const x = Math.cos(angle) * RADIUS;
             const y = Math.sin(angle) * RADIUS;
             const lx = Math.cos(angle) * LABEL_RADIUS;
@@ -134,13 +257,25 @@ export const SpeedDial = ({ reviewCount = 0 }: { reviewCount?: number }) => {
           type="button"
           aria-expanded={open}
           aria-label={t.nav.menu}
-          onClick={() => setOpen((value) => !value)}
+          title={t.nav.dragHint}
+          onPointerDown={onPointerDown}
+          onPointerMove={onPointerMove}
+          onPointerUp={onPointerUp}
+          onPointerCancel={onPointerUp}
+          onKeyDown={(event) => {
+            if (event.key === "Enter" || event.key === " ") {
+              event.preventDefault();
+              setOpen((value) => !value);
+            }
+          }}
           className={cn(
-            "relative ml-1.5 flex h-14 w-14 -translate-y-1/2 items-center justify-center rounded-full border-2 border-b-4 border-brand-200 bg-brand-50 text-2xl font-black text-brand-700 shadow-lg transition-all duration-300 ease-spring hover:scale-105 active:translate-y-[calc(-50%+1px)] dark:border-brand-500 dark:bg-card dark:text-brand-200",
+            "absolute left-0 top-0 flex h-14 w-14 -translate-x-1/2 -translate-y-1/2 touch-none select-none items-center justify-center rounded-full border-2 border-b-4 border-brand-200 bg-brand-50 text-[28px] shadow-lg transition-[transform,box-shadow,border-color] duration-300 ease-spring dark:border-brand-500 dark:bg-card",
+            dragging
+              ? "scale-110 cursor-grabbing shadow-2xl"
+              : "cursor-grab hover:scale-105",
             open && "rotate-[360deg] border-brand-500"
           )}
         >
-          {/* the Lingo logo; a cross while the menu is open */}
           <span
             aria-hidden
             className={cn(
@@ -148,12 +283,12 @@ export const SpeedDial = ({ reviewCount = 0 }: { reviewCount?: number }) => {
               open ? "scale-0 opacity-0" : "scale-100"
             )}
           >
-            L
+            📚
           </span>
           <X
             aria-hidden
             className={cn(
-              "absolute h-6 w-6 transition-all duration-300",
+              "absolute h-6 w-6 text-brand-700 transition-all duration-300 dark:text-brand-200",
               open ? "scale-100" : "scale-0 opacity-0"
             )}
           />
