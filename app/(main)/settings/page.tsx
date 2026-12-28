@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { redirect } from "next/navigation";
 
 import { DailyGoalSelector } from "@/components/daily-goal-selector";
@@ -20,6 +21,20 @@ const SettingsPage = async () => {
         <DailyGoalSelector initialGoal={progress.dailyGoal} />
         <ListeningPreference />
         <VoicePicker />
+        <div className="mt-8 flex flex-col gap-2 border-t-2 pt-4 text-sm">
+          <Link
+            href="/sources"
+            className="font-bold text-brand-600 hover:underline"
+          >
+            {t.nav.sources}
+          </Link>
+          <Link
+            href="/admin"
+            className="font-bold text-brand-600 hover:underline"
+          >
+            {t.nav.admin}
+          </Link>
+        </div>
       </FeedWrapper>
     </div>
   );

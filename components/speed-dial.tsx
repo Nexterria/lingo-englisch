@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 
-import { Menu, X } from "lucide-react";
+import { X } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
@@ -66,9 +66,9 @@ export const SpeedDial = ({ reviewCount = 0 }: { reviewCount?: number }) => {
       <nav
         data-speed-dial
         aria-label={t.nav.menu}
-        className="fixed left-0 top-1/2 z-[61] ltr:lg:left-[256px]"
+        className="fixed left-0 top-1/2 z-[61]"
       >
-        <ul className="absolute left-[22px] top-0">
+        <ul className="absolute left-[34px] top-0">
           {items.map((item, i) => {
             // a half circle opening to the right, top to bottom
             const angle = -SPREAD + i * step;
@@ -136,19 +136,25 @@ export const SpeedDial = ({ reviewCount = 0 }: { reviewCount?: number }) => {
           aria-label={t.nav.menu}
           onClick={() => setOpen((value) => !value)}
           className={cn(
-            "relative flex h-14 w-11 -translate-y-1/2 items-center justify-center rounded-r-full border-2 border-b-4 border-l-0 border-brand-600 bg-brand-500 text-white shadow-lg transition-all duration-300 hover:w-12"
+            "relative ml-1.5 flex h-14 w-14 -translate-y-1/2 items-center justify-center rounded-full border-2 border-b-4 border-brand-200 bg-brand-50 text-2xl font-black text-brand-700 shadow-lg transition-all duration-300 ease-spring hover:scale-105 active:translate-y-[calc(-50%+1px)] dark:border-brand-500 dark:bg-card dark:text-brand-200",
+            open && "rotate-[360deg] border-brand-500"
           )}
         >
-          <Menu
+          {/* the Lingo logo; a cross while the menu is open */}
+          <span
+            aria-hidden
             className={cn(
-              "absolute h-6 w-6 transition-all duration-300",
-              open ? "rotate-90 scale-0 opacity-0" : "rotate-0 scale-100"
+              "absolute transition-all duration-300",
+              open ? "scale-0 opacity-0" : "scale-100"
             )}
-          />
+          >
+            L
+          </span>
           <X
+            aria-hidden
             className={cn(
               "absolute h-6 w-6 transition-all duration-300",
-              open ? "rotate-0 scale-100" : "-rotate-90 scale-0 opacity-0"
+              open ? "scale-100" : "scale-0 opacity-0"
             )}
           />
         </button>

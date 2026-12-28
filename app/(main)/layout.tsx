@@ -1,7 +1,6 @@
 import type { PropsWithChildren } from "react";
 
 import { MobileHeader } from "@/components/mobile-header";
-import { Sidebar } from "@/components/sidebar";
 import { SpeedDial } from "@/components/speed-dial";
 import { getDueReviewCount } from "@/db/queries";
 
@@ -14,8 +13,7 @@ const MainLayout = async ({ children }: PropsWithChildren) => {
     <>
       <MobileHeader />
       <SpeedDial reviewCount={dueReviewCount} />
-      <Sidebar className="hidden lg:flex" />
-      <main className="h-full pt-[50px] lg:ps-[256px] lg:pt-0">
+      <main className="h-full pt-[50px]">
         <div className="mx-auto h-full max-w-[1056px] pt-6">{children}</div>
       </main>
     </>
