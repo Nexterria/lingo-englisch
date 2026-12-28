@@ -1,6 +1,7 @@
 import { relations } from "drizzle-orm";
 import {
   boolean,
+  index,
   integer,
   pgEnum,
   pgTable,
@@ -153,9 +154,12 @@ export const challenges = pgTable("challenges", {
   explanation: text("explanation"),
   // Part of the lesson: vocabulary, grammar, gap, translation, spelling
   part: text("part"),
-  grammarTopicId: integer("grammar_topic_id").references(() => grammarTopics.id, {
-    onDelete: "set null",
-  }),
+  grammarTopicId: integer("grammar_topic_id").references(
+    () => grammarTopics.id,
+    {
+      onDelete: "set null",
+    }
+  ),
   order: integer("order").notNull(),
   // provenance and review status
   source: text("source").references(() => contentSources.key),
@@ -186,19 +190,25 @@ export const grammarTopicsRelations = relations(grammarTopics, ({ many }) => ({
   challenges: many(challenges),
 }));
 
-export const grammarExamplesRelations = relations(grammarExamples, ({ one }) => ({
-  topic: one(grammarTopics, {
-    fields: [grammarExamples.topicId],
-    references: [grammarTopics.id],
-  }),
-}));
+export const grammarExamplesRelations = relations(
+  grammarExamples,
+  ({ one }) => ({
+    topic: one(grammarTopics, {
+      fields: [grammarExamples.topicId],
+      references: [grammarTopics.id],
+    }),
+  })
+);
 
-export const grammarMistakesRelations = relations(grammarMistakes, ({ one }) => ({
-  topic: one(grammarTopics, {
-    fields: [grammarMistakes.topicId],
-    references: [grammarTopics.id],
-  }),
-}));
+export const grammarMistakesRelations = relations(
+  grammarMistakes,
+  ({ one }) => ({
+    topic: one(grammarTopics, {
+      fields: [grammarMistakes.topicId],
+      references: [grammarTopics.id],
+    }),
+  })
+);
 
 export const challengeOptions = pgTable("challenge_options", {
   id: serial("id").primaryKey(),
@@ -374,3 +384,35 @@ export const glossaryForms = pgTable(
   },
   (t) => [primaryKey({ columns: [t.form, t.term] })]
 );
+
+/**
+ * Optional AI chat (only when a provider key is set). A reply is stored as
+ * "pending" first and answered in the background, so nothing is lost when
+ * the phone locks.
+ */
+export const chatMessages = pgTable(
+  "chat_messages",
+  {
+    id: serial("id").primaryKey(),
+    userId: text("user_id").notNull(),
+    role: text("role", { enum: ["user", "assistant"] }).notNull(),
+    content: text("content").notNull().default(""),
+    mode: text("mode").notNull(),
+    status: text("status", { enum: ["done", "pending", "error"] })
+      .notNull()
+      .default("done"),
+    provider: text("provider"),
+    error: text("error"),
+    errorKind: text("error_kind"),
+    createdAt: timestamp("created_at", { mode: "date" }).notNull().defaultNow(),
+  },
+  (t) => [index("chat_messages_user_idx").on(t.userId, t.id)]
+);
+
+/** Pause per AI model after a limit or an error (survives a restart). */
+export const aiPauses = pgTable("ai_pauses", {
+  key: text("key").primaryKey(),
+  until: timestamp("until", { mode: "date" }).notNull(),
+  strikes: integer("strikes").notNull().default(0),
+  kind: text("kind", { enum: ["limit", "key", "denied", "error"] }).notNull(),
+});

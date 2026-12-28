@@ -16,6 +16,8 @@ type FooterProps = {
   status: "correct" | "wrong" | "none" | "completed";
   disabled?: boolean;
   lessonId?: number;
+  /** where "practice again" leads when there is no lesson (vocab quiz) */
+  practiceAgainHref?: string;
   explanation?: string | null;
   correctAnswer?: string | null;
 };
@@ -25,9 +27,12 @@ export const Footer = ({
   status,
   disabled,
   lessonId,
+  practiceAgainHref,
   explanation,
   correctAnswer,
 }: FooterProps) => {
+  const againHref =
+    lessonId !== undefined ? `/lesson/${lessonId}` : practiceAgainHref;
   const router = useRouter();
 
   useKey("Enter", onCheckAction, {}, [onCheckAction]);
@@ -93,11 +98,11 @@ export const Footer = ({
           </div>
         )}
 
-        {status === "completed" && (
+        {status === "completed" && againHref && (
           <Button
             variant="default"
             size={isMobile ? "sm" : "lg"}
-            onClick={() => router.push(`/lesson/${lessonId}`)}
+            onClick={() => router.push(againHref)}
           >
             {t.lesson.practiceAgain}
           </Button>

@@ -8,6 +8,13 @@
       "when": 1797019990761,
       "tag": "0000_lyrical_lady_vermin",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1798458071967,
+      "tag": "0001_narrow_frank_castle",
+      "breakpoints": true
     }
   ]
 }

@@ -67,6 +67,6 @@
     "typescript": "^6"
   },
   "packageManager": "pnpm@11.11.0",
-  "description": "English learning app for Persian speakers (single-user, local, no AI).",
+  "description": "English learning app for Persian speakers (single-user, local, AI chat optional).",
   "license": "MIT"
 }

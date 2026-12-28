@@ -44,6 +44,7 @@ export const Sidebar = async ({ className }: SidebarProps) => {
           href="/grammar"
           iconSrc="/grammar.svg"
         />
+        <SidebarItem label={t.nav.vocab} href="/vocab" emoji="🃏" />
         <SidebarItem
           label={t.nav.review}
           href="/review"
@@ -57,6 +58,7 @@ export const Sidebar = async ({ className }: SidebarProps) => {
         />
         <SidebarItem label={t.nav.shop} href="/shop" iconSrc="/shop.svg" />
         <SidebarItem label={t.nav.words} href="/words" iconSrc="/words.svg" />
+        <SidebarItem label={t.nav.chat} href="/chat" emoji="💬" />
       </div>
 
       <div className="flex flex-col gap-1 p-4 text-sm text-muted-foreground">

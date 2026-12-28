@@ -10,6 +10,7 @@ import { toast } from "sonner";
 import { upsertChallengeProgress } from "@/actions/challenge-progress";
 import { getDailyGoalStatus, getStreak } from "@/actions/daily-activity";
 import { recordReviewAnswer } from "@/actions/review";
+import { recordVocabAnswer } from "@/actions/vocab";
 import { reduceHearts } from "@/actions/user-progress";
 import { isLessonPart, LESSON_PARTS } from "@/lib/lesson-parts";
 import { cn } from "@/lib/utils";
@@ -47,11 +48,15 @@ type QuizProps = {
     grammarTopicId?: number | null;
     completed: boolean;
     reviewId?: number;
+    wordId?: number;
     challengeOptions: (typeof challengeOptions.$inferSelect)[];
   })[];
   reviewMode?: boolean;
+  /** vocabulary quiz: no hearts lost, wrong words go to the review */
+  vocabMode?: boolean;
   glossary?: Glossary;
   finishHref?: string;
+  practiceAgainHref?: string;
 };
 
 export const Quiz = ({
@@ -61,8 +66,10 @@ export const Quiz = ({
   initialLessonId,
   initialLessonChallenges,
   reviewMode = false,
+  vocabMode = false,
   glossary = {},
   finishHref = "/learn",
+  practiceAgainHref,
 }: QuizProps) => (
   <GlossaryProvider glossary={glossary}>
     <QuizInner
@@ -72,7 +79,9 @@ export const Quiz = ({
       initialLessonId={initialLessonId}
       initialLessonChallenges={initialLessonChallenges}
       reviewMode={reviewMode}
+      vocabMode={vocabMode}
       finishHref={finishHref}
+      practiceAgainHref={practiceAgainHref}
     />
   </GlossaryProvider>
 );
@@ -84,7 +93,9 @@ function QuizInner({
   initialLessonId,
   initialLessonChallenges,
   reviewMode = false,
+  vocabMode = false,
   finishHref = "/learn",
+  practiceAgainHref,
 }: Omit<QuizProps, "glossary">) {
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const [correctAudio, _c, correctControls] = useAudio({ src: "/correct.wav" });
@@ -151,7 +162,7 @@ function QuizInner({
   const flashXp = (value: number) => {
     setXpBurst(value);
     setTimeout(() => setXpBurst(null), 520);
-  }
+  };
 
   const flashHearts = (kind: "gain" | "loss") => {
     setHeartEffect(kind);
@@ -320,6 +331,36 @@ function QuizInner({
       return;
     }
 
+    if (vocabMode) {
+      const finalTry = retried.has(challenge.id);
+      const xp = 5;
+      startTransition(() => {
+        recordVocabAnswer(challenge.wordId ?? null, correct, localDateKey())
+          .then(() => {
+            if (correct) {
+              void correctControls.play();
+              setStatus("correct");
+              setCombo((prev) => prev + 1);
+              flashXp(xp);
+              setCorrectCount((prev) => prev + 1);
+              setEarnedXp((prev) => prev + xp);
+              setPoints((prev) => prev + xp);
+            } else {
+              void incorrectControls.play();
+              setStatus("wrong");
+              setCombo(0);
+              setWrongCount((prev) => prev + 1);
+            }
+            if (correct || finalTry)
+              setPercentage((prev) =>
+                total === 0 ? prev : Math.min(prev + 100 / total, 100)
+              );
+          })
+          .catch(() => toast.error(t.errors.generic));
+      });
+      return;
+    }
+
     if (correct) {
       const nextCombo = combo + 1;
       const bonus = comboBonus(nextCombo);
@@ -397,10 +438,16 @@ function QuizInner({
           </span>
 
           <h1 className="text-lg font-bold text-neutral-700 lg:text-3xl">
-            {reviewMode ? t.review.finished : t.lesson.finished}
+            {reviewMode
+              ? t.review.finished
+              : vocabMode
+                ? t.vocab.finished
+                : t.lesson.finished}
           </h1>
           {!reviewMode && goalReached && (
-            <p className="font-bold text-lingo-success">{t.quests.goalReached}</p>
+            <p className="font-bold text-lingo-success">
+              {t.quests.goalReached}
+            </p>
           )}
 
           {!reviewMode && (
@@ -438,7 +485,8 @@ function QuizInner({
         </div>
 
         <Footer
-          lessonId={reviewMode ? undefined : lessonId}
+          lessonId={reviewMode || vocabMode ? undefined : lessonId}
+          practiceAgainHref={practiceAgainHref}
           status="completed"
           onCheckAction={onFinish}
         />

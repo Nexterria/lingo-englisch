@@ -16,6 +16,8 @@ export const de = {
     learn: "Lernen",
     grammar: "Grammatik",
     review: "Wiederholen",
+    vocab: "Vokabel-Quiz",
+    chat: "KI",
     settings: "Einstellungen",
     quests: "Ziele",
     shop: "Shop",
@@ -71,6 +73,72 @@ export const de = {
     chooseWord: "Welches englische Wort bedeutet:",
     empty: "Alles wiederholt! Im Moment sind keine Karten fällig.",
     finished: "Wiederholungsrunde geschafft.",
+  },
+
+  vocab: {
+    title: "Vokabel-Quiz",
+    subtitle:
+      "Nur Wörter, ohne Grammatik und Sätze. Wähle eine Stufe: Jede Runde hat 10 Wörter.",
+    levelWords: (n: string) => `${n} Wörter`,
+    mine: "Meine Wörter",
+    hint: "Falsch beantwortete Wörter kommen automatisch in die Wiederholung. Hier verlierst du keine Herzen.",
+    meaningOf: (english: string) => `Was bedeutet „${english}“?`,
+    wordFor: (persian: string) => `Welches Wort bedeutet „${persian}“?`,
+    typeWord: (persian: string) => `Schreibe auf Englisch: „${persian}“`,
+    match: "Verbinde jedes Wort mit seiner Bedeutung.",
+    finished: "Runde geschafft!",
+    empty: "Für diese Auswahl gibt es noch nicht genug Wörter.",
+    back: "Zurück zur Auswahl",
+  },
+
+  chat: {
+    title: "KI-Chat",
+    newChat: "Neues Gespräch",
+    confirmTitle: "Neues Gespräch beginnen?",
+    confirmText: "Der ganze bisherige Verlauf wird gelöscht.",
+    confirmYes: "Ja, löschen",
+    confirmNo: "Abbrechen",
+    modes: {
+      talk: "Gespräch",
+      correct: "Korrigieren",
+      translate: "Übersetzen",
+      ask: "Fragen",
+    },
+    send: "Senden",
+    input: "Nachricht",
+    thinking: "Die KI schreibt …",
+    retry: "Nochmal",
+    you: "Du",
+    empty:
+      "Schreib auf Englisch drauflos oder wähle unten eine Art: Gespräch, Korrigieren, Übersetzen oder Fragen.",
+    tooLong: (max: string) => `Höchstens ${max} Zeichen pro Nachricht.`,
+    busy: "Die KI schreibt noch an der letzten Antwort.",
+    limits: (time: string) =>
+      `Alle freien Limits sind erreicht. Weiter geht es ab ${time}.`,
+    failed: "Keine KI hat geantwortet.",
+    interrupted:
+      "Die Antwort wurde unterbrochen, zum Beispiel durch einen Neustart.",
+    none: "Kein KI-Anbieter eingerichtet.",
+    reasons: {
+      limit: "Limit erreicht",
+      key: "Schlüssel abgelehnt",
+      denied: "Zugriff verweigert",
+      error: "Störung",
+    },
+    status: {
+      ready: "bereit",
+      limit: (time: string) => `pausiert bis ${time}`,
+      key: "Schlüssel abgelehnt",
+      denied: "Zugriff verweigert",
+      error: (time: string) => `gestört bis ${time}`,
+    },
+    setupTitle: "KI-Chat einrichten",
+    setupIntro:
+      "Der Chat ist freiwillig. Ohne Schlüssel bleibt die App ganz ohne KI. Hol dir bei einem oder mehreren Anbietern einen kostenlosen Schlüssel:",
+    setupSteps:
+      "Trag den Schlüssel auf dem Pi in die Datei .env.docker ein, zum Beispiel GROQ_API_KEY=…, und starte die App neu: docker compose --env-file .env.docker up -d",
+    setupPrivacy:
+      "Wichtig: Dein Gespräch geht an den Anbieter. Kostenlose Zugänge dürfen Texte teils zum Training nutzen. Schreib nichts Privates hinein. Jeder in deinem Heimnetz kann den Chat benutzen, gib die App deshalb nicht im Router frei.",
   },
 
   settings: {

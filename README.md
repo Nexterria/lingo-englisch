@@ -3,7 +3,8 @@
 English learning app in the style of short daily lessons: levels A1–C2,
 topics, points, hearts and quests. Persian interface (default), optional
 German switch, Persian explanations
-after each answer. Single user, no login, no AI, no paid services. Runs in
+after each answer. Single user, no login, no paid services. An optional AI chat (menu "KI")
+only works when you add a free provider key; without one the app has no AI. Runs in
 GitHub Codespaces, so nothing has to be installed.
 
 Based on [sanidhyy/duolingo-clone](https://github.com/sanidhyy/duolingo-clone)
@@ -189,6 +190,20 @@ need a review to `content/generated/validation-report.json`.
 (default), `unverified` (hides `needs_review`) or `verified` (only checked
 content). Content that the importer makes from rules or patterns (sources
 `lingo-grammar`, `lingo-pattern`) is never marked `verified` on its own.
+
+## Vocabulary quiz and AI chat
+
+- **Vokabel-Quiz** (`/vocab`): rounds of 10 words only, chosen by level or
+  from your own review words. Meaning, English word, listening, spelling and
+  a matching exercise. No hearts are lost; wrong words go into the review.
+- **KI** (`/chat`, optional): a chat with four modes (talk, correct,
+  translate, ask). Free providers are tried in order (Groq, Google Gemini,
+  Mistral, OpenRouter, optionally a local Ollama); when one reaches its
+  limit, the next answers. Set the keys in `.env.docker` (see
+  `.env.docker.example`), then `docker compose --env-file .env.docker up -d`.
+  Messages go to the provider and free plans may use them for training.
+  The app has no login: everyone in your home network can use the chat, so
+  never forward the port in your router.
 
 ## Notes
 

@@ -42,6 +42,21 @@ services:
       LOCAL_USER_NAME: ${LOCAL_USER_NAME:-Lernende}
       # Which content appears in lessons: all, unverified or verified
       LESSON_MIN_STATUS: ${LESSON_MIN_STATUS:-all}
+      # Optional AI chat (menu "KI"). Empty = no AI at all. Keys stay on
+      # the server; the browser never sees them.
+      GROQ_API_KEY: ${GROQ_API_KEY:-}
+      GROQ_MODELS: ${GROQ_MODELS:-}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GEMINI_MODELS: ${GEMINI_MODELS:-}
+      MISTRAL_API_KEY: ${MISTRAL_API_KEY:-}
+      MISTRAL_MODELS: ${MISTRAL_MODELS:-}
+      OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:-}
+      OPENROUTER_MODELS: ${OPENROUTER_MODELS:-}
+      OLLAMA_URL: ${OLLAMA_URL:-}
+      OLLAMA_MODEL: ${OLLAMA_MODEL:-}
+    # lets the app reach Ollama on the Pi itself (host.docker.internal)
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     ports:
       - "${APP_PORT:-3000}:3000"
 
