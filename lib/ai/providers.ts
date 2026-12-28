@@ -15,6 +15,14 @@ const DEFAULTS = [
     modelsVar: "GROQ_MODELS",
   },
   {
+    id: "cerebras",
+    name: "Cerebras",
+    baseUrl: "https://api.cerebras.ai/v1",
+    models: ["gpt-oss-120b", "qwen-3.8-27b"],
+    keyVar: "CEREBRAS_API_KEY",
+    modelsVar: "CEREBRAS_MODELS",
+  },
+  {
     id: "gemini",
     name: "Google Gemini",
     baseUrl: "https://generativelanguage.googleapis.com/v1beta/openai",
@@ -38,6 +46,32 @@ const DEFAULTS = [
     keyVar: "OPENROUTER_API_KEY",
     modelsVar: "OPENROUTER_MODELS",
   },
+  {
+    id: "nvidia",
+    name: "NVIDIA",
+    baseUrl: "https://integrate.api.nvidia.com/v1",
+    models: ["meta/llama-3.3-70b-instruct"],
+    keyVar: "NVIDIA_API_KEY",
+    modelsVar: "NVIDIA_MODELS",
+  },
+  {
+    id: "cloudflare",
+    name: "Cloudflare",
+    // {account} comes from CLOUDFLARE_ACCOUNT_ID
+    baseUrl: "https://api.cloudflare.com/client/v4/accounts/{account}/ai/v1",
+    models: ["@cf/google/gemma-4-26b-a4b-it"],
+    keyVar: "CLOUDFLARE_API_TOKEN",
+    modelsVar: "CLOUDFLARE_MODELS",
+  },
+  {
+    // trial key: about 1000 calls a month, so it comes last
+    id: "cohere",
+    name: "Cohere",
+    baseUrl: "https://api.cohere.ai/compatibility/v1",
+    models: ["command-a-plus-05-2026"],
+    keyVar: "COHERE_API_KEY",
+    modelsVar: "COHERE_MODELS",
+  },
 ] as const;
 
 const CLOUD_TIMEOUT = 45_000;
@@ -52,12 +86,13 @@ const list = (value: string | undefined) =>
 export const configuredProviders = (
   env: Record<string, string | undefined> = process.env
 ): Provider[] => {
-  const providers: Provider[] = DEFAULTS.filter((p) =>
-    env[p.keyVar]?.trim()
+  const account = env.CLOUDFLARE_ACCOUNT_ID?.trim();
+  const providers: Provider[] = DEFAULTS.filter(
+    (p) => env[p.keyVar]?.trim() && (p.id !== "cloudflare" || account)
   ).map((p) => ({
     id: p.id,
     name: p.name,
-    baseUrl: p.baseUrl,
+    baseUrl: p.baseUrl.replace("{account}", encodeURIComponent(account ?? "")),
     models: list(env[p.modelsVar])?.length
       ? list(env[p.modelsVar])!
       : [...p.models],

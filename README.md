@@ -197,8 +197,9 @@ content). Content that the importer makes from rules or patterns (sources
   from your own review words. Meaning, English word, listening, spelling and
   a matching exercise. No hearts are lost; wrong words go into the review.
 - **KI** (`/chat`, optional): a chat with four modes (talk, correct,
-  translate, ask). Free providers are tried in order (Groq, Google Gemini,
-  Mistral, OpenRouter, optionally a local Ollama); when one reaches its
+  translate, ask). Free providers are tried in order (Groq, Cerebras,
+  Google Gemini, Mistral, OpenRouter, NVIDIA, Cloudflare, Cohere,
+  optionally a local Ollama); when one reaches its
   limit, the next answers. Set the keys in `.env.docker` (see
   `.env.docker.example`), then `docker compose --env-file .env.docker up -d`.
   Messages go to the provider and free plans may use them for training.

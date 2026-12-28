@@ -228,6 +228,30 @@ test("local model as last resort; no key needed", async () => {
   assert.equal(providers.at(-1)!.timeoutMs, 300_000);
   assert.deepEqual(configuredProviders({}), []);
 
+  // all eight in order; Cloudflare only with its account ID
+  const all = configuredProviders({
+    GROQ_API_KEY: "1",
+    CEREBRAS_API_KEY: "2",
+    GEMINI_API_KEY: "3",
+    MISTRAL_API_KEY: "4",
+    OPENROUTER_API_KEY: "5",
+    NVIDIA_API_KEY: "6",
+    CLOUDFLARE_API_TOKEN: "7",
+    COHERE_API_KEY: "8",
+  });
+  assert.deepEqual(
+    all.map((p) => p.id),
+    ["groq", "cerebras", "gemini", "mistral", "openrouter", "nvidia", "cohere"]
+  );
+  const cf = configuredProviders({
+    CLOUDFLARE_API_TOKEN: "7",
+    CLOUDFLARE_ACCOUNT_ID: "abc123",
+  });
+  assert.equal(
+    cf[0].baseUrl,
+    "https://api.cloudflare.com/client/v4/accounts/abc123/ai/v1"
+  );
+
   const store = memoryStore();
   let auth: string | null = "unset";
   const impl = (async (url: string, init: RequestInit) => {

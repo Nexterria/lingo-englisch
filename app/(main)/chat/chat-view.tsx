@@ -239,10 +239,17 @@ export const ChatView = ({ initial }: { initial: ChatState }) => {
           <h2 className="text-lg font-bold">{t.chat.setupTitle}</h2>
           <p>{t.chat.setupIntro}</p>
           <ul className="list-disc space-y-1 ps-5" dir="ltr">
-            <li>Groq: console.groq.com → GROQ_API_KEY</li>
-            <li>Google Gemini: aistudio.google.com → GEMINI_API_KEY</li>
+            <li>Groq: console.groq.com/keys → GROQ_API_KEY</li>
+            <li>Cerebras: cloud.cerebras.ai → CEREBRAS_API_KEY</li>
+            <li>Google Gemini: aistudio.google.com/apikey → GEMINI_API_KEY</li>
             <li>Mistral: console.mistral.ai → MISTRAL_API_KEY</li>
             <li>OpenRouter: openrouter.ai → OPENROUTER_API_KEY</li>
+            <li>NVIDIA: build.nvidia.com → NVIDIA_API_KEY</li>
+            <li>
+              Cloudflare: dash.cloudflare.com → CLOUDFLARE_ACCOUNT_ID +
+              CLOUDFLARE_API_TOKEN
+            </li>
+            <li>Cohere: dashboard.cohere.com → COHERE_API_KEY</li>
             <li>Ollama: OLLAMA_URL + OLLAMA_MODEL</li>
           </ul>
           <p>
