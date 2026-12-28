@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 
 import { challengeOptions, challenges } from "@/db/schema";
 import { t } from "@/lib/i18n";
+import { pronounce } from "@/lib/speech";
 import { buildMatchColumns } from "@/lib/match-order";
 import { cn } from "@/lib/utils";
 
@@ -184,7 +185,10 @@ export const Challenge = ({
                 type="button"
                 key={option.id}
                 disabled={disabled || status !== "none"}
-                onClick={() => setSelectedEnglishId(option.id)}
+                onClick={() => {
+                  pronounce(pair.english, option.audioSrc);
+                  setSelectedEnglishId(option.id);
+                }}
                 className={cn(
                   "min-h-14 rounded-xl border-2 border-b-4 bg-white p-2 text-start font-semibold dark:bg-card",
                   selectedEnglishId === option.id &&

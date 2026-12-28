@@ -42,6 +42,8 @@ export type VocabChallenge = {
   order: number;
   completed: boolean;
   wordId?: number;
+  /** the English word, read aloud with the speaker button */
+  speak?: { text: string; audioSrc: string | null; afterCheck: boolean };
   challengeOptions: VocabOption[];
 };
 
@@ -118,7 +120,9 @@ export const buildVocabRound = ({
     type: VocabChallenge["type"],
     question: string,
     options: Omit<VocabOption, "id" | "challengeId" | "imageSrc">[],
-    originalId: string
+    originalId: string,
+    // before checking only where hearing it does not give the answer away
+    afterCheck = true
   ) => {
     const id = -(challenges.length + 1);
     challenges.push({
@@ -136,6 +140,9 @@ export const buildVocabRound = ({
       order: challenges.length + 1,
       completed: false,
       wordId: word?.id,
+      speak: word
+        ? { text: word.english, audioSrc: word.audioUrl, afterCheck }
+        : undefined,
       challengeOptions: options.map((option) => ({
         ...option,
         id: -++optionId,
@@ -176,7 +183,8 @@ export const buildVocabRound = ({
           })),
           random
         ),
-        `word:${word.id}:meaning`
+        `word:${word.id}:meaning`,
+        false
       );
     } else if (kind === 1 || (kind === 2 && !word.audioUrl)) {
       add(

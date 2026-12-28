@@ -74,6 +74,15 @@ test("a round: only words, mixed kinds, a match at the end", () => {
     assert.equal(new Set(labels).size, labels.length);
     if (c.wordId === 1) assert.ok(!labels.includes("home"));
   }
+  // every word can be heard; before checking only where it gives nothing away
+  for (const c of round.filter((c) => c.type !== "MATCH")) {
+    assert.ok(c.speak?.text);
+    assert.equal(
+      c.speak!.afterCheck,
+      !c.question.startsWith("meaning of"),
+      c.question
+    );
+  }
   // listening only with audio
   assert.ok(
     round

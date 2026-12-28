@@ -3,7 +3,7 @@
 import { useEffect, useState, useTransition } from "react";
 
 import { useRouter } from "next/navigation";
-import { Flame, Target } from "lucide-react";
+import { Flame, Target, Volume2 } from "lucide-react";
 import { useAudio, useMount } from "react-use";
 import { toast } from "sonner";
 
@@ -18,7 +18,7 @@ import { MAX_HEARTS } from "@/constants";
 import { challengeOptions, challenges } from "@/db/schema";
 import { localDateKey } from "@/lib/daily-date";
 import { formatNumber, t } from "@/lib/i18n";
-import { isEnglish } from "@/lib/speech";
+import { isEnglish, pronounce } from "@/lib/speech";
 import { normalizeAnswer } from "@/lib/answer";
 import { useSkipListening } from "@/lib/listening-preference";
 import { usePracticeModal } from "@/store/use-practice-modal";
@@ -49,6 +49,7 @@ type QuizProps = {
     completed: boolean;
     reviewId?: number;
     wordId?: number;
+    speak?: { text: string; audioSrc: string | null; afterCheck: boolean };
     challengeOptions: (typeof challengeOptions.$inferSelect)[];
   })[];
   reviewMode?: boolean;
@@ -578,6 +579,25 @@ function QuizInner({
               <h1 className="text-center text-lg font-bold text-neutral-700 lg:text-start lg:text-3xl">
                 <GlossText text={title} enabled={hintsOn && !translate} />
               </h1>
+              {challenge.speak &&
+                (!challenge.speak.afterCheck || status !== "none") && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      pronounce(
+                        challenge.speak!.text,
+                        challenge.speak!.audioSrc
+                      )
+                    }
+                    className="inline-flex shrink-0 items-center gap-1.5 rounded-xl border-2 border-b-4 border-brand-300 bg-brand-50 px-3 py-2 font-bold text-brand-700 hover:brightness-95 active:border-b-2 dark:border-brand-500 dark:bg-brand-50/10 dark:text-brand-200"
+                    aria-label={`${t.lesson.listen}: ${challenge.speak.text}`}
+                  >
+                    <Volume2 className="h-5 w-5" />
+                    <span dir="ltr" lang="en" className="hidden sm:inline">
+                      {challenge.speak.text}
+                    </span>
+                  </button>
+                )}
               <TipsButton explanation={challenge.explanation} />
             </div>
 
