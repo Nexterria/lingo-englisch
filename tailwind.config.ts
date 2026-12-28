@@ -88,6 +88,9 @@ const config = {
         md: "calc(var(--radius) - 2px)",
         sm: "calc(var(--radius) - 4px)",
       },
+      transitionTimingFunction: {
+        spring: "cubic-bezier(.34,1.56,.64,1)",
+      },
       keyframes: {
         "accordion-down": {
           from: { height: "0" },
@@ -101,6 +104,14 @@ const config = {
           "0%": { opacity: "0", transform: "translateY(0) scale(0.9)" },
           "15%": { opacity: "1", transform: "translateY(-2px) scale(1)" },
           "100%": { opacity: "0", transform: "translateY(-20px) scale(1.05)" },
+        },
+        "page-in": {
+          "0%": { opacity: "0", transform: "translateY(10px)" },
+          "100%": { opacity: "1", transform: "translateY(0)" },
+        },
+        "rise-in": {
+          "0%": { opacity: "0", transform: "translateY(14px) scale(0.96)" },
+          "100%": { opacity: "1", transform: "translateY(0) scale(1)" },
         },
         "pop-in": {
           "0%": { transform: "scale(0.85)", opacity: "0" },
@@ -121,6 +132,8 @@ const config = {
         "accordion-up": "accordion-up 0.2s ease-out",
         "float-up": "float-up 500ms ease-out forwards",
         "pop-in": "pop-in 280ms ease-out",
+        "page-in": "page-in 320ms cubic-bezier(.2,.8,.2,1) both",
+        "rise-in": "rise-in 420ms cubic-bezier(.2,.8,.2,1) both",
         "pulse-success": "pulse-success 480ms ease-out",
         "pulse-danger": "pulse-danger 480ms ease-out",
       },

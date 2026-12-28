@@ -95,11 +95,12 @@ const VocabPage = async ({ searchParams }: VocabPageProps) => {
           </h1>
           <p className="mb-6 text-muted-foreground">{t.vocab.subtitle}</p>
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-            {choices.map((choice) => (
+            {choices.map((choice, i) => (
               <Link
                 key={choice.href}
                 href={choice.href}
-                className="rounded-2xl border-2 border-b-4 border-slate-200 bg-white p-4 transition hover:bg-slate-50 active:border-b-2 dark:border-border dark:bg-card dark:hover:bg-accent"
+                style={{ animationDelay: `${i * 60}ms` }}
+                className="rounded-2xl border-2 border-b-4 border-slate-200 bg-white p-4 transition hover:-translate-y-0.5 hover:bg-slate-50 hover:shadow-md active:translate-y-0 active:border-b-2 motion-safe:animate-rise-in dark:border-border dark:bg-card dark:hover:bg-accent"
               >
                 <p className="text-xl font-black text-brand-700 dark:text-brand-200">
                   {choice.title}
