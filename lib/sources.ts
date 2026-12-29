@@ -40,12 +40,24 @@ export const SOURCES: readonly {
   {
     key: "lingo-pattern",
     name: "Lingo-Satzmuster",
-    url: "https://github.com/Nexterria/lingo-englisch/blob/main/scripts/import/openjam.ts",
+    url: "https://github.com/Nexterria/lingo-englisch/blob/main/scripts/import/sentence-patterns.ts",
     content:
-      "Einfache Übersetzungssätze aus Mustern („Where is the …?“ = «… کجاست؟»), wenn keine Tatoeba-Datei da ist",
+      "Einfache Übungssätze aus Mustern („Where is the …?“ = «… کجاست؟»), jedes Muster nur für passende Wörter",
     license: "Projektlizenz",
     licenseUrl: "https://github.com/Nexterria/lingo-englisch",
     note: "Automatisch erzeugt, nicht fachlich geprüft.",
+    commercial: true,
+    generated: true,
+  },
+  {
+    key: "ai",
+    name: "KI-generiert (ungeprüft)",
+    url: "https://github.com/Nexterria/lingo-englisch/blob/main/content/data/ai-sentences.json",
+    content:
+      "Alltagssätze mit persischer Übersetzung, einmalig von einer KI geschrieben und automatisch auf bekannte Wörter und Länge geprüft",
+    license: "Projektlizenz",
+    licenseUrl: "https://github.com/Nexterria/lingo-englisch",
+    note: "Von keinem Menschen geprüft, kann Fehler enthalten.",
     commercial: true,
     generated: true,
   },

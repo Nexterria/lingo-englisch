@@ -231,6 +231,7 @@ export const de = {
     listenQuestion: "Was hörst du?",
     explanation: "Erklärung",
     correctAnswer: "Richtige Lösung",
+    buildSentence: "Bilde den englischen Satz",
     translateToFa: "Übersetze ins Persische",
     translateToEn: "Übersetze ins Englische",
     accuracy: "Genauigkeit",

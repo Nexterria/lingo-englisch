@@ -17,7 +17,7 @@ import { cn } from "@/lib/utils";
 import { MAX_HEARTS } from "@/constants";
 import { challengeOptions, challenges } from "@/db/schema";
 import { localDateKey } from "@/lib/daily-date";
-import { formatNumber, t } from "@/lib/i18n";
+import { formatNumber, locale, t } from "@/lib/i18n";
 import { isEnglish, pronounce } from "@/lib/speech";
 import { normalizeAnswer } from "@/lib/answer";
 import { useSkipListening } from "@/lib/listening-preference";
@@ -496,6 +496,10 @@ function QuizInner({
   }
 
   const translate = challenge.type === "TRANSLATE";
+  // Building a sentence: the question is its Persian translation (older
+  // exercises: an instruction in German)
+  const buildSentence =
+    challenge.type === "ORDER" && !/[A-Za-z]/.test(challenge.question);
   const part =
     challenge.part && isLessonPart(challenge.part) ? challenge.part : null;
   const title =
@@ -507,7 +511,10 @@ function QuizInner({
           : t.lesson.translateToEn
         : listeningChallenge && !skipListening
           ? t.lesson.listenQuestion
-          : challenge.question;
+          : buildSentence
+            ? t.lesson.buildSentence
+            : challenge.question;
+  const titleDir = /^[A-Za-zÄÖÜ]/.test(title) ? "ltr" : locale.dir;
   // Hints are always on where they cannot give the answer away (sentences
   // to translate or complete); elsewhere after checking.
   const hintsOn =
@@ -577,7 +584,15 @@ function QuizInner({
             )}
             <div className="flex items-center justify-between gap-3">
               <h1 className="text-center text-lg font-bold text-neutral-700 lg:text-start lg:text-3xl">
-                <GlossText text={title} enabled={hintsOn && !translate} />
+                {/* A German question with Persian words in it („bath“, حمام)
+                    stays left-to-right as a whole, also in the Persian UI. */}
+                <bdi dir={titleDir}>
+                  <GlossText
+                    text={title}
+                    base={titleDir}
+                    enabled={hintsOn && !translate}
+                  />
+                </bdi>
               </h1>
               {challenge.speak &&
                 (!challenge.speak.afterCheck || status !== "none") && (
@@ -610,7 +625,7 @@ function QuizInner({
                   }
                 />
               )}
-              {(challenge.type === "ASSIST" || translate) && (
+              {(challenge.type === "ASSIST" || translate || buildSentence) && (
                 <QuestionBubble question={challenge.question} hints={hintsOn} />
               )}
 

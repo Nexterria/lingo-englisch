@@ -105,6 +105,26 @@ services:
       # clone, "docker compose down -v" and a deleted project folder.
       - ${LINGO_BACKUP_DIR:-${HOME}/lingo-backups}:/app/backups
 
+  # Optional, once: let the free AI models write everyday sentences into
+  # content/data/ai-sentences.json (needs a key in .env.docker, see README).
+  # Run with: docker compose --env-file .env.docker run --rm sentences
+  sentences:
+    build:
+      context: .
+      target: tools
+    image: lingo-tools
+    pull_policy: build
+    profiles: ["setup"]
+    entrypoint: ["pnpm", "content:sentences"]
+    env_file: .env.docker
+    dns:
+      - 1.1.1.1
+      - 9.9.9.9
+    volumes:
+      - import-cache:/app/.cache
+      - ./content/data:/app/content/data
+      - ./content/sources/wiktionary:/app/content/sources/wiktionary:ro
+
 volumes:
   db-data:
   import-cache:

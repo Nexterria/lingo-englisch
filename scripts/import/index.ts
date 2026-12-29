@@ -26,12 +26,22 @@ import {
   buildVerbRows,
 } from "./englishcue";
 import { buildGlossary } from "./glossary";
+import {
+  checkSentence,
+  practiceSentence,
+  withPhrase,
+  type Lexicon,
+} from "./known-words";
 import { buildVocabularyLessons, loadWords } from "./openjam";
+import { loadOwnLessons } from "./own-lessons";
+import { aiPairs, readAiSentences } from "./ai-sentences";
 import { loadSentencePairs } from "./tatoeba";
 import {
   flattenLessons,
   levelIndex,
   LEVELS,
+  MAX_WORDS_PER_TOPIC,
+  WORDS_PER_LESSON,
   writeRows,
   type ExerciseRow,
   type MixedLesson,
@@ -66,6 +76,9 @@ const OLD_FILES = [
   "translations.csv",
 ];
 
+/** At most this many phrases move from an earlier lesson into one lesson. */
+const MAX_MOVED = 2;
+
 /** The verb or phrase an extra exercise is about. */
 const groupOf = (row: ExerciseRow) =>
   row.question.match(/„([^“]+)“/)?.[1] ?? row.answer;
@@ -74,11 +87,16 @@ const groupOf = (row: ExerciseRow) =>
  * Spreads extra exercises (irregular verbs, phrasal verbs, idioms,
  * collocations) evenly over the mixed lessons of the same level, a few
  * per lesson; the exercises of one phrase or verb stay together.
+ *
+ * A gap text needs a lesson in which its other words are known: the first
+ * such lesson from the planned one on. If there is none in the level, only
+ * the gap text is left out.
  */
 const spreadExtras = (
   lessons: MixedLesson[],
   extras: ExerciseRow[],
-  partOf: (row: ExerciseRow) => Part
+  partOf: (row: ExerciseRow) => Part,
+  lexicon: Lexicon
 ) => {
   const groups = new Map<string, ExerciseRow[]>();
   for (const row of extras) {
@@ -99,17 +117,42 @@ const spreadExtras = (
     byLevel.get(level)!.push(rows);
   }
   for (const [level, list] of byLevel) {
-    const targets = lessons.filter((l) => l.level === level);
+    // the lessons with the basic words stay short
+    const targets = lessons.filter((l) => l.level === level && !l.basics);
+    const moved = new Map<MixedLesson, number>();
     list.forEach((rows, k) => {
-      const target = targets[Math.floor((k * targets.length) / list.length)];
-      for (const row of rows)
-        target.parts[partOf(row)].push({
+      const planned = Math.floor((k * targets.length) / list.length);
+      const fits = (lesson: MixedLesson) =>
+        rows.every((row) => {
+          const sentence = practiceSentence(row);
+          return (
+            !sentence ||
+            checkSentence(
+              sentence,
+              level,
+              withPhrase(lesson.vocabulary, groupOf(row)),
+              lexicon
+            ).ok
+          );
+        });
+      const target = targets
+        .slice(planned)
+        .find(
+          (l, d) => (d === 0 || (moved.get(l) ?? 0) < MAX_MOVED) && fits(l)
+        );
+      if (target && target !== targets[planned])
+        moved.set(target, (moved.get(target) ?? 0) + 1);
+      const lesson = target ?? targets[planned];
+      for (const row of rows) {
+        if (!target && practiceSentence(row)) continue;
+        lesson.parts[partOf(row)].push({
           ...row,
-          ...target.unit,
-          lesson: target.lesson,
+          ...lesson.unit,
+          lesson: lesson.lesson,
           source: "englishcue",
           original_id: `englishcue:${groupOf(row)}`,
         });
+      }
     });
   }
 };
@@ -134,6 +177,7 @@ const main = async () => {
 
   // CEFR level per word (also for forms like "went"), for the sentences
   const levelByWord = new Map<string, string>();
+  const lexicon: Lexicon = { dictionary: new Set(), headwords: new Set() };
 
   try {
     const glossary = await buildGlossary(refresh);
@@ -143,6 +187,8 @@ const main = async () => {
       const l = levelByWord.get(f.term);
       if (l && !levelByWord.has(f.form)) levelByWord.set(f.form, l);
     }
+    for (const e of glossary.entries) lexicon.dictionary.add(e.term);
+    for (const f of glossary.forms) lexicon.dictionary.add(f.form);
     writeFileSync(path.join(OUT, "glossary.json"), JSON.stringify(glossary));
     console.log(
       `[ok] glossary.json: ${glossary.entries.length} words and phrases, ${glossary.forms.length} word forms`
@@ -194,6 +240,7 @@ const main = async () => {
   // translation and spelling.
   try {
     const words = await loadWords(maxLevel, refresh);
+    for (const w of words) lexicon.headwords.add(w.english);
     writeFileSync(path.join(OUT, "words.json"), JSON.stringify(words));
     console.log(`  words.json: ${words.length} words for the dictionary`);
     const fromWiktionary = words.filter(
@@ -227,14 +274,23 @@ const main = async () => {
     console.log(
       sentences.length
         ? `  Tatoeba: ${sentences.length} sentence pairs for translations`
-        : "  Tatoeba: no file, translations use sentence patterns (see scripts/import/tatoeba.ts)"
+        : "  Tatoeba: no file (see scripts/import/tatoeba.ts)"
+    );
+    const aiSentences = aiPairs(readAiSentences());
+    console.log(
+      `  AI sentences: ${aiSentences.length} in content/data/ai-sentences.json`
     );
 
     const lessons = buildVocabularyLessons(words, {
       course: COURSE,
-      wordsPerLesson: 6,
-      maxWordsPerTopic: Number(arg("max-words-per-topic") ?? 60),
+      wordsPerLesson: WORDS_PER_LESSON,
+      maxWordsPerTopic: Number(
+        arg("max-words-per-topic") ?? MAX_WORDS_PER_TOPIC
+      ),
+      lexicon,
+      ownLessons: loadOwnLessons(),
       sentences,
+      aiSentences,
     });
 
     const vocabVerbs = new Set(
@@ -269,7 +325,7 @@ const main = async () => {
     for (const [name, build, partOf] of extras) {
       try {
         const rows = await build();
-        spreadExtras(lessons, rows, partOf);
+        spreadExtras(lessons, rows, partOf, lexicon);
         console.log(`  ${name}: ${rows.length} exercises added to the lessons`);
       } catch (error) {
         console.warn(

@@ -42,14 +42,30 @@ label above each exercise):
 
 1. **Neue Wörter**: the 6 new words (meaning, listening, matching pairs).
 2. **Grammatik**: forms of the words (plural, a/an, he/she/it, simple past,
-   past participle, comparative, superlative) and building a sentence. A
+   past participle, comparative, superlative) and building a sentence from
+   its Persian translation. A
    form is only used if it is certain: irregular forms come from a table in
    `scripts/import/grammar.ts`, regular forms must also be in openjam's list.
-3. **Lückentext**: the word missing in its example sentence.
-4. **Übersetzung**: whole sentences, English → Persian and back. From
-   Tatoeba if you downloaded it (see below), otherwise simple sentences built
-   from patterns such as "Where is the apple?" = «سیب کجاست؟».
+3. **Lückentext**: the word missing in a sentence.
+4. **Übersetzung**: whole sentences, English → Persian and back.
 5. **Rechtschreibung**: write the word from its meaning and after listening.
+
+**Sentences you can use:** every sentence to build, translate or complete
+uses only words you know by then (this lesson and all earlier ones), practises
+a new word of the lesson, has a maximum length (A1 6 words, A2 8, B1 10, B2
+and C1 14) and no grammar of a higher level. The sentences come from Tatoeba
+(if you downloaded it), then from `content/data/ai-sentences.json`, then from
+hand-written patterns that only fit certain words ("My leg hurts.", never "I
+need a neck."). If none fits, the lesson has fewer exercises. A1 starts with
+the most important words (need, want, go, …). `pnpm content:report` checks
+all sentences and counts them by source.
+
+**AI sentences (optional):** the file is part of the repository, so the
+import never asks an AI. To fill gaps or after changing the word lists, set
+`GEMINI_API_KEY` and run `pnpm content:sentences` (`--level A1`, `--limit 50`,
+`--report`). It asks one lesson at a time, stops at the free limits and
+continues there in the next run. Its sentences are checked by the rules above
+and read a second time by the AI, but by no person: they stay "unverified".
 
 **Answers that make sense:** when writing a word, every English word with
 the same Persian meaning counts (انسان: person, human, individual). In gap
@@ -128,6 +144,8 @@ changes can also be made in the browser under `/admin`.
 |---|---|
 | `pnpm dev` | Start the app on port 3000 |
 | `pnpm content:import` | Download free word lists and prepare grammar files in `content/generated/` |
+| `pnpm content:sentences` | Optional: let a free AI model write missing sentences |
+| `pnpm content:report` | Check the sentences of the lessons, count them by source |
 | `pnpm db:setup` | Create tables and load `content/lessons.csv` plus `content/generated/` |
 | `pnpm db:seed` | Reload content, keeps your progress (`--reset` deletes it) |
 | `pnpm progress:backup` | Save your progress to `backups/progress-latest.json` |

@@ -8,27 +8,29 @@ import { parse } from "csv-parse/sync";
 import { loadLocalCefrProfiles } from "./cefr-profiles";
 import { emojiFor } from "./emoji";
 import { fetchCached } from "./fetch";
-import {
-  comparison,
-  grammarItems,
-  indefiniteArticle,
-  isCountable,
-  isPluralWord,
-  shortMeaning,
-  type GrammarItem,
-} from "./grammar";
+import { grammarItems, shortMeaning, type GrammarItem } from "./grammar";
 import {
   chunk,
   emptyParts,
   escapeRegExp,
   levelIndex,
   option,
+  PARTS,
   pickOthers,
   type ExerciseRow,
   type MixedLesson,
 } from "./rows";
 import { translateSentences } from "./google-translate";
+import {
+  checkSentence,
+  lessonVocabularies,
+  practiceSentence,
+  sentenceLength,
+  type LessonWord,
+  type Lexicon,
+} from "./known-words";
 import { chooseMeaning, loadFrequency, loadMeaningOverrides } from "./meanings";
+import { patternSentences } from "./sentence-patterns";
 import type { SentencePair } from "./tatoeba";
 import { loadWiktionary } from "./wiktionary";
 import { TOPIC_ORDER, TOPICS } from "../../lib/topics";
@@ -275,25 +277,25 @@ const explanation = (w: Word) => {
   return `«${w.english}»${ipa}${pos} یعنی: ${w.meaningFa}.${others}${example}${exampleFa}`;
 };
 
-/** Finds the word (or one of its forms) in the example and blanks it. */
-const gapSentence = (w: Word) => {
-  if (!w.exampleEn) return null;
+/** Finds the word (or one of its forms) in a sentence and blanks it. */
+const gapSentence = (w: Word, sentence: string | null) => {
+  if (!sentence) return null;
   for (const form of [w.english, ...w.forms].sort(
     (a, b) => b.length - a.length
   )) {
     const re = new RegExp(`\\b${escapeRegExp(form)}\\b`, "i");
-    const match = w.exampleEn.match(re);
+    const match = sentence.match(re);
     if (match)
-      return { sentence: w.exampleEn.replace(re, "___"), answer: match[0] };
+      return { sentence: sentence.replace(re, "___"), answer: match[0] };
   }
   return null;
 };
 
-/* ---------- sentences to translate ---------- */
+/* ---------- sentences ---------- */
 
 const PERSIAN_WORD = /^[؀-ۿ‌]+$/;
 
-/** Short Persian meaning usable inside a sentence, or null. */
+/** Short Persian meaning usable as a tile, or null. */
 const sentenceMeaning = (w: Word) => {
   const fa = shortMeaning(w.meaningFa);
   const parts = fa.split(/\s+/);
@@ -304,68 +306,6 @@ const sentenceMeaning = (w: Word) => {
     parts.every((p) => PERSIAN_WORD.test(p))
     ? fa
     : null;
-};
-
-/** Stable "random" number for a text: the same input gives the same pick
-    on every import, so progress stays matched to its exercises. */
-const hashOf = (text: string) => {
-  let h = 2166136261;
-  for (let i = 0; i < text.length; i++) {
-    h ^= text.charCodeAt(i);
-    h = Math.imul(h, 16777619);
-  }
-  return h >>> 0;
-};
-
-const pickBy = <T>(items: T[], seed: string): T | undefined =>
-  items.length ? items[hashOf(seed) % items.length] : undefined;
-
-type Template = (en: string, a: string, fa: string) => [string, string];
-
-// Things you can see and hold (words with a picture): everyday sentences.
-const THING_TEMPLATES: Template[] = [
-  (en) => [`Where is the ${en}?`, "{fa} کجاست؟"],
-  (en, a) => [`I have ${a} ${en}.`, "یک {fa} دارم."],
-  (en, a) => [`I need ${a} ${en}.`, "به یک {fa} نیاز دارم."],
-  (en, a) => [`I see ${a} ${en}.`, "یک {fa} می‌بینم."],
-  (en) => [`The ${en} is here.`, "{fa} اینجاست."],
-  (en, a) => [`This is ${a} ${en}.`, "این یک {fa} است."],
-  (en) => [`I like the ${en}.`, "{fa} را دوست دارم."],
-  (en) => [`The ${en} is new.`, "{fa} جدید است."],
-];
-// Other nouns ("the access", "the ability"): sentences that fit any noun.
-const NOUN_TEMPLATES: Template[] = [
-  (en) => [`The ${en} is important.`, "{fa} مهم است."],
-  (en) => [`We talk about the ${en}.`, "درباره‌ی {fa} حرف می‌زنیم."],
-];
-const ADJECTIVE_TEMPLATES: Template[] = [
-  (en) => [`It is very ${en}.`, "خیلی {fa} است."],
-  (en) => [`It is not ${en}.`, "{fa} نیست."],
-  (en) => [`Is it ${en}?`, "آیا {fa} است؟"],
-];
-
-/**
- * A short, easy sentence with the word and its exact Persian translation,
- * built from a pattern (no machine translation). The pattern is picked at
- * random per word, so the sentences vary.
- */
-const templateSentence = (w: Word): SentencePair | null => {
-  if (!/^[a-z]+$/.test(w.english)) return null;
-  if (isPluralWord(w.english)) return null; // "children" is not "a child"
-  const fa = sentenceMeaning(w);
-  if (!fa) return null;
-  const templates =
-    w.partOfSpeech === "noun" && isCountable(w)
-      ? TOPICS[w.category]?.concrete
-        ? THING_TEMPLATES
-        : NOUN_TEMPLATES
-      : w.partOfSpeech === "adjective" && comparison(w)
-        ? ADJECTIVE_TEMPLATES
-        : null;
-  const template = templates && pickBy(templates, w.english);
-  if (!template) return null;
-  const [en, faPattern] = template(w.english, indefiniteArticle(w.english), fa);
-  return { en, fa: faPattern.replace("{fa}", fa), level: w.level };
 };
 
 const tokensOf = (s: string) =>
@@ -415,6 +355,109 @@ const GAP_DECOY_CLASS: Record<string, string[]> = {
 
 /* ---------- lessons ---------- */
 
+/**
+ * Words that everyday sentences need all the time. Their own topics come
+ * late in A1 ("need" in one of the last lessons), so they are taught first,
+ * in lessons of their own; the later lessons stay as they are.
+ */
+const BASIC_WORDS = `
+  need want like go come home
+  eat drink buy water food house
+  see take make time day evening
+  live work learn read speak help
+  good new big small important morning
+  open sleep play know talk night
+  hot cold happy beautiful friend school
+`
+  .trim()
+  .split(/\s+/);
+
+export type LessonPlan = {
+  level: string;
+  category: string;
+  /** lesson of BASIC_WORDS */
+  basics: boolean;
+  /** all words of the topic, and the ones of this lesson */
+  list: Word[];
+  words: Word[];
+  /** position in the topic, from 0 */
+  index: number;
+  lesson: string;
+};
+
+type PlanOptions = { wordsPerLesson: number; maxWordsPerTopic: number };
+
+/** Which lesson teaches which words, in course order. */
+export const planLessons = (
+  words: Word[],
+  { wordsPerLesson, maxWordsPerTopic }: PlanOptions
+): LessonPlan[] => {
+  const groups = new Map<string, Word[]>();
+  for (const w of words) {
+    const key = `${w.level}::${w.category}`;
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key)!.push(w);
+  }
+  const keys = [...groups.keys()].sort((a, b) => {
+    const [la, ca] = a.split("::");
+    const [lb, cb] = b.split("::");
+    return (
+      levelIndex(la) - levelIndex(lb) ||
+      TOPIC_ORDER.indexOf(ca) - TOPIC_ORDER.indexOf(cb)
+    );
+  });
+  const lessonsOf = (
+    level: string,
+    category: string,
+    list: Word[],
+    basics: boolean
+  ) =>
+    chunk(list, wordsPerLesson).map((lessonWords, index) => ({
+      level,
+      category,
+      basics,
+      list,
+      words: lessonWords,
+      index,
+      lesson: `${index + 1}. ${lessonWords.map((w) => w.english).join(", ")}`,
+    }));
+
+  const byEnglish = new Map(words.map((w) => [w.english, w]));
+  const basics = BASIC_WORDS.map((w) => byEnglish.get(w)).filter(
+    (w): w is Word => w?.level === "A1"
+  );
+  return [
+    ...(basics.length >= wordsPerLesson
+      ? lessonsOf("A1", "basics", basics, true)
+      : []),
+    ...keys.flatMap((key) => {
+      const [level, category] = key.split("::");
+      const list = groups
+        .get(key)!
+        .sort((a, b) => a.rank - b.rank)
+        .slice(0, maxWordsPerTopic);
+      return list.length < 2 ? [] : lessonsOf(level, category, list, false);
+    }),
+  ];
+};
+
+/** What each lesson allows; the own lessons come first in their level. */
+export const planVocabularies = (
+  plans: LessonPlan[],
+  ownLessons: { level: string; words: LessonWord[] }[]
+) => {
+  const course = [...ownLessons, ...plans].sort(
+    (a, b) => levelIndex(a.level) - levelIndex(b.level)
+  );
+  const vocabularies = lessonVocabularies(course);
+  return new Map(course.map((lesson, i) => [lesson, vocabularies[i]]));
+};
+
+const TITLES = {
+  basics: { de: "Wichtige Wörter", fa: "مهم‌ترین واژه‌ها" },
+  ...TOPICS,
+} as Record<string, { de: string; fa: string }>;
+
 const grammarRow = (item: GrammarItem) => ({
   source: "lingo-grammar",
   original_id: `${item.kind}:${item.word}`,
@@ -425,33 +468,43 @@ const grammarRow = (item: GrammarItem) => ({
   explanation_fa: item.explanation_fa,
 });
 
+/** Sentence sources in order of preference. */
+type Candidate = SentencePair & { word: Word };
+
+const sourceOf = (p: SentencePair) => p.origin ?? "lingo-pattern";
+
 /**
  * Vocabulary lessons where every lesson mixes all parts:
  * new words, grammar, gap text, translation and spelling.
+ *
+ * Every sentence uses only words the learner knows by then and practises a
+ * new word of the lesson (known-words.ts). If there is no such sentence,
+ * the lesson has fewer exercises.
  */
 export const buildVocabularyLessons = (
   words: Word[],
   {
     course,
-    wordsPerLesson,
-    maxWordsPerTopic,
+    lexicon,
+    ownLessons = [],
     sentences = [],
-  }: {
+    aiSentences = [],
+    ...planOptions
+  }: PlanOptions & {
     course: string;
-    wordsPerLesson: number;
-    maxWordsPerTopic: number;
+    lexicon: Lexicon;
+    /** lessons of content/lessons.csv, they come first in their level */
+    ownLessons?: { level: string; words: LessonWord[] }[];
     /** English–Persian sentence pairs (Tatoeba), optional */
     sentences?: SentencePair[];
+    /** sentences of content/data/ai-sentences.json, optional */
+    aiSentences?: SentencePair[];
   }
 ) => {
   const lessons: MixedLesson[] = [];
+  const plans = planLessons(words, planOptions);
+  const vocabularies = planVocabularies(plans, ownLessons);
 
-  const groups = new Map<string, Word[]>();
-  for (const w of words) {
-    const key = `${w.level}::${w.category}`;
-    if (!groups.has(key)) groups.set(key, []);
-    groups.get(key)!.push(w);
-  }
   // all classes of a spelling ("clean": verb and adjective)
   const classes = new Map<string, Set<string>>();
   for (const w of words) {
@@ -479,15 +532,23 @@ export const buildVocabularyLessons = (
     if (!byLevel.has(w.level)) byLevel.set(w.level, []);
     byLevel.get(w.level)!.push(w);
   }
+  const bySpelling = new Map<string, Word>();
+  for (const w of words)
+    for (const form of [...w.forms, w.english]) bySpelling.set(form, w);
 
-  // sentence pairs by word, shortest first; each pair is used once
-  const pairsByToken = new Map<string, SentencePair[]>();
-  for (const pair of [...sentences].sort((a, b) => a.en.length - b.en.length))
-    for (const t of new Set(tokensOf(pair.en))) {
-      if (!pairsByToken.has(t)) pairsByToken.set(t, []);
-      pairsByToken.get(t)!.push(pair);
-    }
-  const usedPairs = new Set<SentencePair>();
+  // sentence pairs by word, shortest first; each sentence is used once
+  const byToken = (pairs: SentencePair[]) => {
+    const map = new Map<string, SentencePair[]>();
+    for (const pair of [...pairs].sort((a, b) => a.en.length - b.en.length))
+      for (const t of new Set(tokensOf(pair.en))) {
+        if (!map.has(t)) map.set(t, []);
+        map.get(t)!.push(pair);
+      }
+    return map;
+  };
+  const tatoeba = byToken(sentences);
+  const ai = byToken(aiSentences);
+  const usedSentences = new Set<string>();
 
   // Verb and adjective forms per level, verbs and adjectives taking turns
   const usedGrammar = new Set<string>();
@@ -508,29 +569,14 @@ export const buildVocabularyLessons = (
     }
     grammarPool.set(lvl, mixed);
   }
-  const usedTemplates = new Set<string>();
-  const usedSentences = new Set<string>();
   const usedGaps = new Set<string>();
   const usedSpelling = new Set<string>();
 
-  const keys = [...groups.keys()].sort((a, b) => {
-    const [la, ca] = a.split("::");
-    const [lb, cb] = b.split("::");
-    return (
-      levelIndex(la) - levelIndex(lb) ||
-      TOPIC_ORDER.indexOf(ca) - TOPIC_ORDER.indexOf(cb)
-    );
-  });
-
-  for (const key of keys) {
-    const [level, category] = key.split("::");
-    const topic = TOPICS[category];
-    const list = groups
-      .get(key)!
-      .sort((a, b) => a.rank - b.rank)
-      .slice(0, maxWordsPerTopic);
-    if (list.length < 2) continue;
-
+  for (const plan of plans) {
+    const { level, category, basics, list, words: lessonWords } = plan;
+    const { index: li, lesson } = plan;
+    const vocabulary = vocabularies.get(plan)!;
+    const topic = TITLES[category];
     const unit = {
       course,
       level,
@@ -538,43 +584,43 @@ export const buildVocabularyLessons = (
       unit_description: `${topic.fa} · ${list.length} Wörter`,
       unit_icon: undefined,
     };
+    const fits = (sentence: string) =>
+      checkSentence(sentence, level, vocabulary, lexicon).ok;
 
-    chunk(list, wordsPerLesson).forEach((lessonWords, li) => {
-      // a lesson needs at least 2 words for answer choices; merge a short tail
-      const pool =
-        lessonWords.length >= 3
-          ? lessonWords
-          : list.slice(-Math.max(3, lessonWords.length));
-      const lesson = `${li + 1}. ${lessonWords.map((w) => w.english).join(", ")}`;
-      const parts = emptyParts();
-      const row = (r: Omit<ExerciseRow, keyof typeof unit | "lesson">) =>
-        ({ source: "openjam", ...unit, lesson, ...r }) as ExerciseRow;
-      const opt = (w: Word) => option(w.english, null, w.audioUrl);
+    // a lesson needs at least 2 words for answer choices; merge a short tail
+    const pool =
+      lessonWords.length >= 3
+        ? lessonWords
+        : list.slice(-Math.max(3, lessonWords.length));
+    const parts = emptyParts();
+    const row = (r: Omit<ExerciseRow, keyof typeof unit | "lesson">) =>
+      ({ source: "openjam", ...unit, lesson, ...r }) as ExerciseRow;
+    const opt = (w: Word) => option(w.english, null, w.audioUrl);
 
-      // Words of the lesson first, then the nearest words of the topic and
-      // level, for parts the lesson's own words can't fill.
-      const start = li * wordsPerLesson;
-      const neighbours = [
-        ...list
-          .map((w, i) => ({ w, d: Math.abs(i - start) }))
-          .filter(({ w }) => !lessonWords.includes(w))
-          .sort((a, b) => a.d - b.d)
-          .map(({ w }) => w),
-        ...(byLevel.get(level) ?? []).filter((w) => !list.includes(w)),
-      ];
-      const candidates = [...lessonWords, ...neighbours];
+    // The nearest words of the topic and level, for wrong answers.
+    const start = li * planOptions.wordsPerLesson;
+    const neighbours = [
+      ...list
+        .map((w, i) => ({ w, d: Math.abs(i - start) }))
+        .filter(({ w }) => !lessonWords.includes(w))
+        .sort((a, b) => a.d - b.d)
+        .map(({ w }) => w),
+      ...(byLevel.get(level) ?? []).filter((w) => !list.includes(w)),
+    ];
 
-      /* 1) Vocabulary: meaning ↔ word, listening, matching */
-      const half = Math.ceil(lessonWords.length / 2);
-      lessonWords.forEach((w, i) => {
-        if (i < half) {
-          const others = pickOthers(
-            pool.filter((o) => !sameMeaning(o, w)),
-            w,
-            3,
-            i
-          );
-          if (others.length === 0) return;
+    /* 1) Vocabulary: meaning ↔ word, listening, matching */
+    const half = Math.ceil(lessonWords.length / 2);
+    lessonWords.forEach((w, i) => {
+      // The basic words come again in their topic. They get both kinds here;
+      // the one that is asked again later is removed at the end.
+      if (i < half || basics) {
+        const others = pickOthers(
+          pool.filter((o) => !sameMeaning(o, w)),
+          w,
+          3,
+          i
+        );
+        if (others.length > 0)
           parts.vocabulary.push(
             row({
               original_id: `openjam:${w.id}`,
@@ -585,14 +631,15 @@ export const buildVocabularyLessons = (
               explanation_fa: explanation(w),
             })
           );
-        } else {
-          const others = pickOthers(
-            distinctMeanings(pool.filter((o) => !sameMeaning(o, w))),
-            w,
-            3,
-            i + 1
-          );
-          if (others.length === 0) return;
+      }
+      if (i >= half || basics) {
+        const others = pickOthers(
+          distinctMeanings(pool.filter((o) => !sameMeaning(o, w))),
+          w,
+          3,
+          i + 1
+        );
+        if (others.length > 0)
           parts.vocabulary.push(
             row({
               original_id: `openjam:${w.id}`,
@@ -603,53 +650,61 @@ export const buildVocabularyLessons = (
               explanation_fa: explanation(w),
             })
           );
-        }
-      });
+      }
+    });
 
-      const listenWord =
-        lessonWords.find((w) => !!w.audioUrl) ?? lessonWords[0];
-      const listenOthers = pickOthers(
-        pool.filter((o) => !sameMeaning(o, listenWord)),
-        listenWord,
-        3,
-        5
+    const listenWord = lessonWords.find((w) => !!w.audioUrl) ?? lessonWords[0];
+    const listenOthers = pickOthers(
+      pool.filter((o) => !sameMeaning(o, listenWord)),
+      listenWord,
+      3,
+      5
+    );
+    if (listenOthers.length > 0)
+      parts.vocabulary.push(
+        row({
+          original_id: `openjam:${listenWord.id}`,
+          type: "LISTEN",
+          question: listenWord.meaningFa,
+          answer: opt(listenWord),
+          wrong: listenOthers.map(opt),
+          explanation_fa: explanation(listenWord),
+        })
       );
-      if (listenOthers.length > 0)
-        parts.vocabulary.push(
-          row({
-            original_id: `openjam:${listenWord.id}`,
-            type: "LISTEN",
-            question: listenWord.meaningFa,
-            answer: opt(listenWord),
-            wrong: listenOthers.map(opt),
-            explanation_fa: explanation(listenWord),
-          })
-        );
 
-      const matchWords = lessonWords
-        .filter((w) => !/[;=|]/.test(w.english + w.meaningFa))
-        .slice(0, 5);
-      if (matchWords.length >= 4)
-        parts.vocabulary.push(
-          row({
-            original_id: matchWords.map((w) => `openjam:${w.id}`).join(" "),
-            type: "MATCH",
-            question:
-              "Ordne die englischen Wörter ihren persischen Bedeutungen zu.",
-            answer: matchWords
-              .map((w) => `${w.english}=${w.meaningFa}`)
-              .join(";"),
-            wrong: [],
-          })
-        );
+    const matchWords = lessonWords
+      .filter((w) => !/[;=|]/.test(w.english + w.meaningFa))
+      .slice(0, 5);
+    if (matchWords.length >= 4)
+      parts.vocabulary.push(
+        row({
+          original_id: matchWords.map((w) => `openjam:${w.id}`).join(" "),
+          type: "MATCH",
+          question:
+            "Ordne die englischen Wörter ihren persischen Bedeutungen zu.",
+          answer: matchWords
+            .map((w) => `${w.english}=${w.meaningFa}`)
+            .join(";"),
+          wrong: [],
+        })
+      );
 
-      /* 2) Grammar: forms of a word of the lesson (plural, a/an, …) and of
-         a verb or adjective of the level (past, comparative, …), so the
-         lessons go through all grammar topics. */
+    /* 2) Grammar: forms of a word of the lesson (plural, a/an, …) and of
+       a verb or adjective of the level (past, comparative, …), so the
+       lessons go through all grammar topics. A form asked in a sentence
+       ("This one is ___ than that one.") must fit the lesson, too. */
+    if (!basics) {
+      const itemFits = (item: GrammarItem) => {
+        const sentence = practiceSentence(item);
+        return !sentence || fits(sentence);
+      };
       const own = lessonWords
         .flatMap(grammarItems)
         .filter((it) => !usedGrammar.has(it.question));
-      const first = own.length ? own[li % own.length] : undefined;
+      const first = [
+        ...own.slice(li % Math.max(own.length, 1)),
+        ...own.slice(0, li % Math.max(own.length, 1)),
+      ].find(itemFits);
       const levelPool = grammarPool.get(level) ?? [];
       const pointer = grammarPointer.get(level) ?? 0;
       const fromLevel: GrammarItem[] = [];
@@ -661,6 +716,7 @@ export const buildVocabularyLessons = (
         const it = levelPool[(pointer + k) % levelPool.length];
         if (it.kind === first?.kind || usedGrammar.has(it.question)) continue;
         if (fromLevel.some((f) => f.question === it.question)) continue;
+        if (!itemFits(it)) continue;
         fromLevel.push(it);
         grammarPointer.set(level, pointer + k + 1);
       }
@@ -670,142 +726,201 @@ export const buildVocabularyLessons = (
       }
       if (parts.grammar.length === 0) {
         // nothing new left: repeat a form from the lesson's words
-        const again = lessonWords.flatMap(grammarItems)[0];
+        const again = lessonWords.flatMap(grammarItems).find(itemFits);
         if (again) parts.grammar.push(row(grammarRow(again)));
       }
+    }
 
-      // each sentence only once in the whole course
-      const orderWord = candidates.find((w) => {
-        const count = w.exampleEn?.trim().split(/\s+/).length ?? 0;
-        return count >= 3 && count <= 8 && !usedSentences.has(w.exampleEn!);
-      });
-      if (orderWord?.exampleEn) usedSentences.add(orderWord.exampleEn);
-      // openjam's Persian examples are not translations of the English
-      // ones, so the word and its meaning are the hint instead.
-      if (orderWord?.exampleEn) {
-        // No extra word tiles: other lesson words ("smith", "doctor")
-        // let the learner build a different, also correct sentence
-        // ("smith is a worker"), which would then count as wrong.
-        parts.grammar.push(
-          row({
-            original_id: `openjam:${orderWord.id}`,
-            type: "ORDER",
-            question: `Satzbau: Bilde den Satz mit „${orderWord.english}“ (${orderWord.meaningFa}).`,
-            answer: orderWord.exampleEn,
-            wrong: [],
-            explanation_fa: `ترتیب کلمات در جملهٔ انگلیسی: فاعل + فعل + مفعول. ${explanation(orderWord)}`,
-          })
-        );
+    /* 3) Sentences with the new words, from real people (Tatoeba), from the
+       AI cache or from patterns, in this order. First one sentence for each
+       word, then the second ones, so the lesson practises many words. */
+    const perWord = lessonWords.map((word): Candidate[] => {
+      const forms = [word.english.toLowerCase(), ...word.forms];
+      const find = (pairs: Map<string, SentencePair[]>) =>
+        forms.flatMap((form) => pairs.get(form) ?? []);
+      return [
+        ...find(tatoeba),
+        ...find(ai),
+        ...patternSentences(word).map((p) => ({ ...p, level })),
+      ]
+        .filter((p) => sentenceLength(p.en) >= 3 && fits(p.en))
+        .map((p) => ({ ...p, word }));
+    });
+    const queue: Candidate[] = [];
+    for (let k = 0; k < Math.max(...perWord.map((c) => c.length)); k++)
+      for (const candidates of perWord)
+        if (candidates[k]) queue.push(candidates[k]);
+    const nextSentence = () => {
+      while (queue.length > 0) {
+        const p = queue.shift()!;
+        const key = p.en.toLowerCase();
+        if (usedSentences.has(key)) continue;
+        usedSentences.add(key);
+        return p;
       }
+      return undefined;
+    };
+    const about = (p: Candidate) =>
+      `«${p.en}» = «${p.fa}»${p.source ? ` (${p.source})` : ""}`;
+    const rowSource = (p: Candidate) => ({
+      source: sourceOf(p),
+      original_id: p.id ?? `${sourceOf(p)}:${p.en}`,
+    });
 
-      /* 3) Gap text: the word missing in its example sentence */
-      for (const w of candidates) {
-        if (parts.gap.length >= 2) break;
-        const gap = gapSentence(w);
-        if (!gap || usedGaps.has(gap.sentence)) continue;
-        usedGaps.add(gap.sentence);
-        // Wrong answers of another word class, so only one answer makes
-        // sense ("six ___ on the bus": men, not happy / again / quickly).
-        const fits = GAP_DECOY_CLASS[w.partOfSpeech] ?? [];
-        const decoyPool = [...lessonWords, ...list, ...neighbours].filter(
-          (o) =>
-            fits.includes(o.partOfSpeech) &&
-            /^[a-z]+$/.test(o.english) &&
-            !classesOf(o.english).has(w.partOfSpeech) &&
-            !sameMeaning(o, w)
-        );
-        const others = pickOthers(
-          [...new Set(decoyPool)].slice(0, 12),
-          w,
-          3,
-          parts.gap.length + li
-        )
-          .map((o) => o.english)
-          .filter((text) => text.toLowerCase() !== gap.answer.toLowerCase());
-        if (others.length === 0) continue;
-        parts.gap.push(
-          row({
-            original_id: `openjam:${w.id}`,
-            type: "SELECT",
-            question: `Fülle die Lücke: ${gap.sentence}`,
-            answer: gap.answer,
-            wrong: others,
-            explanation_fa: explanation(w),
-          })
-        );
-      }
-
-      /* 4) Translation: whole sentences, both directions */
-      const picked: SentencePair[] = [];
-      for (const w of candidates) {
-        if (picked.length >= 2) break;
-        const forms = [w.english.toLowerCase(), ...w.forms];
-        const fitting = forms
-          .flatMap((f) => pairsByToken.get(f) ?? [])
-          .filter(
-            (p) => !usedPairs.has(p) && levelIndex(p.level) <= levelIndex(level)
-          );
-        // short sentences first (easy to write), then a random one of them
-        const shortest = Math.min(
-          ...fitting.map((p) => p.en.split(/\s+/).length)
-        );
-        const pair = pickBy(
-          fitting.filter((p) => p.en.split(/\s+/).length <= shortest + 2),
-          w.english
-        );
-        if (pair) {
-          usedPairs.add(pair);
-          picked.push(pair);
-        }
-      }
-      for (const w of candidates) {
-        if (picked.length >= 2) break;
-        const pair = templateSentence(w);
-        if (!pair || picked.some((p) => p.en === pair.en)) continue;
-        // prefer sentences not used in an earlier lesson
-        if (usedTemplates.has(pair.en)) continue;
-        usedTemplates.add(pair.en);
-        picked.push(pair);
-      }
-      // every lesson needs a translation: repeat a sentence if nothing new
-      // is left (the check marks it as a duplicate)
-      if (picked.length === 0) {
-        const again = candidates.map(templateSentence).find((p) => !!p);
-        if (again) picked.push(again);
-      }
-      const faDecoys = lessonWords
-        .map(sentenceMeaning)
-        .filter((m): m is string => !!m);
-      const enDecoys = lessonWords.map((w) => w.english);
-      picked.forEach((p, i) => {
-        const toPersian = i % 2 === 0;
-        const answer = toPersian ? p.fa : p.en;
-        const answerWords = new Set(
-          sentenceWords(answer).map((t) => t.toLowerCase())
-        );
-        const decoys = [
-          ...picked
-            .filter((o) => o !== p)
-            .flatMap((o) => sentenceWords(toPersian ? o.fa : o.en)),
-          ...(toPersian ? faDecoys.flatMap((m) => m.split(/\s+/)) : enDecoys),
-        ].filter((t) => !answerWords.has(t.toLowerCase()));
-        parts.translation.push(
-          row({
-            source: p.source ? "tatoeba" : "lingo-pattern",
-            original_id: p.id ?? `pattern:${p.en}`,
-            type: "TRANSLATE",
-            question: toPersian ? p.en : p.fa,
-            answer,
-            wrong: [...new Set(decoys)].slice(0, 3),
-            explanation_fa: `«${p.en}» = «${p.fa}»${p.source ? ` (${p.source})` : ""}`,
-          })
-        );
-      });
-
-      /* 5) Spelling: write the word (from the meaning, from listening) */
-      const spellable = lessonWords.filter(
-        (w) => !/[|;=]/.test(w.english) && !!w.meaningFa
+    const picked = [nextSentence(), nextSentence(), nextSentence()].filter(
+      (p): p is Candidate => !!p
+    );
+    // one or two sentences to translate, one to put in order
+    const orderPair = picked.length > 1 ? picked.splice(1, 1)[0] : undefined;
+    if (orderPair)
+      // No extra word tiles: other lesson words ("smith", "doctor") let the
+      // learner build a different, also correct sentence.
+      parts.grammar.push(
+        row({
+          ...rowSource(orderPair),
+          type: "ORDER",
+          question: orderPair.fa,
+          answer: orderPair.en,
+          wrong: [],
+          explanation_fa: `ترتیب کلمات در جملهٔ انگلیسی: فاعل + فعل + مفعول. ${about(orderPair)}`,
+        })
       );
+
+    picked.forEach((p, i) => {
+      const toPersian = i % 2 === 0;
+      const answer = toPersian ? p.fa : p.en;
+      const answerWords = new Set(
+        sentenceWords(answer).map((t) => t.toLowerCase())
+      );
+      // Extra tiles: only known words, and none that means the same as a
+      // word of the sentence (that would be another correct translation).
+      const inSentence = tokensOf(p.en)
+        .map((t) => bySpelling.get(t))
+        .filter((w): w is Word => !!w);
+      const allMeanings = (w: Word) => [
+        ...meaningSet(w),
+        ...(w.otherMeaningsFa ?? []),
+      ];
+      const taken = new Set(inSentence.flatMap(allMeanings));
+      const decoys = [...lessonWords, ...neighbours.slice(0, 60)]
+        .filter(
+          (w) =>
+            vocabulary.known.has(w.english) &&
+            /^[a-z]+$/.test(w.english) &&
+            !inSentence.includes(w) &&
+            !allMeanings(w).some((m) => taken.has(m) || p.fa.includes(m))
+        )
+        .map((w) => (toPersian ? sentenceMeaning(w) : w.english))
+        .filter(
+          (t): t is string => !!t && !/\s/.test(t) && !answerWords.has(t)
+        );
+      parts.translation.push(
+        row({
+          ...rowSource(p),
+          type: "TRANSLATE",
+          question: toPersian ? p.en : p.fa,
+          answer,
+          wrong: [...new Set(decoys)].slice(0, 3),
+          explanation_fa: about(p),
+        })
+      );
+    });
+
+    /* 4) Gap text: the word missing in its example sentence, or in another
+       sentence with the word */
+    const addGap = (
+      w: Word,
+      gap: { sentence: string; answer: string },
+      more: Partial<ExerciseRow>
+    ) => {
+      usedGaps.add(gap.sentence);
+      // Wrong answers of another word class, so only one answer makes
+      // sense ("six ___ on the bus": men, not happy / again / quickly).
+      const decoyClasses = GAP_DECOY_CLASS[w.partOfSpeech] ?? [];
+      const decoyPool = [...lessonWords, ...neighbours].filter(
+        (o) =>
+          decoyClasses.includes(o.partOfSpeech) &&
+          /^[a-z]+$/.test(o.english) &&
+          !classesOf(o.english).has(w.partOfSpeech) &&
+          !sameMeaning(o, w)
+      );
+      const others = pickOthers(
+        [...new Set(decoyPool)].slice(0, 12),
+        w,
+        3,
+        parts.gap.length + li
+      )
+        .map((o) => o.english)
+        .filter((text) => text.toLowerCase() !== gap.answer.toLowerCase());
+      if (others.length === 0) return;
+      parts.gap.push(
+        row({
+          original_id: `openjam:${w.id}`,
+          type: "SELECT",
+          question: `Fülle die Lücke: ${gap.sentence}`,
+          answer: gap.answer,
+          wrong: others,
+          explanation_fa: explanation(w),
+          ...more,
+        })
+      );
+    };
+    for (const w of lessonWords) {
+      if (parts.gap.length >= 2) break;
+      const gap = gapSentence(w, w.exampleEn);
+      if (!gap || usedGaps.has(gap.sentence) || !fits(w.exampleEn!)) continue;
+      // a sentence with a full stop, not a note such as "old people"
+      if (!/^[A-Z].*[.!?]$/.test(w.exampleEn!)) continue;
+      addGap(w, gap, {});
+    }
+    while (parts.gap.length < 2) {
+      const p = nextSentence();
+      if (!p) break;
+      const gap = gapSentence(p.word, p.en);
+      if (!gap || usedGaps.has(gap.sentence)) continue;
+      addGap(p.word, gap, {
+        ...rowSource(p),
+        explanation_fa: `${about(p)} ${explanation(p.word)}`,
+      });
+    }
+
+    /* 5) Spelling: write the word (from the meaning, from listening) */
+    const spellable = lessonWords.filter(
+      (w) => !/[|;=]/.test(w.english) && !!w.meaningFa
+    );
+    const addType = (w: Word) => {
+      // every English word with this Persian meaning is correct
+      const synonyms = synonymsOf(w);
+      parts.spelling.push(
+        row({
+          original_id: `openjam:${w.id}`,
+          type: "TYPE",
+          question: `Schreibe auf Englisch: „${w.meaningFa}“`,
+          answer: [w.english, ...synonyms].join("|"),
+          wrong: [],
+          explanation_fa: `املا: ${w.english}.${synonyms.length ? ` این‌ها هم درست‌اند: ${synonyms.join("، ")}.` : ""} ${explanation(w)}`,
+        })
+      );
+    };
+    const addListenType = (w: Word) =>
+      parts.spelling.push(
+        row({
+          original_id: `openjam:${w.id}`,
+          type: "LISTEN_TYPE",
+          question: `Schreibe auf Englisch: „${w.meaningFa}“`,
+          answer: w.english,
+          wrong: [],
+          explanation_fa: `املا: ${w.english}. ${explanation(w)}`,
+        })
+      );
+    if (basics) {
+      // more than needed, see 1)
+      spellable.slice(0, 2).forEach(addType);
+      spellable
+        .filter((w) => !!w.audioUrl)
+        .slice(2, 4)
+        .forEach(addListenType);
+    } else {
       // a question that was asked in an earlier lesson is not repeated
       const typeWord = [...spellable]
         .reverse()
@@ -815,35 +930,27 @@ export const buildVocabularyLessons = (
         (w) => w !== typeWord && !!w.audioUrl && !usedSpelling.has(w.meaningFa)
       );
       if (listenTypeWord) usedSpelling.add(listenTypeWord.meaningFa);
-      if (typeWord) {
-        // every English word with this Persian meaning is correct
-        const synonyms = synonymsOf(typeWord);
-        parts.spelling.push(
-          row({
-            original_id: `openjam:${typeWord.id}`,
-            type: "TYPE",
-            question: `Schreibe auf Englisch: „${typeWord.meaningFa}“`,
-            answer: [typeWord.english, ...synonyms].join("|"),
-            wrong: [],
-            explanation_fa: `املا: ${typeWord.english}.${synonyms.length ? ` این‌ها هم درست‌اند: ${synonyms.join("، ")}.` : ""} ${explanation(typeWord)}`,
-          })
-        );
-      }
-      if (listenTypeWord)
-        parts.spelling.push(
-          row({
-            original_id: `openjam:${listenTypeWord.id}`,
-            type: "LISTEN_TYPE",
-            question: `Schreibe auf Englisch: „${listenTypeWord.meaningFa}“`,
-            answer: listenTypeWord.english,
-            wrong: [],
-            explanation_fa: `املا: ${listenTypeWord.english}. ${explanation(listenTypeWord)}`,
-          })
-        );
+      if (typeWord) addType(typeWord);
+      if (listenTypeWord) addListenType(listenTypeWord);
+    }
 
-      lessons.push({ unit, level, lesson, parts });
-    });
+    lessons.push({ unit, level, lesson, parts, basics, vocabulary });
   }
+
+  // The seed finds the progress by level, type and question, so a question
+  // of the basic lessons must not come again later.
+  const later = new Set(
+    lessons
+      .filter((l) => !l.basics && l.level === "A1")
+      .flatMap((l) => Object.values(l.parts).flat())
+      .map((r) => `${r.type}::${r.question}`)
+  );
+  for (const l of lessons)
+    if (l.basics)
+      for (const part of PARTS)
+        l.parts[part] = l.parts[part].filter(
+          (r) => !later.has(`${r.type}::${r.question}`)
+        );
 
   return lessons;
 };

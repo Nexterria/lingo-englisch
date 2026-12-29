@@ -2,6 +2,7 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
 import { LESSON_PARTS, type LessonPart } from "../../lib/lesson-parts";
+import type { LessonVocabulary } from "./known-words";
 
 /** One exercise = one CSV row, same columns as content/lessons.csv. */
 export type ExerciseRow = {
@@ -44,6 +45,10 @@ export type MixedLesson = {
   level: string;
   lesson: string;
   parts: Record<Part, ExerciseRow[]>;
+  /** one of the first lessons with the most important words */
+  basics?: boolean;
+  /** the words a sentence of this lesson may use */
+  vocabulary: LessonVocabulary;
 };
 
 export const emptyParts = (): Record<Part, ExerciseRow[]> => ({
@@ -147,6 +152,10 @@ export const pickOthers = <T>(
   const start = Math.abs(seed) % pool.length;
   return [...pool.slice(start), ...pool.slice(0, start)].slice(0, count);
 };
+
+/** Size of the lessons, the same for the import and the AI sentences. */
+export const WORDS_PER_LESSON = 6;
+export const MAX_WORDS_PER_TOPIC = 60;
 
 export const LEVELS = ["A1", "A2", "B1", "B2", "C1", "C2"] as const;
 export type Level = (typeof LEVELS)[number];

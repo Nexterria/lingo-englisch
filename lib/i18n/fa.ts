@@ -230,6 +230,7 @@ export const fa: Messages = {
     removeTile: "حذف",
     explanation: "توضیح",
     correctAnswer: "پاسخ درست",
+    buildSentence: "جملهٔ انگلیسی را بسازید",
     translateToFa: "به فارسی ترجمه کنید",
     translateToEn: "به انگلیسی ترجمه کنید",
     accuracy: "دقت",

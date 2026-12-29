@@ -9,7 +9,7 @@
  * and save the file as content/sources/tatoeba-eng-pes.tsv
  * (the .tsv inside the downloaded archive). Without the file this step is
  * skipped
- * and the lessons use simple sentences built from patterns instead.
+ * and the lessons use AI sentences from the cache or patterns instead.
  */
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
@@ -32,6 +32,8 @@ export type SentencePair = {
   fa: string;
   level: string;
   source?: string;
+  /** key in lib/sources.ts; empty: made from a pattern */
+  origin?: "tatoeba" | "ai";
   /** Tatoeba sentence ids "en-id/fa-id", if the file has them */
   id?: string;
 };
@@ -73,8 +75,8 @@ export const loadSentencePairs = (
   for (const { en, fa, id } of readPairs(TATOEBA_FILE)) {
     const enWords = words(en);
     const faWords = words(fa);
-    if (enWords.length < 3 || enWords.length > 8) continue;
-    if (faWords.length < 2 || faWords.length > 12) continue;
+    if (enWords.length < 3 || enWords.length > 14) continue;
+    if (faWords.length < 2 || faWords.length > 20) continue;
     const key = en.toLowerCase();
     if (seen.has(key)) continue;
 
@@ -102,6 +104,7 @@ export const loadSentencePairs = (
       fa,
       level,
       source: "Tatoeba, CC BY 2.0 FR",
+      origin: "tatoeba",
       id: id ? `tatoeba:${id}` : undefined,
     });
   }

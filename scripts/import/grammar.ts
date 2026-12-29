@@ -71,6 +71,17 @@ for (const entry of IRREGULAR_VERBS.split(";")) {
   if (base && past && participle) VERBS.set(base, { past, participle });
 }
 
+/** Past forms and participles that differ from the base ("went", "gone"). */
+export const irregularForms = () => {
+  const pasts = new Set<string>();
+  const participles = new Set<string>();
+  for (const [base, { past, participle }] of VERBS) {
+    if (past !== base) pasts.add(past);
+    if (participle !== base) participles.add(participle);
+  }
+  return { pasts, participles };
+};
+
 const IRREGULAR_PLURALS: Record<string, string> = {
   man: "men",
   woman: "women",
