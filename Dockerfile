@@ -26,7 +26,11 @@ FROM deps AS build
 ARG NEXT_PUBLIC_UI_LANG=de
 ENV NEXT_PUBLIC_UI_LANG=${NEXT_PUBLIC_UI_LANG}
 COPY . .
-RUN pnpm build
+# Fixed key = same Server Action IDs in every build. Without it, tabs that
+# are still open after an update fail ("Failed to find Server Action").
+ARG NEXT_SERVER_ACTIONS_ENCRYPTION_KEY=
+RUN if [ -z "$NEXT_SERVER_ACTIONS_ENCRYPTION_KEY" ]; then unset NEXT_SERVER_ACTIONS_ENCRYPTION_KEY; fi; \
+    pnpm build
 
 # ---- app ---------------------------------------------------------------------
 FROM node:${NODE_VERSION} AS app

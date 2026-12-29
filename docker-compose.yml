@@ -30,6 +30,8 @@ services:
       target: app
       args:
         NEXT_PUBLIC_UI_LANG: ${UI_LANG:-de}
+        # Keeps open browser tabs working after an update (see Dockerfile)
+        NEXT_SERVER_ACTIONS_ENCRYPTION_KEY: ${SERVER_ACTIONS_KEY:-}
     image: lingo-app
     # Always build from the current code (after git pull)
     pull_policy: build
