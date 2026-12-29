@@ -5,6 +5,8 @@
  * under /settings. Audio files are only used when the browser has no
  * English voice.
  */
+import { speechChunks } from "./spoken-text";
+
 const LATIN = /[A-Za-z]/;
 const STORAGE_KEY = "lingo-voice";
 
@@ -108,13 +110,21 @@ export const speakEnglish = (
   current?.pause();
   window.speechSynthesis.cancel();
 
-  const utterance = new SpeechSynthesisUtterance(text);
-  utterance.voice = voice;
-  utterance.lang = voice.lang;
-  utterance.rate = rate;
-  utterance.pitch = 1;
+  for (const chunk of speechChunks(text)) {
+    const utterance = new SpeechSynthesisUtterance(chunk);
+    utterance.voice = voice;
+    utterance.lang = voice.lang;
+    utterance.rate = rate;
+    utterance.pitch = 1;
+    window.speechSynthesis.speak(utterance);
+  }
+};
 
-  window.speechSynthesis.speak(utterance);
+export const isSpeaking = () => supported() && window.speechSynthesis.speaking;
+
+export const stopSpeaking = () => {
+  current?.pause();
+  if (supported()) window.speechSynthesis.cancel();
 };
 
 /** Pronounces a word or sentence with the app voice. */

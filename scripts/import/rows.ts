@@ -154,6 +154,8 @@ export const pickOthers = <T>(
 };
 
 /** Size of the lessons, the same for the import and the AI sentences. */
+/** Sentences to translate (both ways) and to build, about one per new word. */
+export const SENTENCES_PER_LESSON = 6;
 export const WORDS_PER_LESSON = 6;
 export const MAX_WORDS_PER_TOPIC = 60;
 

@@ -216,6 +216,9 @@ test("lessons: building a sentence shows its translation, tiles are known", () =
   const order = rows.filter((r) => r.type === "ORDER");
   assert.ok(order.length > 0);
   for (const r of order) assert.match(r.question, /^[^A-Za-z]+$/);
+  // the seed refuses sentences of one word
+  for (const r of [...order, ...rows.filter((r) => r.type === "TRANSLATE")])
+    assert.ok(r.answer.trim().split(/\s+/).length >= 2, r.answer);
   for (const l of lessons)
     for (const r of l.parts.translation)
       if (/^[A-Z]/.test(r.answer))

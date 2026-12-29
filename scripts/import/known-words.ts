@@ -4,6 +4,7 @@
  * the lesson itself and small function words count as known, with their
  * forms (need / needs / needed).
  */
+import { exerciseSentence } from "../../lib/spoken-text";
 import { FUNCTION_WORDS } from "./function-words";
 import { levelIndex, type ExerciseRow } from "./rows";
 import { grammarLevel } from "./sentence-grammar";
@@ -198,19 +199,7 @@ export const checkSentence = (
   };
 };
 
-const GAP_QUESTION = /^Fülle die Lücke: /;
-
 /** The English sentence of an exercise (gap filled in), or null. */
 export const practiceSentence = (
   row: Pick<ExerciseRow, "type" | "question" | "answer">
-) => {
-  if (row.type === "ORDER") return row.answer;
-  if (row.type === "TRANSLATE")
-    return /[A-Za-z]/.test(row.question) ? row.question : row.answer;
-  if (row.type === "SELECT" && GAP_QUESTION.test(row.question))
-    return row.question
-      .replace(GAP_QUESTION, "")
-      .replace(/\s*\(„.*$/, "") // hint: („big“, بزرگ)
-      .replace("___", row.answer.split("|")[0]);
-  return null;
-};
+) => exerciseSentence(row);

@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState, useTransition } from "react";
 
-import { RotateCcw, SendHorizontal, Trash2 } from "lucide-react";
+import { RotateCcw, SendHorizontal, Trash2, Volume2 } from "lucide-react";
 import { toast } from "sonner";
 
 import {
@@ -28,7 +28,16 @@ import {
   MAX_MESSAGE_CHARS,
   type ChatMode,
 } from "@/lib/ai/prompts";
+import { WORD } from "@/lib/gloss-tokens";
 import { formatNumber, locale, t } from "@/lib/i18n";
+import {
+  isEnglish,
+  isSpeaking,
+  pronounce,
+  speakEnglish,
+  stopSpeaking,
+} from "@/lib/speech";
+import { englishText } from "@/lib/spoken-text";
 import { cn } from "@/lib/utils";
 
 type Message = ChatState["messages"][number];
@@ -52,8 +61,38 @@ const dirOf = (line: string) => {
   return fa < en ? "rtl" : "ltr";
 };
 
+/** English words can be tapped to hear them. */
+const speakableWords = (text: string) => {
+  const parts: React.ReactNode[] = [];
+  let end = 0;
+  for (const match of text.matchAll(WORD)) {
+    parts.push(text.slice(end, match.index));
+    parts.push(
+      <span
+        key={match.index}
+        onClick={() => {
+          // not while selecting text to copy it
+          if (window.getSelection()?.isCollapsed !== false) pronounce(match[0]);
+        }}
+        className="cursor-pointer decoration-dotted underline-offset-4 hover:underline active:text-brand-500"
+      >
+        {match[0]}
+      </span>
+    );
+    end = match.index + match[0].length;
+  }
+  parts.push(text.slice(end));
+  return parts;
+};
+
 /** Plain text; only **bold** is formatted (never HTML). */
-const RichText = ({ text }: { text: string }) => (
+const RichText = ({
+  text,
+  speakable = false,
+}: {
+  text: string;
+  speakable?: boolean;
+}) => (
   <>
     {text.split("\n").map((line, i) => {
       const dir = dirOf(line);
@@ -66,10 +105,19 @@ const RichText = ({ text }: { text: string }) => (
           {boldParts(line).map((part, j) =>
             part.bold ? (
               <strong key={j}>
-                <MixedText text={part.text} base={dir} />
+                <MixedText
+                  text={part.text}
+                  base={dir}
+                  render={speakable ? speakableWords : undefined}
+                />
               </strong>
             ) : (
-              <MixedText key={j} text={part.text} base={dir} />
+              <MixedText
+                key={j}
+                text={part.text}
+                base={dir}
+                render={speakable ? speakableWords : undefined}
+              />
             )
           )}
         </p>
@@ -143,6 +191,18 @@ export const ChatView = ({ initial }: { initial: ChatState }) => {
       document.removeEventListener("visibilitychange", onVisible);
     };
   }, [waiting, refresh]);
+
+  // the speaker of a message reads its English text; a second tap stops it
+  const spoken = useRef<number | null>(null);
+  const readAloud = (message: Message) => {
+    if (spoken.current === message.id && isSpeaking()) {
+      stopSpeaking();
+      return;
+    }
+    spoken.current = message.id;
+    speakEnglish(englishText(message.content));
+  };
+  useEffect(() => stopSpeaking, []);
 
   const count = state.messages.length;
   useEffect(() => {
@@ -267,7 +327,7 @@ export const ChatView = ({ initial }: { initial: ChatState }) => {
           >
             {count === 0 && (
               <p className="py-8 text-center text-muted-foreground">
-                {t.chat.empty}
+                {t.chat.empty} {t.chat.tapWord}
               </p>
             )}
             {state.messages.map((message) => {
@@ -310,10 +370,22 @@ export const ChatView = ({ initial }: { initial: ChatState }) => {
                         )}
                       </div>
                     ) : (
-                      <RichText text={message.content} />
+                      <RichText text={message.content} speakable />
                     )}
                   </div>
-                  <p className="mt-1 px-1 text-[11px] text-muted-foreground">
+                  <div className="mt-1 flex items-center gap-2 px-1 text-[11px] text-muted-foreground">
+                    {message.status !== "pending" &&
+                      message.status !== "error" &&
+                      isEnglish(message.content) && (
+                        <button
+                          type="button"
+                          onClick={() => readAloud(message)}
+                          className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-bold text-brand-600 hover:bg-brand-50 dark:text-brand-200 dark:hover:bg-brand-500/15"
+                        >
+                          <Volume2 className="h-4 w-4" />
+                          {t.chat.readAloud}
+                        </button>
+                      )}
                     {[
                       t.chat.modes[message.mode as ChatMode] ?? message.mode,
                       own ? t.chat.you : message.provider,
@@ -321,7 +393,7 @@ export const ChatView = ({ initial }: { initial: ChatState }) => {
                     ]
                       .filter(Boolean)
                       .join(" · ")}
-                  </p>
+                  </div>
                 </div>
               );
             })}

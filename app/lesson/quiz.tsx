@@ -18,7 +18,8 @@ import { MAX_HEARTS } from "@/constants";
 import { challengeOptions, challenges } from "@/db/schema";
 import { localDateKey } from "@/lib/daily-date";
 import { formatNumber, locale, t } from "@/lib/i18n";
-import { isEnglish, pronounce } from "@/lib/speech";
+import { isEnglish, pronounce, stopSpeaking } from "@/lib/speech";
+import { exerciseSentence } from "@/lib/spoken-text";
 import { normalizeAnswer } from "@/lib/answer";
 import { useSkipListening } from "@/lib/listening-preference";
 import { usePracticeModal } from "@/store/use-practice-modal";
@@ -35,6 +36,22 @@ import { ResultCard } from "./result-card";
 import { TipsButton } from "./tips-button";
 
 const PERSIAN = /[\u0600-\u06FF]/;
+
+/** The correct answer as text; sentences are put together from their tiles. */
+const correctAnswer = (
+  type: string,
+  options: (typeof challengeOptions.$inferSelect)[]
+) => {
+  const correct = options.filter((option) => option.correct);
+  if (type === "ORDER" || type === "TRANSLATE")
+    return correct
+      .sort((a, b) => a.position - b.position)
+      .map((option) => option.text)
+      .join(" ");
+  if (type === "MATCH")
+    return correct.map((option) => option.text.replace("=", " ↔ ")).join(" · ");
+  return correct.map((option) => option.text).join(" / ");
+};
 
 type QuizProps = {
   initialPercentage: number;
@@ -219,6 +236,26 @@ function QuizInner({
     }, 1000);
     return () => clearInterval(timer);
   }, [reviewMode, hasChallenge]);
+
+  // After checking, the whole English sentence is read aloud (not before:
+  // it could give the answer away). The short wait lets the
+  // right/wrong sound finish.
+  const sentence = challenge
+    ? exerciseSentence({
+        type: challenge.type,
+        question: challenge.question,
+        answer: correctAnswer(challenge.type, options),
+      })
+    : null;
+  const spokenSentence = status === "none" ? null : sentence;
+  useEffect(() => {
+    if (!spokenSentence) return;
+    const timer = setTimeout(() => pronounce(spokenSentence), 700);
+    return () => {
+      clearTimeout(timer);
+      stopSpeaking();
+    };
+  }, [spokenSentence]);
 
   const onNext = () => {
     setActiveIndex((current) => current + 1);
@@ -522,22 +559,7 @@ function QuizInner({
     translate ||
     challenge.type === "ORDER" ||
     challenge.question.includes("___");
-  const correctAnswerText =
-    challenge.type === "ORDER" || challenge.type === "TRANSLATE"
-      ? options
-          .filter((option) => option.correct)
-          .sort((a, b) => a.position - b.position)
-          .map((option) => option.text)
-          .join(" ")
-      : challenge.type === "MATCH"
-        ? options
-            .filter((option) => option.correct)
-            .map((option) => option.text.replace("=", " ↔ "))
-            .join(" · ")
-        : options
-            .filter((option) => option.correct)
-            .map((option) => option.text)
-            .join(" / ");
+  const correctAnswerText = correctAnswer(challenge.type, options);
   return (
     <>
       {incorrectAudio}
@@ -640,6 +662,20 @@ function QuizInner({
                 response={response}
                 onResponseChange={setResponse}
               />
+
+              {spokenSentence && (
+                <button
+                  type="button"
+                  onClick={() => pronounce(spokenSentence)}
+                  className="mt-5 inline-flex max-w-full items-center gap-2 rounded-xl border-2 border-b-4 border-brand-300 bg-brand-50 px-3 py-2 text-start font-bold text-brand-700 hover:brightness-95 active:border-b-2 dark:border-brand-500 dark:bg-brand-50/10 dark:text-brand-200"
+                  aria-label={`${t.lesson.listenSentence}: ${spokenSentence}`}
+                >
+                  <Volume2 className="h-5 w-5 shrink-0" />
+                  <span dir="ltr" lang="en">
+                    {spokenSentence}
+                  </span>
+                </button>
+              )}
             </div>
           </div>
         </div>

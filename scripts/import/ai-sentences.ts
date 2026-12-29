@@ -60,10 +60,11 @@ const MAX_KNOWN = 900;
 /** Sentences per request in the second reading. */
 const REVIEW_SIZE = 40;
 /**
- * Compared on 2026-12-29: of the free models only this one wrote natural
- * English and correct Persian. The others are used if it has no key.
+ * Compared on 2026-12-29: of the free models only these wrote natural
+ * English and correct Persian. Each has its own free limit (500 requests a
+ * day). Other models are used if there is no key for them.
  */
-const BEST_MODELS = ["gemini-3.5-flash-lite"];
+const BEST_MODELS = ["gemini-3.5-flash-lite", "gemini-3.1-flash-lite"];
 
 export type AiSentence = {
   en: string;
@@ -272,7 +273,11 @@ const main = async () => {
       }))
       .filter((p) => p.models.length > 0);
   const chosen = arg("models")?.split(",");
-  const best = withModels(chosen ?? BEST_MODELS);
+  const best = chosen
+    ? withModels(chosen)
+    : configured
+        .filter((p) => p.id === "gemini")
+        .map((p) => ({ ...p, models: BEST_MODELS }));
   const providers = best.length || chosen ? best : configured;
   if (providers.length === 0) {
     console.log(
@@ -345,8 +350,40 @@ const main = async () => {
   let limited = false;
   let failures = 0;
 
+  // The second reading, as soon as `atLeast` new sentences are waiting.
+  let read = 0;
+  let removed = 0;
+  const reread = async (atLeast: number) => {
+    const waiting = Object.entries(data).flatMap(([key, list]) =>
+      list.filter((s) => !s.reread).map((sentence) => ({ key, sentence }))
+    );
+    for (const part of chunk(waiting, REVIEW_SIZE)) {
+      if (limited || part.length < atLeast) return;
+      const result = await ask(buildReview(part.map((p) => p.sentence)));
+      if (!result.ok) {
+        limited = result.kind === "limits";
+        return;
+      }
+      await sleep(PAUSE_MS);
+      const bad = parseReview(result.text, part.length);
+      if (!bad) continue; // read again later
+      part.forEach(({ key, sentence }, i) => {
+        read++;
+        if (!bad.has(i + 1)) sentence.reread = true;
+        else {
+          console.log(`    removed: ${sentence.en} = ${sentence.fa}`);
+          data[key] = data[key].filter((s) => s !== sentence);
+          if (data[key].length === 0) delete data[key];
+          removed++;
+        }
+      });
+      save(data);
+    }
+  };
+
   for (const plan of plans) {
-    if (requests >= limit) break;
+    await reread(REVIEW_SIZE);
+    if (limited || requests >= limit) break;
     if (only && plan.level !== only) continue;
     const vocabulary = vocabularies.get(plan)!;
     // Words without a sentence that fits this lesson and is still free: the
@@ -422,33 +459,9 @@ const main = async () => {
     await sleep(PAUSE_MS);
   }
 
-  // second reading
-  const open = Object.entries(data).flatMap(([key, list]) =>
-    list.filter((s) => !s.reread).map((sentence) => ({ key, sentence }))
-  );
-  let removed = 0;
-  for (const part of chunk(open, REVIEW_SIZE)) {
-    if (limited) break;
-    const result = await ask(buildReview(part.map((p) => p.sentence)));
-    if (!result.ok) {
-      limited = result.kind === "limits";
-      continue;
-    }
-    const bad = parseReview(result.text, part.length);
-    if (!bad) continue; // read again in the next run
-    part.forEach(({ key, sentence }, i) => {
-      if (!bad.has(i + 1)) sentence.reread = true;
-      else {
-        data[key] = data[key].filter((s) => s !== sentence);
-        if (data[key].length === 0) delete data[key];
-        removed++;
-      }
-    });
-    save(data);
-    await sleep(PAUSE_MS);
-  }
+  await reread(1);
 
-  console.log(`Second reading: ${open.length} sentences, ${removed} removed.`);
+  console.log(`Second reading: ${read} sentences, ${removed} removed.`);
   console.log(
     `Done: ${requests} requests, ${added} new sentences, rejected: ${JSON.stringify(rejected)}`
   );

@@ -48,6 +48,8 @@ label above each exercise):
    `scripts/import/grammar.ts`, regular forms must also be in openjam's list.
 3. **Lückentext**: the word missing in a sentence.
 4. **Übersetzung**: whole sentences, English → Persian and back.
+   With building sentences these are about 6 sentences per lesson. After
+   checking, the whole sentence is read aloud.
 5. **Rechtschreibung**: write the word from its meaning and after listening.
 
 **Sentences you can use:** every sentence to build, translate or complete

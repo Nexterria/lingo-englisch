@@ -17,6 +17,7 @@ import {
   option,
   PARTS,
   pickOthers,
+  SENTENCES_PER_LESSON,
   type ExerciseRow,
   type MixedLesson,
 } from "./rows";
@@ -743,7 +744,13 @@ export const buildVocabularyLessons = (
         ...find(ai),
         ...patternSentences(word).map((p) => ({ ...p, level })),
       ]
-        .filter((p) => sentenceLength(p.en) >= 3 && fits(p.en))
+        .filter(
+          (p) =>
+            sentenceLength(p.en) >= 3 &&
+            // one Persian word ("دیوانه‌ای؟") is no sentence to put together
+            p.fa.trim().split(/\s+/).length >= 2 &&
+            fits(p.en)
+        )
         .map((p) => ({ ...p, word }));
     });
     const queue: Candidate[] = [];
@@ -767,12 +774,13 @@ export const buildVocabularyLessons = (
       original_id: p.id ?? `${sourceOf(p)}:${p.en}`,
     });
 
-    const picked = [nextSentence(), nextSentence(), nextSentence()].filter(
-      (p): p is Candidate => !!p
-    );
-    // one or two sentences to translate, one to put in order
-    const orderPair = picked.length > 1 ? picked.splice(1, 1)[0] : undefined;
-    if (orderPair)
+    const picked = Array.from({ length: SENTENCES_PER_LESSON }, () =>
+      nextSentence()
+    ).filter((p): p is Candidate => !!p);
+    // in turn: English → Persian, build the sentence, Persian → English
+    const toBuild = picked.filter((_, i) => i % 3 === 1);
+    const toTranslate = picked.filter((_, i) => i % 3 !== 1);
+    for (const orderPair of toBuild)
       // No extra word tiles: other lesson words ("smith", "doctor") let the
       // learner build a different, also correct sentence.
       parts.grammar.push(
@@ -786,7 +794,7 @@ export const buildVocabularyLessons = (
         })
       );
 
-    picked.forEach((p, i) => {
+    toTranslate.forEach((p, i) => {
       const toPersian = i % 2 === 0;
       const answer = toPersian ? p.fa : p.en;
       const answerWords = new Set(
