@@ -50,7 +50,10 @@ const DEFAULTS = [
     id: "nvidia",
     name: "NVIDIA",
     baseUrl: "https://integrate.api.nvidia.com/v1",
-    models: ["meta/llama-3.3-70b-instruct"],
+    models: [
+      "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning",
+      "nvidia/nemotron-3.5-lightning-30b-a3b",
+    ],
     keyVar: "NVIDIA_API_KEY",
     modelsVar: "NVIDIA_MODELS",
   },

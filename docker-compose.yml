@@ -66,6 +66,12 @@ services:
     # lets the app reach Ollama on the Pi itself (host.docker.internal)
     extra_hosts:
       - "host.docker.internal:host-gateway"
+    # Fixed DNS servers: otherwise the container keeps the host's DNS from
+    # the moment it started (e.g. Tailscale's) and the AI chat fails when
+    # that changes.
+    dns:
+      - 1.1.1.1
+      - 9.9.9.9
     ports:
       - "${APP_PORT:-3000}:3000"
 
