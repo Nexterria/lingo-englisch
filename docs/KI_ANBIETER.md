@@ -11,7 +11,9 @@ In `.env.docker` eintragen: `AI_KEYLESS=kilo,ovh`
 | Anbieter | Limit | Quelle |
 | --- | --- | --- |
 | Kilo | 200 Anfragen pro Stunde je Internetanschluss (laut Verzeichnis) | [Doku](https://kilo.ai/docs/gateway/authentication), [Verzeichnis](https://free-llm.com/provider/kilo-gateway) |
-| OVHcloud (Frankreich) | 2 Anfragen pro Minute je Modell | [Doku](https://docs.ovhcloud.com/en/guides/public-cloud/ai-machine-learning/ai-endpoints-capabilities) |
+| OVHcloud (Frankreich) | 2 Anfragen pro Minute je Modell, im Test eher weniger | [Doku](https://docs.ovhcloud.com/en/guides/public-cloud/ai-machine-learning/ai-endpoints-capabilities) |
+
+Beide haben am 30.12.2026 im Test auf Persisch geantwortet. Kilo darf Texte an Anbieter geben, die sie speichern und zum Verbessern nutzen.
 
 Für OVHcloud keinen Schlüssel anlegen: Mit Schlüssel kosten die Antworten Geld.
 

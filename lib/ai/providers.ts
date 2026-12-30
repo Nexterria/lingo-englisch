@@ -115,9 +115,11 @@ const KEYLESS: Omit<Entry, "keyVar">[] = [
     id: "kilo",
     name: "Kilo",
     baseUrl: "https://ai-gateway.kilo.ai/api/v1",
+    // the first one always picks from the current free models
     models: [
-      "nvidia/nemotron-3-ultra-550b-a55b:free",
-      "nvidia/nemotron-3.5-lightning:free",
+      "kilo-auto/free",
+      "upstage/solar-mini-4-5-free",
+      "nvidia/nemotron-3.5-super-vl:free",
     ],
     modelsVar: "KILO_MODELS",
   },
@@ -126,7 +128,7 @@ const KEYLESS: Omit<Entry, "keyVar">[] = [
     id: "ovh",
     name: "OVHcloud",
     baseUrl: "https://oai.endpoints.kepler.ai.cloud.ovh.net/v1",
-    models: ["gpt-oss-120b", "Qwen3.8-27B", "gpt-oss-20b"],
+    models: ["Qwen3.8-27B", "gpt-oss-120b", "gpt-oss-20b"],
     modelsVar: "OVH_MODELS",
   },
 ];
