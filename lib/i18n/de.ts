@@ -146,9 +146,9 @@ export const de = {
     },
     setupTitle: "KI-Chat einrichten",
     setupIntro:
-      "Der Chat ist freiwillig. Ohne Schlüssel bleibt die App ganz ohne KI. Hol dir bei einem oder mehreren Anbietern einen kostenlosen Schlüssel:",
+      "Der Chat ist freiwillig. Ohne Einrichtung bleibt die App ganz ohne KI. Hol dir bei möglichst vielen Anbietern einen kostenlosen Schlüssel. Kilo und OVHcloud gehen ohne Konto, Vercel und AxForge fragen einmal nach einer Karte:",
     setupSteps:
-      "Trag den Schlüssel auf dem Pi in die Datei .env.docker ein, zum Beispiel GROQ_API_KEY=…, und starte die App neu: docker compose --env-file .env.docker up -d",
+      "Trag den Schlüssel auf dem Pi in die Datei .env.docker ein, zum Beispiel REQUESTY_API_KEY=…, und starte die App neu: docker compose --env-file .env.docker up -d",
     setupPrivacy:
       "Wichtig: Dein Gespräch geht an den Anbieter. Kostenlose Zugänge dürfen Texte teils zum Training nutzen. Schreib nichts Privates hinein. Jeder in deinem Heimnetz kann den Chat benutzen, gib die App deshalb nicht im Router frei.",
   },

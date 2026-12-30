@@ -64,7 +64,7 @@ all sentences and counts them by source.
 
 **AI sentences (optional):** the file is part of the repository, so the
 import never asks an AI. To fill gaps or after changing the word lists, set
-`GEMINI_API_KEY` and run `pnpm content:sentences` (`--level A1`, `--limit 50`,
+a free AI key (`docs/KI_ANBIETER.md`) and run `pnpm content:sentences` (`--level A1`, `--limit 50`,
 `--report`). It asks one lesson at a time, stops at the free limits and
 continues there in the next run. Its sentences are checked by the rules above
 and read a second time by the AI, but by no person: they stay "unverified".
@@ -259,10 +259,10 @@ Tables are updated by `scripts/migrate.ts` (part of `pnpm db:setup`), not by
   from your own review words. Meaning, English word, listening, spelling and
   a matching exercise. No hearts are lost; wrong words go into the review.
 - **KI** (`/chat`, optional): a chat with four modes (talk, correct,
-  translate, ask). Free providers are tried in order (Groq, Cerebras,
-  Google Gemini, Mistral, OpenRouter, NVIDIA, Cloudflare, Cohere,
-  optionally a local Ollama); when one reaches its
-  limit, the next answers. Set the keys in `.env.docker` (see
+  translate, ask). Eleven free providers are tried in order
+  (keys, links and limits: [`docs/KI_ANBIETER.md`](docs/KI_ANBIETER.md)),
+  optionally a local Ollama; when one reaches its limit or fails, the next
+  answers. `pnpm ai:check` shows which ones work. Set the keys in `.env.docker` (see
   `.env.docker.example`), then `docker compose --env-file .env.docker up -d`.
   Messages go to the provider and free plans may use them for training.
   The app has no login: everyone in your home network can use the chat, so
