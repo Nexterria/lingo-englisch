@@ -49,7 +49,7 @@ export const VoicePicker = () => {
   };
 
   return (
-    <div className="mt-4 rounded-xl border-2 p-4">
+    <div className="mt-4 rounded-xl border border-border bg-card p-4">
       <p className="font-bold">{t.settings.voice}</p>
       <p className="mb-3 text-sm text-muted-foreground">
         {t.settings.voiceDescription}
@@ -78,7 +78,7 @@ export const VoicePicker = () => {
             onClick={() =>
               speakEnglish(SAMPLE, 0.9, null, selected || undefined)
             }
-            className="inline-flex items-center justify-center gap-2 rounded-xl border-2 px-4 py-2 font-semibold hover:bg-slate-50 dark:hover:bg-accent"
+            className="inline-flex items-center justify-center gap-2 rounded-xl border-2 px-4 py-2 font-semibold hover:bg-muted"
           >
             <Volume2 className="h-5 w-5" />
             {t.settings.voiceTest}

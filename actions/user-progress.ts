@@ -5,10 +5,15 @@ import { and, eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 
 import { MAX_HEARTS, POINTS_TO_REFILL } from "@/constants";
+import { recordDailyActivity } from "@/db/daily-activity";
 import db from "@/db/drizzle";
+import { isLessonCompleted } from "@/db/lesson-progress";
 import { getCourseById, getUserProgress } from "@/db/queries";
 import { updateChallengeReview } from "@/db/reviews";
 import { challengeProgress, challenges, userProgress } from "@/db/schema";
+import { recordWordAnswer } from "@/db/word-reviews";
+import { isDateKey } from "@/lib/daily-date";
+import { exerciseWord } from "@/lib/word-review";
 
 export const upsertUserProgress = async (courseId: number) => {
   const { userId } = await auth();
@@ -56,7 +61,11 @@ export const upsertUserProgress = async (courseId: number) => {
  * lesson; wrong again at the end (finalTry) it goes into the review and
  * counts as done, so the lesson can still be finished.
  */
-export const reduceHearts = async (challengeId: number, finalTry = false) => {
+export const reduceHearts = async (
+  challengeId: number,
+  finalTry = false,
+  localDate?: string
+) => {
   const { userId } = await auth();
 
   if (!userId) throw new Error("Unauthorized.");
@@ -64,8 +73,9 @@ export const reduceHearts = async (challengeId: number, finalTry = false) => {
   const currentUserProgress = await getUserProgress();
 
   const challenge = await db.query.challenges.findFirst({
-    columns: { lessonId: true },
+    columns: { lessonId: true, type: true, part: true, question: true },
     where: eq(challenges.id, challengeId),
+    with: { challengeOptions: true },
   });
 
   if (!challenge) throw new Error("Challenge not found.");
@@ -82,8 +92,16 @@ export const reduceHearts = async (challengeId: number, finalTry = false) => {
   const isPractice = !!existingChallengeProgress;
 
   if (!currentUserProgress) throw new Error("User progress not found.");
+  const word = exerciseWord(
+    challenge.type,
+    challenge.part,
+    challenge.question,
+    challenge.challengeOptions
+  );
+  const wordSaved = word ? await recordWordAnswer(userId, word, false) : false;
+
   if (finalTry) {
-    await updateChallengeReview(userId, challengeId, false);
+    if (!wordSaved) await updateChallengeReview(userId, challengeId, false);
     await db
       .insert(challengeProgress)
       .values({ userId, challengeId, completed: true })
@@ -91,6 +109,15 @@ export const reduceHearts = async (challengeId: number, finalTry = false) => {
         target: [challengeProgress.userId, challengeProgress.challengeId],
         set: { completed: true },
       });
+    // the last exercise can also end with a wrong answer: the lesson is
+    // finished all the same
+    if (
+      !isPractice &&
+      localDate &&
+      isDateKey(localDate) &&
+      (await isLessonCompleted(userId, lessonId))
+    )
+      await recordDailyActivity(userId, localDate, { lessons: 1 });
   }
 
   if (isPractice) {

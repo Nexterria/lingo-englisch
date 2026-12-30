@@ -32,7 +32,7 @@ export const StreakDisplay = () => {
   return (
     <Link
       href="/quests"
-      className="inline-flex items-center gap-1 rounded-lg px-2 py-1 font-bold text-orange-500 hover:bg-orange-50 dark:hover:bg-accent"
+      className="inline-flex min-h-11 items-center gap-1 rounded-lg px-3 font-bold text-foreground hover:bg-accent"
       aria-label={`${t.quests.streak}: ${streak ?? 0}`}
       title={t.quests.streak}
     >
@@ -48,7 +48,7 @@ export const StreakDisplay = () => {
           aria-hidden
           className="absolute inset-[2px] rounded-full bg-background"
         />
-        <Flame className="relative h-4 w-4 text-orange-500" aria-hidden />
+        <Flame className="relative h-4 w-4 text-lingo-gold" aria-hidden />
       </span>
       {formatNumber(streak ?? 0)}
     </Link>

@@ -47,15 +47,15 @@ export const Card = ({
     <div
       onClick={handleClick}
       className={cn(
-        "h-full cursor-pointer rounded-2xl border-2 border-b-4 bg-white p-4 transition hover:bg-slate-50 active:border-b-2 dark:border-border dark:bg-card dark:hover:bg-accent lg:p-6",
-        selected && "border-sky-300 bg-sky-100 hover:bg-sky-100",
+        "h-full cursor-pointer rounded-2xl border-2 border-b-4 bg-card p-4 transition hover:bg-muted active:border-b-2 lg:p-6",
+        selected && "border-lingo-info bg-lingo-infoSoft hover:bg-lingo-infoSoft",
         selected &&
           status === "correct" &&
-          "border-emerald-300 bg-emerald-100 hover:bg-emerald-100",
+          "border-lingo-success bg-lingo-successSoft hover:bg-lingo-successSoft",
         selected &&
           status === "wrong" &&
-          "border-rose-300 bg-rose-100 hover:bg-rose-100",
-        disabled && "pointer-events-none hover:bg-white",
+          "border-lingo-danger bg-lingo-dangerSoft hover:bg-lingo-dangerSoft",
+        disabled && "pointer-events-none hover:bg-card",
         type === "ASSIST" && "w-full lg:p-3"
       )}
     >
@@ -69,10 +69,10 @@ export const Card = ({
           dir={isEnglish(text) ? "ltr" : "rtl"}
           lang={isEnglish(text) ? (speaks ? "en" : undefined) : "fa"}
           className={cn(
-            "flex items-center gap-1.5 text-sm text-neutral-600 lg:text-base",
-            selected && "text-sky-500",
-            selected && status === "correct" && "text-emerald-500",
-            selected && status === "wrong" && "text-rose-500"
+            "flex items-center gap-1.5 text-sm text-muted-foreground lg:text-base",
+            selected && "text-lingo-info",
+            selected && status === "correct" && "text-lingo-success",
+            selected && status === "wrong" && "text-lingo-danger"
           )}
         >
           {speaks && (

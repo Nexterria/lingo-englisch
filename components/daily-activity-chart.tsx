@@ -45,7 +45,7 @@ export const DailyActivityChart = () => {
   const ticks = [0, Math.round(maxXp / 2), maxXp];
 
   return (
-    <section className="mb-8 rounded-2xl border-2 p-4">
+    <section className="mb-8 rounded-2xl border border-border bg-card p-4">
       <h2 className="mb-2 font-bold">{t.quests.activity}</h2>
       <svg
         viewBox={`0 0 ${WIDTH} ${HEIGHT}`}

@@ -24,14 +24,14 @@ const ShopPage = async () => {
           points={userProgress.points}
         />
 
-        <Quests points={userProgress.points} />
+        <Quests />
       </StickyWrapper>
 
       <FeedWrapper>
         <div className="flex w-full flex-col items-center">
           <Image src="/shop.svg" alt="" height={90} width={90} />
 
-          <h1 className="my-6 text-center text-2xl font-bold text-neutral-800">
+          <h1 className="my-6 text-center text-2xl font-extrabold sm:text-3xl">
             {t.shop.title}
           </h1>
           <p className="mb-6 text-center text-lg text-muted-foreground">

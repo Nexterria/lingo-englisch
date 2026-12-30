@@ -1,8 +1,15 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState, useTransition } from "react";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  useTransition,
+} from "react";
 
-import { RotateCcw, SendHorizontal, Trash2, Volume2 } from "lucide-react";
+import { Mic, RotateCcw, SendHorizontal, Trash2, Volume2 } from "lucide-react";
 import { toast } from "sonner";
 
 import {
@@ -13,6 +20,7 @@ import {
   type ChatState,
 } from "@/actions/chat";
 import { MixedText } from "@/components/mixed-text";
+import { useSpeechSupport } from "@/components/practice/speak-task";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -28,6 +36,9 @@ import {
   MAX_MESSAGE_CHARS,
   type ChatMode,
 } from "@/lib/ai/prompts";
+import { chipClass } from "@/components/ui/field";
+import { p } from "@/lib/i18n/practice";
+import { recognise } from "@/lib/recognition";
 import { WORD } from "@/lib/gloss-tokens";
 import { formatNumber, locale, t } from "@/lib/i18n";
 import {
@@ -51,6 +62,12 @@ const timeOf = (iso: string) =>
     hour: "2-digit",
     minute: "2-digit",
   });
+
+const noChanges = () => () => {};
+/** Text with a time: the server does not know the time zone of the learner,
+    so only the browser shows it. */
+const LocalText = ({ text }: { text: () => string }) =>
+  useSyncExternalStore(noChanges, text, () => "");
 
 /** Direction of a line: by its first strong letter. */
 const dirOf = (line: string) => {
@@ -158,10 +175,20 @@ const statusLine = (status: ChatState["status"]) =>
     })
     .join(" · ");
 
-export const ChatView = ({ initial }: { initial: ChatState }) => {
+export const ChatView = ({
+  initial,
+  initialMode = "talk",
+}: {
+  initial: ChatState;
+  initialMode?: ChatMode;
+}) => {
   const [state, setState] = useState(initial);
-  const [mode, setMode] = useState<ChatMode>("talk");
+  // error texts can contain a time, see LocalText
+  const inBrowser = useSyncExternalStore(noChanges, () => true, () => false);
+  const [mode, setMode] = useState<ChatMode>(initialMode);
   const [draft, setDraft] = useState("");
+  const [listening, setListening] = useState(false);
+  const support = useSpeechSupport();
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [pending, startTransition] = useTransition();
   const listEnd = useRef<HTMLDivElement>(null);
@@ -217,8 +244,27 @@ export const ChatView = ({ initial }: { initial: ChatState }) => {
     el.style.height = `${Math.min(el.scrollHeight, 200)}px`;
   }, [draft]);
 
-  const send = () => {
-    const text = draft.trim();
+  // spoken round: say it, the AI answers, the answer is read aloud
+  const speak = async () => {
+    stopSpeaking();
+    setListening(true);
+    const { heard, blocked } = await recognise().result;
+    setListening(false);
+    if (heard[0]) send(heard[0]);
+    else toast(blocked ? p.speaking.blocked : p.speaking.nothing);
+  };
+  const last = state.messages.at(-1);
+  const lastId = last?.status === "done" ? last.id : undefined;
+  const readTo = useRef(lastId);
+  useEffect(() => {
+    if (!last || lastId === undefined || readTo.current === lastId) return;
+    readTo.current = lastId;
+    if (last.role === "assistant" && last.mode === "speaking")
+      speakEnglish(englishText(last.content));
+  }, [last, lastId]);
+
+  const send = (spokenText?: string) => {
+    const text = (spokenText ?? draft).trim();
     if (!text || busy) return;
     if (text.length > MAX_MESSAGE_CHARS) {
       toast.error(t.chat.tooLong(formatNumber(MAX_MESSAGE_CHARS)));
@@ -271,9 +317,9 @@ export const ChatView = ({ initial }: { initial: ChatState }) => {
   };
 
   return (
-    <div className="mx-auto flex h-[calc(100dvh-74px)] w-full max-w-[720px] flex-col px-3 sm:px-6 lg:h-[calc(100dvh-24px)]">
+    <div className="mx-auto flex h-[calc(100dvh-80px)] w-full max-w-[720px] flex-col px-3 sm:px-6">
       <header className="flex flex-wrap items-center justify-between gap-2 pb-2">
-        <h1 className="text-2xl font-bold text-neutral-800 dark:text-neutral-100">
+        <h1 className="text-2xl font-extrabold sm:text-3xl">
           {t.chat.title}
         </h1>
         {state.configured && (
@@ -289,13 +335,13 @@ export const ChatView = ({ initial }: { initial: ChatState }) => {
         )}
         {state.configured && (
           <p className="w-full text-xs text-muted-foreground" dir="auto">
-            {statusLine(state.status)}
+            <LocalText text={() => statusLine(state.status)} />
           </p>
         )}
       </header>
 
       {!state.configured ? (
-        <section className="space-y-3 rounded-2xl border-2 p-4 text-sm leading-relaxed">
+        <section className="space-y-3 rounded-2xl border border-border bg-card p-4 text-sm leading-relaxed">
           <h2 className="text-lg font-bold">{t.chat.setupTitle}</h2>
           <p>{t.chat.setupIntro}</p>
           <ul className="list-disc space-y-1 ps-5" dir="ltr">
@@ -315,7 +361,7 @@ export const ChatView = ({ initial }: { initial: ChatState }) => {
           <p>
             <MixedText text={t.chat.setupSteps} />
           </p>
-          <p className="rounded-xl bg-amber-50 p-3 text-amber-800 dark:bg-amber-500/10 dark:text-amber-200">
+          <p className="rounded-xl bg-lingo-goldSoft p-3 text-lingo-goldForeground">
             {t.chat.setupPrivacy}
           </p>
         </section>
@@ -328,6 +374,7 @@ export const ChatView = ({ initial }: { initial: ChatState }) => {
             {count === 0 && (
               <p className="py-8 text-center text-muted-foreground">
                 {t.chat.empty} {t.chat.tapWord}
+                <span className="mt-4 block text-sm">{t.chat.setupPrivacy}</span>
               </p>
             )}
             {state.messages.map((message) => {
@@ -342,12 +389,12 @@ export const ChatView = ({ initial }: { initial: ChatState }) => {
                 >
                   <div
                     className={cn(
-                      "max-w-[88%] rounded-2xl border-2 px-4 py-2 text-[15px] leading-relaxed",
+                      "max-w-[88%] rounded-2xl border px-4 py-2 text-[15px] leading-relaxed",
                       own
-                        ? "text-brand-900 border-brand-300 bg-brand-50 dark:border-brand-500 dark:bg-brand-500/15 dark:text-neutral-50"
-                        : "border-slate-200 bg-white text-slate-800 dark:border-border dark:bg-card dark:text-card-foreground",
+                        ? "border-brand-300 bg-lingo-primarySoft text-foreground"
+                        : "border-border bg-card text-foreground",
                       message.status === "error" &&
-                        "border-lingo-danger/60 bg-lingo-dangerSoft text-lingo-danger dark:bg-lingo-danger/10"
+                        "border-lingo-danger/60 bg-lingo-dangerSoft text-lingo-danger"
                     )}
                   >
                     {message.status === "pending" ? (
@@ -356,7 +403,7 @@ export const ChatView = ({ initial }: { initial: ChatState }) => {
                       </p>
                     ) : message.status === "error" ? (
                       <div className="space-y-2">
-                        <RichText text={errorText(message)} />
+                        <RichText text={inBrowser ? errorText(message) : ""} />
                         {message.errorKind !== "none" && (
                           <Button
                             variant="dangerOutline"
@@ -380,19 +427,24 @@ export const ChatView = ({ initial }: { initial: ChatState }) => {
                         <button
                           type="button"
                           onClick={() => readAloud(message)}
-                          className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-bold text-brand-600 hover:bg-brand-50 dark:text-brand-200 dark:hover:bg-brand-500/15"
+                          className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-bold text-brand-600 hover:bg-brand-50"
                         >
                           <Volume2 className="h-4 w-4" />
                           {t.chat.readAloud}
                         </button>
                       )}
-                    {[
-                      t.chat.modes[message.mode as ChatMode] ?? message.mode,
-                      own ? t.chat.you : message.provider,
-                      timeOf(message.createdAt),
-                    ]
-                      .filter(Boolean)
-                      .join(" · ")}
+                    <LocalText
+                      text={() =>
+                        [
+                          t.chat.modes[message.mode as ChatMode] ??
+                            message.mode,
+                          own ? t.chat.you : message.provider,
+                          timeOf(message.createdAt),
+                        ]
+                          .filter(Boolean)
+                          .join(" · ")
+                      }
+                    />
                   </div>
                 </div>
               );
@@ -401,7 +453,7 @@ export const ChatView = ({ initial }: { initial: ChatState }) => {
           </div>
 
           <div className="border-t-2 pb-3 pt-2">
-            <div className="mb-2 flex flex-wrap gap-1.5" role="radiogroup">
+            <div className="mb-2 flex gap-2 overflow-x-auto pb-1" role="radiogroup" aria-label={t.chat.title}>
               {CHAT_MODES.map((m) => (
                 <button
                   key={m}
@@ -409,17 +461,19 @@ export const ChatView = ({ initial }: { initial: ChatState }) => {
                   role="radio"
                   aria-checked={mode === m}
                   onClick={() => setMode(m)}
-                  className={cn(
-                    "rounded-full border-2 px-3 py-1 text-sm font-bold",
-                    mode === m
-                      ? "border-brand-500 bg-brand-500 text-white"
-                      : "border-slate-200 text-slate-600 hover:bg-slate-100 dark:border-border dark:text-muted-foreground dark:hover:bg-accent"
-                  )}
+                  className={cn(chipClass(mode === m), "shrink-0")}
                 >
                   {t.chat.modes[m]}
                 </button>
               ))}
             </div>
+            {mode === "speaking" && support && support !== "recognise" && (
+              <p className="mb-2 text-sm text-muted-foreground">
+                {support === "insecure"
+                  ? p.speaking.insecure
+                  : p.speaking.unsupported}
+              </p>
+            )}
             <div className="flex items-end gap-2">
               <textarea
                 ref={input}
@@ -430,13 +484,26 @@ export const ChatView = ({ initial }: { initial: ChatState }) => {
                 maxLength={MAX_MESSAGE_CHARS}
                 onChange={(event) => setDraft(event.target.value)}
                 onKeyDown={onKeyDown}
-                className="min-h-12 min-w-0 flex-1 resize-none rounded-2xl border-2 border-slate-200 bg-white px-4 py-3 text-base outline-none focus:border-brand-500 dark:border-border dark:bg-card"
+                className="min-h-12 min-w-0 flex-1 resize-none rounded-xl border border-input bg-card px-4 py-3 text-base"
               />
+              {mode === "speaking" && support === "recognise" && (
+                <Button
+                  type="button"
+                  size="icon"
+                  variant={listening ? "danger" : "default"}
+                  className="h-12 w-12 shrink-0"
+                  onClick={speak}
+                  disabled={busy || listening}
+                  aria-label={p.speaking.speak}
+                >
+                  <Mic className="h-5 w-5" aria-hidden />
+                </Button>
+              )}
               <Button
                 variant="secondary"
                 size="icon"
                 className="h-12 w-12 shrink-0"
-                onClick={send}
+                onClick={() => send()}
                 disabled={busy || !draft.trim()}
                 aria-label={t.chat.send}
               >

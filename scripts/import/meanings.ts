@@ -24,6 +24,9 @@ export type SenseOption = {
   order: number;
 };
 
+/** A row of content/meaning-overrides.csv. */
+export type MeaningOverride = { pos?: string; fa: string; example?: string };
+
 export type MeaningChoice = {
   pos: string;
   /** the meaning to learn */
@@ -36,6 +39,12 @@ export type MeaningChoice = {
 };
 
 const MAX_OTHERS = 4;
+
+/** Side meanings nobody needs in a lesson: rude, sexual or insulting ones
+    ("frog": a French person, "fairy": a gay man). Only the other meanings
+    are filtered, never the one to learn. */
+const RUDE =
+  /جنسی|جنس‌گرا|جنسیدن|تناسلی|فاحشه|شهوت|توهین‌آمیز|تحقیرآمیز|تحقیر‌آمیز|فرانسوی‌تبار|توالت|مستراح|پستان|(^|[\s،])کون($|[\s،])/;
 
 /** "تنبل، بی‌انگیزه" → ["تنبل", "بی‌انگیزه"] (compares single terms). */
 const terms = (fa: string) =>
@@ -163,7 +172,7 @@ export const chooseMeaning = ({
   /** parts of speech of the word's lowest CEFR-J level */
   cefrPos?: string[];
   wiktionary?: WiktionaryMeanings;
-  override?: { pos?: string; fa: string };
+  override?: MeaningOverride;
   /** Persian word frequencies, to prefer words in common use */
   freq?: Frequency;
 }): MeaningChoice | null => {
@@ -178,10 +187,11 @@ export const chooseMeaning = ({
   const cefr = cefrPos.filter((p) => allPos.includes(p));
   const allowed = cefr.length ? cefr : allPos;
   const pos =
-    (override?.pos && allPos.includes(override.pos) && override.pos) ||
+    // your own correction always wins, also with a part of speech the word
+    // list does not know ("he" is a pronoun, not helium)
+    override?.pos ||
     wiktionary.find((w) => allowed.includes(w.pos))?.pos ||
     ordered.find((s) => allowed.includes(s.pos))?.pos ||
-    override?.pos ||
     "";
 
   const ofPos = ordered.filter((s) => s.pos === pos);
@@ -217,8 +227,16 @@ export const chooseMeaning = ({
     .find((m) => !!m.s);
   if (override) {
     fa = override.fa;
-    sense = candidates.find((s) => shares(s.fa, terms(override.fa))) ?? sense;
-    source = "override";
+    // Without a matching sense there is no example and no definition: the
+    // ones of another meaning ("pm": post-mortem) would explain it wrongly.
+    const same = ofPos.find((s) => shares(s.fa, terms(override.fa)));
+    return {
+      pos,
+      fa,
+      senseIndex: same?.index ?? -1,
+      others: [],
+      source: "override",
+    };
   } else if (match?.s && !isDescription(match.s.fa)) {
     // openjam's text is longer and checked: "تنبل، بی‌انگیزه برای کار"
     sense = match.s;
@@ -249,7 +267,7 @@ export const chooseMeaning = ({
     ...wiktionary.map((w) => w.fa.slice(0, 2).join("، ")),
     ...ordered.map((s) => s.fa),
   ])
-    .filter((m) => m !== fa && !shares(m, main))
+    .filter((m) => m !== fa && !shares(m, main) && !RUDE.test(m))
     .slice(0, MAX_OTHERS);
 
   return { pos, fa, senseIndex: sense?.index ?? -1, others, source };
@@ -265,7 +283,7 @@ export const OVERRIDES_FILE = path.join(
 
 /** english → { pos, fa } from content/meaning-overrides.csv */
 export const loadMeaningOverrides = (file = OVERRIDES_FILE) => {
-  const map = new Map<string, { pos?: string; fa: string }>();
+  const map = new Map<string, MeaningOverride>();
   if (!existsSync(file)) return map;
   const rows = parse(readFileSync(file, "utf8"), {
     columns: true,
@@ -273,12 +291,46 @@ export const loadMeaningOverrides = (file = OVERRIDES_FILE) => {
     trim: true,
     bom: true,
     comment: "#",
-  }) as { english: string; pos?: string; meaning_fa: string }[];
+  }) as {
+    english: string;
+    pos?: string;
+    meaning_fa: string;
+    example_en?: string;
+  }[];
   for (const row of rows)
     if (row.english && row.meaning_fa)
       map.set(row.english.toLowerCase(), {
         pos: row.pos || undefined,
         fa: row.meaning_fa,
+        example: row.example_en || undefined,
       });
+  return map;
+};
+
+/* ---------- words nobody should learn ---------- */
+
+export const EXCLUDED_FILE = path.join(
+  process.cwd(),
+  "content",
+  "excluded-words.csv"
+);
+
+/** english → "all" or "lessons" from content/excluded-words.csv */
+export const loadExcludedWords = (file = EXCLUDED_FILE) => {
+  const map = new Map<string, "all" | "lessons">();
+  if (!existsSync(file)) return map;
+  const rows = parse(readFileSync(file, "utf8"), {
+    columns: true,
+    skip_empty_lines: true,
+    trim: true,
+    bom: true,
+    comment: "#",
+  }) as { english: string; scope?: string }[];
+  for (const row of rows)
+    if (row.english)
+      map.set(
+        row.english.toLowerCase(),
+        row.scope === "lessons" ? "lessons" : "all"
+      );
   return map;
 };

@@ -13,10 +13,13 @@ import {
   getUnits,
   getUserProgress,
 } from "@/db/queries";
+import { getPassedTests } from "@/db/unit-tests";
+import { chipClass } from "@/components/ui/field";
 import { getGlossary } from "@/lib/glossary";
 import { formatNumber, t } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
+import { Dashboard } from "./dashboard";
 import { Header } from "./header";
 import { ScrollToCurrent } from "./scroll-to-current";
 import { Unit } from "./unit";
@@ -41,26 +44,31 @@ const LearnPage = async ({ searchParams }: LearnPageProps) => {
 
   const available = LEVELS.filter((l) => levels.some((s) => s.level === l));
   const requested = (await searchParams).level?.toUpperCase();
+  // the plain page is the overview, a level shows its learning path
+  if (!requested) return <Dashboard />;
   const level =
     (requested && available.includes(requested) && requested) ||
     courseProgress.activeLesson?.unit.level ||
     available[0];
 
-  const units = level ? await getUnits(level) : [];
+  const [units, passed] = await Promise.all([
+    level ? getUnits(level) : [],
+    getPassedTests(),
+  ]);
   const glossary = await getGlossary(
     units.flatMap((u) => u.tips.flatMap((tip) => [tip.bodyFa, tip.exampleEn]))
   );
   const summary = levels.find((s) => s.level === level);
 
   return (
-    <div className="flex flex-row-reverse gap-[48px] px-6">
+    <div className="flex flex-row-reverse gap-12 px-4 sm:px-6">
       <StickyWrapper>
         <UserProgress
           activeCourse={userProgress.activeCourse}
           hearts={userProgress.hearts}
           points={userProgress.points}
         />
-        <Quests points={userProgress.points} />
+        <Quests />
       </StickyWrapper>
       <FeedWrapper>
         <Header title={userProgress.activeCourse.title} />
@@ -79,18 +87,14 @@ const LearnPage = async ({ searchParams }: LearnPageProps) => {
                 key={l}
                 href={`/learn?level=${l}`}
                 prefetch={false}
+                aria-current={l === level ? "page" : undefined}
                 className={cn(
-                  "flex min-w-[64px] flex-col items-center rounded-2xl border-2 border-b-4 px-3 py-1.5 font-bold transition hover:bg-slate-50",
-                  l === level
-                    ? "border-brand-500 bg-brand-50 text-brand-600"
-                    : "border-slate-200 text-slate-500",
-                  finished &&
-                    l !== level &&
-                    "border-emerald-300 text-emerald-600"
+                  chipClass(l === level),
+                  finished && l !== level && "border-lingo-success"
                 )}
               >
-                <span className="text-lg">{l}</span>
-                <span className="text-[11px] font-semibold opacity-70">
+                <span>{l}</span>
+                <span className="text-xs font-semibold text-muted-foreground">
                   {Math.round((s.done / Math.max(s.lessons, 1)) * 100)}%
                 </span>
               </Link>
@@ -123,6 +127,7 @@ const LearnPage = async ({ searchParams }: LearnPageProps) => {
                 lessons={unit.lessons}
                 activeLesson={courseProgress.activeLesson}
                 activeLessonPercentage={lessonPercentage}
+                passed={passed}
                 tips={unit.tips}
               />
             </div>

@@ -8,7 +8,7 @@ export const ListeningPreference = () => {
   const skip = useSkipListening();
 
   return (
-    <label className="flex cursor-pointer items-start gap-3 rounded-xl border-2 p-4">
+    <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-border bg-card p-4">
       <input
         type="checkbox"
         checked={skip}

@@ -9,6 +9,7 @@ import { toast } from "sonner";
 
 import { upsertChallengeProgress } from "@/actions/challenge-progress";
 import { getDailyGoalStatus, getStreak } from "@/actions/daily-activity";
+import { logExercise } from "@/actions/practice";
 import { recordReviewAnswer } from "@/actions/review";
 import { recordVocabAnswer } from "@/actions/vocab";
 import { reduceHearts } from "@/actions/user-progress";
@@ -65,6 +66,7 @@ type QuizProps = {
     grammarTopicId?: number | null;
     completed: boolean;
     reviewId?: number;
+    reviewKind?: "word" | "mistake";
     wordId?: number;
     speak?: { text: string; audioSrc: string | null; afterCheck: boolean };
     challengeOptions: (typeof challengeOptions.$inferSelect)[];
@@ -149,6 +151,8 @@ function QuizInner({
   const [wrongCount, setWrongCount] = useState(0);
   const [streakAtFinish, setStreakAtFinish] = useState<number | null>(null);
   const [elapsedSeconds, setElapsedSeconds] = useState(0);
+  // second at which the current question appeared
+  const [shownAt, setShownAt] = useState(0);
   // A question answered wrong moves to the end of the lesson once.
   const [challenges, setChallenges] = useState(initialLessonChallenges);
   const [total] = useState(initialLessonChallenges.length);
@@ -215,7 +219,7 @@ function QuizInner({
           : selectedOption !== undefined;
 
   useEffect(() => {
-    if (challenge || reviewMode) return;
+    if (challenge) return;
     let active = true;
     Promise.all([getDailyGoalStatus(localDateKey()), getStreak(localDateKey())])
       .then(([goal, streak]) => {
@@ -227,15 +231,15 @@ function QuizInner({
     return () => {
       active = false;
     };
-  }, [challenge, reviewMode]);
+  }, [challenge]);
 
   useEffect(() => {
-    if (reviewMode || !hasChallenge) return;
+    if (!hasChallenge) return;
     const timer = setInterval(() => {
       setElapsedSeconds((prev) => prev + 1);
     }, 1000);
     return () => clearInterval(timer);
-  }, [reviewMode, hasChallenge]);
+  }, [hasChallenge]);
 
   // After checking, the whole English sentence is read aloud (not before:
   // it could give the answer away). The short wait lets the
@@ -258,17 +262,15 @@ function QuizInner({
   }, [spokenSentence]);
 
   const onNext = () => {
+    setShownAt(elapsedSeconds);
     setActiveIndex((current) => current + 1);
     setResponse("");
   };
 
   const onFinish = () => {
-    if (reviewMode) {
-      router.refresh();
-      return;
-    }
-
     router.push(finishHref);
+    // the number of due cards in the menu has changed
+    router.refresh();
   };
 
   const onSelect = (id: number) => {
@@ -281,15 +283,13 @@ function QuizInner({
     if (!ready) return;
 
     if (status === "wrong") {
-      // In a lesson the question comes back at the end (once); in the
-      // review it is asked again right away.
-      if (!reviewMode) {
-        if (!retried.has(challenge.id)) {
-          setRetried((prev) => new Set(prev).add(challenge.id));
-          setChallenges((prev) => [...prev, challenge]);
-        }
-        onNext();
+      // The question comes back at the end: once in a lesson, in the review
+      // until it is right (asked again at once, it would only be copied).
+      if (reviewMode || !retried.has(challenge.id)) {
+        setRetried((prev) => new Set(prev).add(challenge.id));
+        setChallenges((prev) => [...prev, challenge]);
       }
+      onNext();
       setStatus("none");
       setSelectedOption(undefined);
       setResponse("");
@@ -344,17 +344,45 @@ function QuizInner({
       correct = correctOption?.id === selectedOption;
     }
 
+    // every answer is kept for the statistics; a failure here must not
+    // stop the lesson
+    void logExercise(
+      {
+        kind: reviewMode ? "review" : vocabMode ? "vocab" : "lesson",
+        // cards made on the fly have no exercise in the database
+        challengeId:
+          vocabMode ||
+          challenge.wordId != null ||
+          challenge.reviewKind === "mistake"
+            ? null
+            : challenge.id,
+        wordId: challenge.wordId ?? null,
+        type: challenge.type,
+        correct,
+        ms: (elapsedSeconds - shownAt) * 1000,
+      },
+      localDateKey()
+    ).catch(() => undefined);
+
     if (reviewMode) {
       const reviewId = challenge.reviewId;
       if (reviewId === undefined) return;
 
       startTransition(() => {
-        recordReviewAnswer(reviewId, correct, localDateKey())
+        recordReviewAnswer(
+          reviewId,
+          correct,
+          localDateKey(),
+          challenge.reviewKind
+        )
           .then(() => {
             if (correct) {
               void correctControls.play();
               setStatus("correct");
               setCorrectCount((prev) => prev + 1);
+              flashXp(5);
+              setEarnedXp((prev) => prev + 5);
+              setPoints((prev) => prev + 5);
               setPercentage((prev) =>
                 total === 0 ? prev : Math.min(prev + 100 / total, 100)
               );
@@ -435,7 +463,7 @@ function QuizInner({
       setCombo(0);
       setWrongCount((prev) => prev + 1);
       startTransition(() => {
-        reduceHearts(challenge.id, finalTry)
+        reduceHearts(challenge.id, finalTry, localDateKey())
           .then((response) => {
             void incorrectControls.play();
             setStatus("wrong");
@@ -475,51 +503,47 @@ function QuizInner({
             <Target className="h-10 w-10" />
           </span>
 
-          <h1 className="text-lg font-bold text-neutral-700 lg:text-3xl">
+          <h1 className="text-lg font-bold text-foreground lg:text-3xl">
             {reviewMode
               ? t.review.finished
               : vocabMode
                 ? t.vocab.finished
                 : t.lesson.finished}
           </h1>
-          {!reviewMode && goalReached && (
+          {goalReached && (
             <p className="font-bold text-lingo-success">
               {t.quests.goalReached}
             </p>
           )}
 
-          {!reviewMode && (
             <div className="grid w-full grid-cols-2 gap-3 lg:grid-cols-4">
               <ResultCard variant="points" value={earnedXp} />
               <ResultCard variant="hearts" value={hearts} />
-              <div className="rounded-2xl border-2 border-slate-200 bg-white p-3 dark:border-border dark:bg-card">
-                <p className="text-xs font-bold uppercase text-muted-foreground">
+              <div className="rounded-2xl border border-border bg-card p-3">
+                <p className="text-xs font-bold text-muted-foreground">
                   {t.lesson.accuracy}
                 </p>
-                <p className="mt-1 text-xl font-black text-slate-800 dark:text-card-foreground">
+                <p className="mt-1 text-xl font-extrabold text-foreground">
                   {formatNumber(accuracy)}%
                 </p>
               </div>
-              <div className="rounded-2xl border-2 border-slate-200 bg-white p-3 dark:border-border dark:bg-card">
-                <p className="text-xs font-bold uppercase text-muted-foreground">
+              <div className="rounded-2xl border border-border bg-card p-3">
+                <p className="text-xs font-bold text-muted-foreground">
                   {t.lesson.time}
                 </p>
-                <p className="mt-1 text-xl font-black text-slate-800 dark:text-card-foreground">
+                <p className="mt-1 text-xl font-extrabold text-foreground">
                   {elapsedLabel}
                 </p>
               </div>
             </div>
-          )}
 
-          {!reviewMode && (
-            <div className="inline-flex items-center gap-2 rounded-full border border-amber-300 bg-amber-50 px-3 py-1 font-bold text-amber-700 dark:border-amber-500/60 dark:bg-amber-500/10 dark:text-amber-200">
+            <div className="inline-flex items-center gap-2 rounded-full border border-lingo-gold bg-lingo-goldSoft px-3 py-1 font-bold text-lingo-goldForeground">
               <Flame className="h-4 w-4" />
               {t.lesson.streakLabel(
                 formatNumber(streakAtFinish ?? 0),
                 formatNumber(combo)
               )}
             </div>
-          )}
         </div>
 
         <Footer
@@ -586,7 +610,7 @@ function QuizInner({
             )}
             {part && (
               <div className="-mb-8 flex items-center justify-center gap-x-2 lg:justify-start">
-                <span className="rounded-full bg-lingo-primarySoft px-3 py-1 text-xs font-bold uppercase tracking-wide text-brand-700 dark:bg-brand-50/20 dark:text-brand-200">
+                <span className="rounded-full bg-lingo-primarySoft px-3 py-1 text-xs font-bold text-brand-700">
                   {t.lesson.parts[part]}
                 </span>
                 <span className="flex gap-x-1" aria-hidden>
@@ -597,7 +621,7 @@ function QuizInner({
                         "h-1.5 w-4 rounded-full",
                         LESSON_PARTS.indexOf(p) <= LESSON_PARTS.indexOf(part)
                           ? "bg-lingo-primary"
-                          : "bg-neutral-200 dark:bg-neutral-700"
+                          : "bg-border"
                       )}
                     />
                   ))}
@@ -605,14 +629,16 @@ function QuizInner({
               </div>
             )}
             <div className="flex items-center justify-between gap-3">
-              <h1 className="text-center text-lg font-bold text-neutral-700 lg:text-start lg:text-3xl">
+              <h1 className="text-center text-lg font-bold text-foreground lg:text-start lg:text-3xl">
                 {/* A German question with Persian words in it („bath“, حمام)
                     stays left-to-right as a whole, also in the Persian UI. */}
                 <bdi dir={titleDir}>
                   <GlossText
                     text={title}
                     base={titleDir}
-                    enabled={hintsOn && !translate}
+                    // only English gap sentences: in a German instruction
+                    // "den" and "die" would be explained as English words
+                    enabled={hintsOn && challenge.question.includes("___")}
                   />
                 </bdi>
               </h1>
@@ -626,7 +652,7 @@ function QuizInner({
                         challenge.speak!.audioSrc
                       )
                     }
-                    className="inline-flex shrink-0 items-center gap-1.5 rounded-xl border-2 border-b-4 border-brand-300 bg-brand-50 px-3 py-2 font-bold text-brand-700 hover:brightness-95 active:border-b-2 dark:border-brand-500 dark:bg-brand-50/10 dark:text-brand-200"
+                    className="inline-flex shrink-0 items-center gap-1.5 rounded-xl border-2 border-b-4 border-brand-300 bg-brand-50 px-3 py-2 font-bold text-brand-700 hover:brightness-95 active:border-b-2"
                     aria-label={`${t.lesson.listen}: ${challenge.speak.text}`}
                   >
                     <Volume2 className="h-5 w-5" />
@@ -635,7 +661,10 @@ function QuizInner({
                     </span>
                   </button>
                 )}
-              <TipsButton explanation={challenge.explanation} />
+              {/* the explanation names the answer: only after checking */}
+              <TipsButton
+                explanation={status === "none" ? null : challenge.explanation}
+              />
             </div>
 
             <div>
@@ -667,7 +696,7 @@ function QuizInner({
                 <button
                   type="button"
                   onClick={() => pronounce(spokenSentence)}
-                  className="mt-5 inline-flex max-w-full items-center gap-2 rounded-xl border-2 border-b-4 border-brand-300 bg-brand-50 px-3 py-2 text-start font-bold text-brand-700 hover:brightness-95 active:border-b-2 dark:border-brand-500 dark:bg-brand-50/10 dark:text-brand-200"
+                  className="mt-5 inline-flex max-w-full items-center gap-2 rounded-xl border-2 border-b-4 border-brand-300 bg-brand-50 px-3 py-2 text-start font-bold text-brand-700 hover:brightness-95 active:border-b-2"
                   aria-label={`${t.lesson.listenSentence}: ${spokenSentence}`}
                 >
                   <Volume2 className="h-5 w-5 shrink-0" />

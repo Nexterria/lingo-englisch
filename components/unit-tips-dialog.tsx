@@ -65,9 +65,8 @@ export const UnitTipsDialog = ({ tips }: { tips: Tip[] }) => {
       <DialogTrigger asChild>
         <Button
           type="button"
-          size="sm"
           variant="default"
-          className="shrink-0 border-white/60 bg-white/15 text-white hover:bg-white/25"
+          className="shrink-0"
         >
           {t.learn.tips}
         </Button>

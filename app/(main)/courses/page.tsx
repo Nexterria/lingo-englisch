@@ -11,7 +11,7 @@ const CoursesPage = async () => {
 
   return (
     <div className="mx-auto h-full max-w-[912px] px-3">
-      <h1 className="text-2xl font-bold text-neutral-700">{t.courses.title}</h1>
+      <h1 className="text-2xl font-extrabold sm:text-3xl">{t.courses.title}</h1>
 
       {courses.length === 0 && (
         <p className="pt-6 text-muted-foreground">{t.courses.empty}</p>

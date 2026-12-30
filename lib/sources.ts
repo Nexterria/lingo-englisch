@@ -156,6 +156,15 @@ export const SOURCES: readonly {
     note: "Sätze von der Tatoeba-Community.",
   },
   {
+    name: "Übungen in „Üben“, Situationen und Hefte",
+    url: "https://github.com/Nexterria/lingo-englisch/tree/main/content/practice",
+    content:
+      "Lesetexte, Gespräche, Grammatikübungen, Situationen, Wortfamilien und Wendungen",
+    license: "MIT",
+    licenseUrl: "https://github.com/Nexterria/lingo-englisch/blob/main/LICENSE",
+    note: "Von einer KI geschrieben und noch nicht von einem Menschen geprüft.",
+  },
+  {
     name: "emojibase",
     url: "https://emojibase.dev",
     content: "Namen der Emoji, um Wörtern Bilder zuzuordnen",

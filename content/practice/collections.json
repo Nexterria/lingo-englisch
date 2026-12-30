@@ -1,0 +1,902 @@
+{
+ "source": "ai",
+ "status": "unverified",
+ "families": [
+  {
+   "level": "A1",
+   "root": "teach",
+   "members": [
+    "teach",
+    "teacher",
+    "teaching"
+   ],
+   "meaningFa": "یاد دادن"
+  },
+  {
+   "level": "A1",
+   "root": "work",
+   "members": [
+    "work",
+    "worker",
+    "working"
+   ],
+   "meaningFa": "کار"
+  },
+  {
+   "level": "A1",
+   "root": "help",
+   "members": [
+    "help",
+    "helper",
+    "helpful",
+    "helpless"
+   ],
+   "meaningFa": "کمک"
+  },
+  {
+   "level": "A1",
+   "root": "sing",
+   "members": [
+    "sing",
+    "singer",
+    "song"
+   ],
+   "meaningFa": "آواز"
+  },
+  {
+   "level": "A1",
+   "root": "cook",
+   "members": [
+    "cook",
+    "cooker",
+    "cooking"
+   ],
+   "meaningFa": "آشپزی"
+  },
+  {
+   "level": "A1",
+   "root": "friend",
+   "members": [
+    "friend",
+    "friendly",
+    "friendship"
+   ],
+   "meaningFa": "دوست"
+  },
+  {
+   "level": "A2",
+   "root": "act",
+   "members": [
+    "act",
+    "actor",
+    "action",
+    "active",
+    "activity"
+   ],
+   "meaningFa": "عمل"
+  },
+  {
+   "level": "A2",
+   "root": "care",
+   "members": [
+    "care",
+    "careful",
+    "careless",
+    "carefully"
+   ],
+   "meaningFa": "مراقبت"
+  },
+  {
+   "level": "A2",
+   "root": "danger",
+   "members": [
+    "danger",
+    "dangerous",
+    "dangerously"
+   ],
+   "meaningFa": "خطر"
+  },
+  {
+   "level": "A2",
+   "root": "decide",
+   "members": [
+    "decide",
+    "decision"
+   ],
+   "meaningFa": "تصمیم"
+  },
+  {
+   "level": "A2",
+   "root": "differ",
+   "members": [
+    "differ",
+    "different",
+    "difference",
+    "differently"
+   ],
+   "meaningFa": "تفاوت"
+  },
+  {
+   "level": "A2",
+   "root": "educate",
+   "members": [
+    "educate",
+    "education",
+    "educational"
+   ],
+   "meaningFa": "آموزش"
+  },
+  {
+   "level": "A2",
+   "root": "happy",
+   "members": [
+    "happy",
+    "happiness",
+    "happily",
+    "unhappy"
+   ],
+   "meaningFa": "شادی"
+  },
+  {
+   "level": "A2",
+   "root": "health",
+   "members": [
+    "health",
+    "healthy",
+    "unhealthy"
+   ],
+   "meaningFa": "سلامتی"
+  },
+  {
+   "level": "A2",
+   "root": "invite",
+   "members": [
+    "invite",
+    "invitation"
+   ],
+   "meaningFa": "دعوت"
+  },
+  {
+   "level": "A2",
+   "root": "music",
+   "members": [
+    "music",
+    "musical",
+    "musician"
+   ],
+   "meaningFa": "موسیقی"
+  },
+  {
+   "level": "A2",
+   "root": "possible",
+   "members": [
+    "possible",
+    "possibly",
+    "possibility",
+    "impossible"
+   ],
+   "meaningFa": "امکان"
+  },
+  {
+   "level": "A2",
+   "root": "travel",
+   "members": [
+    "travel",
+    "traveller",
+    "travelling"
+   ],
+   "meaningFa": "سفر"
+  },
+  {
+   "level": "A2",
+   "root": "use",
+   "members": [
+    "use",
+    "useful",
+    "useless",
+    "user"
+   ],
+   "meaningFa": "استفاده"
+  },
+  {
+   "level": "A2",
+   "root": "visit",
+   "members": [
+    "visit",
+    "visitor"
+   ],
+   "meaningFa": "دیدار"
+  },
+  {
+   "level": "B1",
+   "root": "agree",
+   "members": [
+    "agree",
+    "agreement",
+    "disagree"
+   ],
+   "meaningFa": "موافقت"
+  },
+  {
+   "level": "B1",
+   "root": "believe",
+   "members": [
+    "believe",
+    "belief",
+    "believable"
+   ],
+   "meaningFa": "باور"
+  },
+  {
+   "level": "B1",
+   "root": "compete",
+   "members": [
+    "compete",
+    "competition",
+    "competitor",
+    "competitive"
+   ],
+   "meaningFa": "رقابت"
+  },
+  {
+   "level": "B1",
+   "root": "create",
+   "members": [
+    "create",
+    "creation",
+    "creative",
+    "creativity"
+   ],
+   "meaningFa": "آفرینش"
+  },
+  {
+   "level": "B1",
+   "root": "develop",
+   "members": [
+    "develop",
+    "development",
+    "developer"
+   ],
+   "meaningFa": "توسعه"
+  },
+  {
+   "level": "B1",
+   "root": "employ",
+   "members": [
+    "employ",
+    "employee",
+    "employer",
+    "employment",
+    "unemployed"
+   ],
+   "meaningFa": "استخدام"
+  },
+  {
+   "level": "B1",
+   "root": "express",
+   "members": [
+    "express",
+    "expression",
+    "expressive"
+   ],
+   "meaningFa": "بیان"
+  },
+  {
+   "level": "B1",
+   "root": "imagine",
+   "members": [
+    "imagine",
+    "imagination",
+    "imaginary"
+   ],
+   "meaningFa": "تصور"
+  },
+  {
+   "level": "B1",
+   "root": "improve",
+   "members": [
+    "improve",
+    "improvement"
+   ],
+   "meaningFa": "بهبود"
+  },
+  {
+   "level": "B1",
+   "root": "inform",
+   "members": [
+    "inform",
+    "information",
+    "informative"
+   ],
+   "meaningFa": "اطلاع"
+  },
+  {
+   "level": "B1",
+   "root": "nation",
+   "members": [
+    "nation",
+    "national",
+    "nationality",
+    "international"
+   ],
+   "meaningFa": "ملت"
+  },
+  {
+   "level": "B1",
+   "root": "perform",
+   "members": [
+    "perform",
+    "performance",
+    "performer"
+   ],
+   "meaningFa": "اجرا"
+  },
+  {
+   "level": "B1",
+   "root": "protect",
+   "members": [
+    "protect",
+    "protection",
+    "protective"
+   ],
+   "meaningFa": "محافظت"
+  },
+  {
+   "level": "B1",
+   "root": "science",
+   "members": [
+    "science",
+    "scientist",
+    "scientific"
+   ],
+   "meaningFa": "علم"
+  },
+  {
+   "level": "B1",
+   "root": "succeed",
+   "members": [
+    "succeed",
+    "success",
+    "successful",
+    "successfully"
+   ],
+   "meaningFa": "موفقیت"
+  },
+  {
+   "level": "B2",
+   "root": "analyse",
+   "members": [
+    "analyse",
+    "analysis",
+    "analyst",
+    "analytical"
+   ],
+   "meaningFa": "تحلیل"
+  },
+  {
+   "level": "B2",
+   "root": "assume",
+   "members": [
+    "assume",
+    "assumption"
+   ],
+   "meaningFa": "فرض"
+  },
+  {
+   "level": "B2",
+   "root": "benefit",
+   "members": [
+    "benefit",
+    "beneficial"
+   ],
+   "meaningFa": "سود"
+  },
+  {
+   "level": "B2",
+   "root": "consider",
+   "members": [
+    "consider",
+    "consideration",
+    "considerable",
+    "considerate"
+   ],
+   "meaningFa": "در نظر گرفتن"
+  },
+  {
+   "level": "B2",
+   "root": "economy",
+   "members": [
+    "economy",
+    "economic",
+    "economical",
+    "economist"
+   ],
+   "meaningFa": "اقتصاد"
+  },
+  {
+   "level": "B2",
+   "root": "legal",
+   "members": [
+    "legal",
+    "illegal",
+    "legally",
+    "legalise"
+   ],
+   "meaningFa": "قانون"
+  },
+  {
+   "level": "B2",
+   "root": "persuade",
+   "members": [
+    "persuade",
+    "persuasion",
+    "persuasive"
+   ],
+   "meaningFa": "متقاعد کردن"
+  },
+  {
+   "level": "B2",
+   "root": "rely",
+   "members": [
+    "rely",
+    "reliable",
+    "reliability",
+    "reliance"
+   ],
+   "meaningFa": "اعتماد"
+  },
+  {
+   "level": "C1",
+   "root": "allocate",
+   "members": [
+    "allocate",
+    "allocation"
+   ],
+   "meaningFa": "تخصیص"
+  },
+  {
+   "level": "C1",
+   "root": "coherent",
+   "members": [
+    "coherent",
+    "coherence",
+    "incoherent"
+   ],
+   "meaningFa": "انسجام"
+  },
+  {
+   "level": "C1",
+   "root": "perceive",
+   "members": [
+    "perceive",
+    "perception",
+    "perceptive"
+   ],
+   "meaningFa": "ادراک"
+  }
+ ],
+ "collocations": [
+  {
+   "level": "A1",
+   "en": "have breakfast",
+   "fa": "صبحانه خوردن",
+   "example": "I have breakfast at eight."
+  },
+  {
+   "level": "A1",
+   "en": "take a photo",
+   "fa": "عکس گرفتن",
+   "example": "Can you take a photo of us?"
+  },
+  {
+   "level": "A1",
+   "en": "do homework",
+   "fa": "تکلیف انجام دادن",
+   "example": "The children do their homework."
+  },
+  {
+   "level": "A1",
+   "en": "go shopping",
+   "fa": "خرید رفتن",
+   "example": "We go shopping on Saturday."
+  },
+  {
+   "level": "A1",
+   "en": "make tea",
+   "fa": "چای درست کردن",
+   "example": "I make tea every morning."
+  },
+  {
+   "level": "A1",
+   "en": "have a shower",
+   "fa": "دوش گرفتن",
+   "example": "He has a shower in the evening."
+  },
+  {
+   "level": "A2",
+   "en": "make a mistake",
+   "fa": "اشتباه کردن",
+   "example": "Everybody makes mistakes."
+  },
+  {
+   "level": "A2",
+   "en": "make a decision",
+   "fa": "تصمیم گرفتن",
+   "example": "We have to make a decision today."
+  },
+  {
+   "level": "A2",
+   "en": "take a break",
+   "fa": "استراحت کوتاه کردن",
+   "example": "Let's take a break."
+  },
+  {
+   "level": "A2",
+   "en": "do the dishes",
+   "fa": "ظرف شستن",
+   "example": "I cooked, so you do the dishes."
+  },
+  {
+   "level": "A2",
+   "en": "catch a cold",
+   "fa": "سرما خوردن",
+   "example": "She caught a cold last week."
+  },
+  {
+   "level": "A2",
+   "en": "pay attention",
+   "fa": "توجه کردن",
+   "example": "Please pay attention to the signs."
+  },
+  {
+   "level": "A2",
+   "en": "make friends",
+   "fa": "دوست پیدا کردن",
+   "example": "He makes friends easily."
+  },
+  {
+   "level": "A2",
+   "en": "have a look",
+   "fa": "نگاهی انداختن",
+   "example": "Can I have a look at your ticket?"
+  },
+  {
+   "level": "A2",
+   "en": "heavy rain",
+   "fa": "باران شدید",
+   "example": "There was heavy rain in the night."
+  },
+  {
+   "level": "B1",
+   "en": "do research",
+   "fa": "پژوهش کردن",
+   "example": "She does research on sleep."
+  },
+  {
+   "level": "B1",
+   "en": "make an effort",
+   "fa": "تلاش کردن",
+   "example": "You should make an effort."
+  },
+  {
+   "level": "B1",
+   "en": "take responsibility",
+   "fa": "مسئولیت پذیرفتن",
+   "example": "He took responsibility for the mistake."
+  },
+  {
+   "level": "B1",
+   "en": "keep a promise",
+   "fa": "به قول خود عمل کردن",
+   "example": "My sister always keeps her promises."
+  },
+  {
+   "level": "B1",
+   "en": "make progress",
+   "fa": "پیشرفت کردن",
+   "example": "You are making progress every day."
+  },
+  {
+   "level": "B1",
+   "en": "meet a deadline",
+   "fa": "سر موعد رساندن",
+   "example": "We worked late to meet the deadline."
+  },
+  {
+   "level": "B1",
+   "en": "strong coffee",
+   "fa": "قهوهٔ غلیظ",
+   "example": "I need a strong coffee."
+  },
+  {
+   "level": "B1",
+   "en": "run a business",
+   "fa": "کسب‌وکار اداره کردن",
+   "example": "They run a small business."
+  },
+  {
+   "level": "B2",
+   "en": "draw a conclusion",
+   "fa": "نتیجه گرفتن",
+   "example": "It is too early to draw a conclusion."
+  },
+  {
+   "level": "B2",
+   "en": "raise awareness",
+   "fa": "آگاهی ایجاد کردن",
+   "example": "The campaign raised awareness of the problem."
+  },
+  {
+   "level": "B2",
+   "en": "reach an agreement",
+   "fa": "به توافق رسیدن",
+   "example": "Both sides reached an agreement."
+  },
+  {
+   "level": "B2",
+   "en": "take into account",
+   "fa": "در نظر گرفتن",
+   "example": "We must take the costs into account."
+  },
+  {
+   "level": "C1",
+   "en": "bear in mind",
+   "fa": "به یاد داشتن",
+   "example": "Bear in mind that prices may change."
+  },
+  {
+   "level": "C1",
+   "en": "exert influence",
+   "fa": "نفوذ به کار بردن",
+   "example": "Advertising exerts a strong influence on us."
+  }
+ ],
+ "phrasalVerbs": [
+  {
+   "level": "A1",
+   "en": "get up",
+   "fa": "بیدار شدن و بلند شدن",
+   "example": "What time do you get up?",
+   "situation": "cafe"
+  },
+  {
+   "level": "A1",
+   "en": "sit down",
+   "fa": "نشستن",
+   "example": "Please sit down.",
+   "situation": "doctor"
+  },
+  {
+   "level": "A1",
+   "en": "put on",
+   "fa": "پوشیدن",
+   "example": "Put on your jacket. It is cold.",
+   "situation": "shopping"
+  },
+  {
+   "level": "A1",
+   "en": "come in",
+   "fa": "داخل شدن",
+   "example": "Hello! Please come in.",
+   "situation": "hello"
+  },
+  {
+   "level": "A2",
+   "en": "try on",
+   "fa": "پرو کردن",
+   "example": "Can I try on this jacket?",
+   "situation": "shopping"
+  },
+  {
+   "level": "A2",
+   "en": "look for",
+   "fa": "دنبال چیزی گشتن",
+   "example": "I am looking for the station.",
+   "situation": "directions"
+  },
+  {
+   "level": "A2",
+   "en": "get on",
+   "fa": "سوار شدن",
+   "example": "We got on the bus at the corner.",
+   "situation": "train"
+  },
+  {
+   "level": "A2",
+   "en": "get off",
+   "fa": "پیاده شدن",
+   "example": "Get off at the next stop.",
+   "situation": "train"
+  },
+  {
+   "level": "A2",
+   "en": "lie down",
+   "fa": "دراز کشیدن",
+   "example": "Please lie down for a moment.",
+   "situation": "doctor"
+  },
+  {
+   "level": "A2",
+   "en": "pick up",
+   "fa": "برداشتن، دنبال کسی رفتن",
+   "example": "I will pick you up at the station.",
+   "situation": "directions"
+  },
+  {
+   "level": "A2",
+   "en": "turn off",
+   "fa": "خاموش کردن",
+   "example": "Turn off the light, please.",
+   "situation": ""
+  },
+  {
+   "level": "A2",
+   "en": "find out",
+   "fa": "فهمیدن",
+   "example": "I want to find out the price.",
+   "situation": "shopping"
+  },
+  {
+   "level": "B1",
+   "en": "give up",
+   "fa": "دست کشیدن، تسلیم شدن",
+   "example": "Don't give up so quickly.",
+   "situation": ""
+  },
+  {
+   "level": "B1",
+   "en": "look after",
+   "fa": "مراقبت کردن",
+   "example": "Who looks after the children?",
+   "situation": ""
+  },
+  {
+   "level": "B1",
+   "en": "run out of",
+   "fa": "تمام کردن (موجودی)",
+   "example": "We have run out of milk.",
+   "situation": "cafe"
+  },
+  {
+   "level": "B1",
+   "en": "put off",
+   "fa": "عقب انداختن",
+   "example": "They put off the meeting.",
+   "situation": ""
+  },
+  {
+   "level": "B1",
+   "en": "get along with",
+   "fa": "کنار آمدن با",
+   "example": "I get along with my neighbours.",
+   "situation": "hello"
+  },
+  {
+   "level": "B1",
+   "en": "set up",
+   "fa": "راه انداختن",
+   "example": "She set up her own company.",
+   "situation": ""
+  },
+  {
+   "level": "B2",
+   "en": "carry out",
+   "fa": "انجام دادن",
+   "example": "They carried out a survey.",
+   "situation": ""
+  },
+  {
+   "level": "B2",
+   "en": "come up with",
+   "fa": "به فکر رسیدن",
+   "example": "Who came up with this idea?",
+   "situation": ""
+  },
+  {
+   "level": "B2",
+   "en": "turn down",
+   "fa": "رد کردن",
+   "example": "He turned down the offer.",
+   "situation": ""
+  },
+  {
+   "level": "C1",
+   "en": "account for",
+   "fa": "توضیح دادن، تشکیل دادن",
+   "example": "How do you account for the difference?",
+   "situation": ""
+  }
+ ],
+ "idioms": [
+  {
+   "level": "A2",
+   "en": "a piece of cake",
+   "fa": "مثل آب خوردن",
+   "example": "The test was a piece of cake."
+  },
+  {
+   "level": "A2",
+   "en": "in a hurry",
+   "fa": "عجله داشتن",
+   "example": "I can't talk now, I am in a hurry."
+  },
+  {
+   "level": "B1",
+   "en": "once in a blue moon",
+   "fa": "سالی یک بار، خیلی به‌ندرت",
+   "example": "We eat out once in a blue moon."
+  },
+  {
+   "level": "B1",
+   "en": "break the ice",
+   "fa": "یخ را شکستن",
+   "example": "A joke helped to break the ice."
+  },
+  {
+   "level": "B1",
+   "en": "under the weather",
+   "fa": "ناخوش",
+   "example": "I am feeling a bit under the weather."
+  },
+  {
+   "level": "B1",
+   "en": "hit the books",
+   "fa": "سخت درس خواندن",
+   "example": "The exam is on Monday, so I have to hit the books."
+  },
+  {
+   "level": "B1",
+   "en": "cost an arm and a leg",
+   "fa": "خیلی گران بودن",
+   "example": "This phone cost an arm and a leg."
+  },
+  {
+   "level": "B1",
+   "en": "keep an eye on",
+   "fa": "حواس به چیزی بودن",
+   "example": "Can you keep an eye on my bag?"
+  },
+  {
+   "level": "B1",
+   "en": "get cold feet",
+   "fa": "جا زدن",
+   "example": "He got cold feet before the wedding."
+  },
+  {
+   "level": "B2",
+   "en": "let the cat out of the bag",
+   "fa": "راز را لو دادن",
+   "example": "She let the cat out of the bag about the party."
+  },
+  {
+   "level": "B2",
+   "en": "the ball is in your court",
+   "fa": "نوبت توست که تصمیم بگیری",
+   "example": "I made an offer. Now the ball is in your court."
+  },
+  {
+   "level": "B2",
+   "en": "call it a day",
+   "fa": "کار را تمام کردن برای امروز",
+   "example": "It is late. Let's call it a day."
+  },
+  {
+   "level": "B2",
+   "en": "on the same page",
+   "fa": "هم‌نظر بودن",
+   "example": "Before we start, we should be on the same page."
+  },
+  {
+   "level": "C1",
+   "en": "bite the bullet",
+   "fa": "دندان روی جگر گذاشتن",
+   "example": "We had to bite the bullet and sell the car."
+  },
+  {
+   "level": "C1",
+   "en": "a blessing in disguise",
+   "fa": "خیری در لباس شر",
+   "example": "Losing that job was a blessing in disguise."
+  }
+ ]
+}

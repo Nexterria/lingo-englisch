@@ -30,7 +30,12 @@ import {
   type LessonWord,
   type Lexicon,
 } from "./known-words";
-import { chooseMeaning, loadFrequency, loadMeaningOverrides } from "./meanings";
+import {
+  chooseMeaning,
+  loadExcludedWords,
+  loadFrequency,
+  loadMeaningOverrides,
+} from "./meanings";
 import { patternSentences } from "./sentence-patterns";
 import type { SentencePair } from "./tatoeba";
 import { loadWiktionary } from "./wiktionary";
@@ -94,6 +99,8 @@ export type Word = {
   source: string;
   originalId: string | null;
   validationStatus: "unverified";
+  /** in the dictionary, but not taught (excluded-words.csv) */
+  noLesson?: boolean;
 };
 
 const POS_FA: Record<string, string> = {
@@ -148,6 +155,12 @@ export const loadCefrj = async (refresh: boolean) => {
   return levels;
 };
 
+/** openjam's examples belong to a meaning, not to a word: the one for
+    "lazy" is about "faineant kings". Only sentences with the word help. */
+const hasWord = (sentence: string | null, forms: string[]) =>
+  !!sentence &&
+  forms.some((f) => new RegExp(`\\b${escapeRegExp(f)}\\b`, "i").test(sentence));
+
 export const loadWords = async (maxLevel: string, refresh: boolean) => {
   const [
     words,
@@ -168,6 +181,7 @@ export const loadWords = async (maxLevel: string, refresh: boolean) => {
   ]);
   const wiktionary = await loadWiktionary();
   const overrides = loadMeaningOverrides();
+  const excluded = loadExcludedWords();
   const freq = loadFrequency();
 
   const faBySense = new Map(translations.map((t) => [t.sense_id, t]));
@@ -209,7 +223,10 @@ export const loadWords = async (maxLevel: string, refresh: boolean) => {
       withFa.find((x) => x.part_of_speech === choice?.pos) ??
       [...withFa].sort((a, b) => a.sense_order - b.sense_order)[0];
     if (!sense || !choice) continue;
-    const fa = faBySense.get(sense.id);
+    // a correction without a matching sense: nothing else of openjam fits
+    const own = choice.source === "override" ? overrides.get(key) : undefined;
+    const fits = !own || choice.senseIndex >= 0;
+    const fa = fits ? faBySense.get(sense.id) : undefined;
 
     const profile = localProfiles.get(w.english.toLowerCase());
     const cefrLevel = cefrj.get(w.english.toLowerCase());
@@ -222,6 +239,7 @@ export const loadWords = async (maxLevel: string, refresh: boolean) => {
     const category = TOPIC_ORDER.find((slug) => cats.has(slug)) ?? "abstract";
 
     const phon = phonBy.get(w.id);
+    const wordForms = formsBy.get(w.id) ?? [];
     result.push({
       id: w.id,
       english: w.english,
@@ -233,16 +251,20 @@ export const loadWords = async (maxLevel: string, refresh: boolean) => {
       meaningFa: choice.fa,
       otherMeaningsFa: choice.others,
       meaningSource: choice.source,
-      definitionEn: sense.definition_en,
-      exampleEn: sense.example_en,
-      exampleFa: fa?.example ?? null,
+      definitionEn: fits ? sense.definition_en : "",
+      exampleEn:
+        own?.example ??
+        (fits && hasWord(sense.example_en, [w.english, ...wordForms])
+          ? sense.example_en
+          : null),
+      exampleFa: own?.example ? null : (fa?.example ?? null),
       exampleTranslationFa: null,
       emoji:
         sense.part_of_speech === "noun" && TOPICS[category]?.concrete
           ? emojiFor(w.english)
           : null,
       rank: w.frequency_rank ?? 999_999,
-      forms: formsBy.get(w.id) ?? [],
+      forms: wordForms,
       source: profile?.source ?? (cefrLevel ? "cefrj" : "openjam"),
       originalId: profile?.originalId
         ? `${profile.source}:${profile.originalId}`
@@ -250,6 +272,7 @@ export const loadWords = async (maxLevel: string, refresh: boolean) => {
           ? `cefrj:${w.english.toLowerCase()}`
           : `openjam:${w.id}`,
       validationStatus: "unverified",
+      ...(excluded.has(key) ? { noLesson: true } : {}),
     });
   }
 
@@ -413,11 +436,21 @@ export const planLessons = (
     list: Word[],
     basics: boolean
   ) =>
-    chunk(list, wordsPerLesson).map((lessonWords, index) => ({
+    // A1 is already in use: leave gaps instead of moving every later word
+    // into another lesson. The other levels are divided without them.
+    (level === "A1"
+      ? chunk(list, wordsPerLesson).map((c) => c.filter((w) => !w.noLesson))
+      : chunk(
+          list.filter((w) => !w.noLesson),
+          wordsPerLesson
+        )
+    )
+      .filter((lessonWords) => lessonWords.length > 0)
+      .map((lessonWords, index) => ({
       level,
       category,
       basics,
-      list,
+      list: list.filter((w) => !w.noLesson),
       words: lessonWords,
       index,
       lesson: `${index + 1}. ${lessonWords.map((w) => w.english).join(", ")}`,
@@ -483,7 +516,7 @@ const sourceOf = (p: SentencePair) => p.origin ?? "lingo-pattern";
  * the lesson has fewer exercises.
  */
 export const buildVocabularyLessons = (
-  words: Word[],
+  allWords: Word[],
   {
     course,
     lexicon,
@@ -503,8 +536,10 @@ export const buildVocabularyLessons = (
   }
 ) => {
   const lessons: MixedLesson[] = [];
-  const plans = planLessons(words, planOptions);
+  const plans = planLessons(allWords, planOptions);
   const vocabularies = planVocabularies(plans, ownLessons);
+  // words that are not taught are no wrong answers and no synonyms either
+  const words = allWords.filter((w) => !w.noLesson);
 
   // all classes of a spelling ("clean": verb and adjective)
   const classes = new Map<string, Set<string>>();

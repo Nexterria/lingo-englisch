@@ -8,7 +8,7 @@ import { locale } from "@/lib/i18n";
  * isolated, so punctuation and blanks ("I ___ a student.") stay in place.
  */
 const LATIN_RUN =
-  /([/A-Za-zÄÖÜäöüßæðθŋɐ-ʯˈˌː][A-Za-zÄÖÜäöüßæðθŋɐ-ʯˈˌː0-9'’_\-–\s/.,!?]*[A-Za-zÄÖÜäöüßæðθŋɐ-ʯː0-9_.!?/]|[A-Za-z])/g;
+  /((?:[0-9]+\. )?[/A-Za-zÄÖÜäöüßæðθŋɐ-ʯˈˌː][A-Za-zÄÖÜäöüßæðθŋɐ-ʯˈˌː0-9'’_\-–\s/.,:!?]*[A-Za-zÄÖÜäöüßæðθŋɐ-ʯː0-9_.!?/]|[A-Za-z])/g;
 const PERSIAN_RUN = /([؀-ۿ‌][؀-ۿ‌\s،؛؟!.:«»()۰-۹0-9\-]*[؀-ۿ‌؟!.»)]|[؀-ۿ])/g;
 
 type MixedTextProps = {

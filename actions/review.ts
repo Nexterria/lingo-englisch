@@ -4,12 +4,13 @@ import { and, eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 
 import db from "@/db/drizzle";
-import { recordDailyActivity } from "@/db/daily-activity";
+import { givePoints } from "@/db/daily-activity";
 import { createWordReview } from "@/db/reviews";
-import { reviews, words } from "@/db/schema";
+import { reviews, userMistakes, words } from "@/db/schema";
 import { auth } from "@/lib/auth";
 import { scheduleReview } from "@/lib/srs";
 import { isDateKey } from "@/lib/daily-date";
+import { dueText } from "@/lib/word-review";
 
 export const addWordToReview = async (wordId: number) => {
   const { userId } = await auth();
@@ -27,31 +28,42 @@ export const addWordToReview = async (wordId: number) => {
   return { success: true };
 };
 
+const REVIEW_XP = 5;
+
+/** One card of the review: a word, an exercise or an own mistake. */
 export const recordReviewAnswer = async (
   reviewId: number,
   correct: boolean,
-  localDate: string
+  localDate: string,
+  kind: "word" | "mistake" = "word"
 ) => {
   const { userId } = await auth();
   if (!userId) throw new Error("Unauthorized.");
   if (!isDateKey(localDate)) throw new Error("Invalid local date.");
 
-  const review = await db.query.reviews.findFirst({
-    where: and(eq(reviews.id, reviewId), eq(reviews.userId, userId)),
-  });
-  if (!review) throw new Error("Review card not found.");
+  const table = kind === "mistake" ? userMistakes : reviews;
+  const [card] = await db
+    .select({
+      ease: table.ease,
+      intervalDays: table.intervalDays,
+      reps: table.reps,
+      lapses: table.lapses,
+    })
+    .from(table)
+    .where(and(eq(table.id, reviewId), eq(table.userId, userId)));
+  if (!card) throw new Error("Review card not found.");
 
-  const result = scheduleReview(review, correct ? 4 : 1);
+  const result = scheduleReview(card, correct ? 4 : 1);
   await db
-    .update(reviews)
+    .update(table)
     .set({
       ease: result.ease,
       intervalDays: result.intervalDays,
-      dueAt: result.dueAt.toISOString(),
+      dueAt: dueText(result),
       reps: result.reps,
       lapses: result.lapses,
-      lastResult: result.lastResult,
+      ...(kind === "word" ? { lastResult: result.lastResult } : {}),
     })
-    .where(eq(reviews.id, reviewId));
-  if (correct) await recordDailyActivity(userId, localDate, { reviews: 1 });
+    .where(eq(table.id, reviewId));
+  if (correct) await givePoints(userId, localDate, REVIEW_XP, { reviews: 1 });
 };

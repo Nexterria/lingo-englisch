@@ -18,7 +18,7 @@ export const QuestionBubble = ({
 }: QuestionBubbleProps) => {
   return (
     <div className="mb-6 flex items-center gap-x-4">
-      <span className="inline-flex h-10 w-10 items-center justify-center rounded-full border-2 border-brand-200 bg-brand-50 text-brand-700 dark:border-brand-500 dark:bg-brand-50/20 dark:text-brand-200 lg:h-14 lg:w-14">
+      <span className="inline-flex h-10 w-10 items-center justify-center rounded-full border-2 border-brand-200 bg-brand-50 text-brand-700 lg:h-14 lg:w-14">
         <MessageSquareText className="h-5 w-5 lg:h-7 lg:w-7" />
       </span>
 
@@ -28,7 +28,7 @@ export const QuestionBubble = ({
           <button
             type="button"
             onClick={() => speakEnglish(question)}
-            className="ms-2 inline-flex align-middle text-brand-500 hover:opacity-75"
+            className="-my-3 ms-1 inline-flex h-11 w-11 items-center justify-center align-middle text-brand-500 hover:opacity-75"
             aria-label={t.lesson.listen}
           >
             <Volume2 className="h-5 w-5" />

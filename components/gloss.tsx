@@ -15,7 +15,9 @@ import {
 import { createPortal } from "react-dom";
 
 import { Volume2 } from "lucide-react";
+import { toast } from "sonner";
 
+import { noteWord } from "@/actions/notebook";
 import { MixedText } from "@/components/mixed-text";
 import {
   normalizeWord,
@@ -24,10 +26,13 @@ import {
   type Glossary,
 } from "@/lib/gloss-tokens";
 import { locale, t } from "@/lib/i18n";
+import { p } from "@/lib/i18n/practice";
 import { pronounce } from "@/lib/speech";
 import { cn } from "@/lib/utils";
 
 type GlossState = {
+  /** words can be put in the notebook (reading) */
+  notable: boolean;
   glossary: Glossary;
   openId: string | null;
   setOpenId: Dispatch<SetStateAction<string | null>>;
@@ -38,14 +43,16 @@ const GlossContext = createContext<GlossState | null>(null);
 /** Makes the word hints available to every <GlossText> inside. */
 export const GlossaryProvider = ({
   glossary,
+  notable = false,
   children,
 }: {
   glossary: Glossary;
+  notable?: boolean;
   children: ReactNode;
 }) => {
   const [openId, setOpenId] = useState<string | null>(null);
   return (
-    <GlossContext.Provider value={{ glossary, openId, setOpenId }}>
+    <GlossContext.Provider value={{ glossary, notable, openId, setOpenId }}>
       {children}
     </GlossContext.Provider>
   );
@@ -56,6 +63,25 @@ const POS: Record<string, string> = {
   verb: t.gloss.verb,
   adjective: t.gloss.adjective,
   adverb: t.gloss.adverb,
+};
+
+const NoteButton = ({ term }: { term: string }) => {
+  const [noted, setNoted] = useState(false);
+  return (
+    <button
+      type="button"
+      disabled={noted}
+      onClick={(e) => {
+        e.stopPropagation();
+        noteWord(term)
+          .then(() => setNoted(true))
+          .catch(() => toast.error(t.errors.generic));
+      }}
+      className="mt-2 min-h-11 w-full rounded-lg bg-lingo-primarySoft px-3 text-start text-sm font-bold text-brand-700"
+    >
+      {noted ? `✓ ${p.reading.noted}` : `+ ${p.reading.note}`}
+    </button>
+  );
 };
 
 export const GlossEntryView = ({ entry }: { entry: GlossEntry }) => (
@@ -78,7 +104,7 @@ export const GlossEntryView = ({ entry }: { entry: GlossEntry }) => (
           e.stopPropagation();
           pronounce(entry.term, entry.audioUrl);
         }}
-        className="ms-auto rounded-full p-1 text-brand-500 hover:bg-brand-50 dark:hover:bg-accent"
+        className="ms-auto rounded-full p-1 text-brand-500 hover:bg-brand-50"
         aria-label={`${t.lesson.listen}: ${entry.term}`}
       >
         <Volume2 className="h-4 w-4" />
@@ -192,9 +218,9 @@ const GlossWord = ({
         aria-expanded={open}
         className={cn(
           "cursor-help rounded underline decoration-dotted decoration-2 underline-offset-[6px] [font:inherit]",
-          "decoration-slate-400 hover:decoration-brand-500",
+          "decoration-input hover:decoration-brand-500",
           open &&
-            "bg-brand-50 text-brand-700 decoration-brand-500 dark:bg-white/15 dark:text-white"
+            "bg-brand-50 text-brand-700 decoration-brand-500"
         )}
       >
         {text}
@@ -210,11 +236,14 @@ const GlossWord = ({
             className="fixed z-[100] block w-max min-w-[12rem] whitespace-normal pt-2 text-start text-sm font-normal normal-case"
           >
             <span
-              className="block divide-y rounded-xl border-2 bg-white p-3 leading-normal text-neutral-800 shadow-lg dark:bg-card dark:text-card-foreground"
+              className="block divide-y rounded-xl border border-border bg-card p-3 leading-normal text-foreground shadow-lg"
               dir={locale.dir}
             >
               {entries.map((entry) => (
-                <GlossEntryView key={entry.term} entry={entry} />
+                <div key={entry.term} className="py-2 first:pt-0 last:pb-0">
+                  <GlossEntryView entry={entry} />
+                  {ctx.notable && <NoteButton term={entry.term} />}
+                </div>
               ))}
             </span>
           </span>,

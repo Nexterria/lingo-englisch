@@ -3,6 +3,7 @@ import Image from "next/image";
 
 import { Progress } from "@/components/ui/progress";
 import { formatNumber, t } from "@/lib/i18n";
+import { p } from "@/lib/i18n/practice";
 import { useExitModal } from "@/store/use-exit-modal";
 
 type HeaderProps = {
@@ -29,16 +30,20 @@ export const Header = ({
         : "";
 
   return (
-    <header className="mx-auto flex w-full max-w-[1140px] items-center justify-between gap-x-7 px-10 pt-[20px] lg:pt-[50px]">
-      <X
+    <header className="mx-auto flex w-full max-w-[1140px] items-center justify-between gap-x-3 px-4 pt-3 sm:gap-x-7 lg:px-10 lg:pt-8">
+      <button
+        type="button"
         onClick={open}
-        className="cursor-pointer text-slate-500 transition hover:opacity-75"
-      />
+        aria-label={p.practice.quit}
+        className="-ms-2 flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-muted-foreground hover:bg-accent"
+      >
+        <X className="h-7 w-7" aria-hidden />
+      </button>
 
-      <Progress value={percentage} />
+      <Progress value={percentage} aria-label={p.practice.title} className="h-3" />
 
-      <div className="flex items-center gap-3">
-        <div className="relative flex items-center rounded-full border-2 border-amber-300 bg-amber-50 px-3 py-1 font-bold text-amber-700 dark:border-amber-500/60 dark:bg-amber-500/10 dark:text-amber-200">
+      <div className="flex shrink-0 items-center gap-2 sm:gap-3">
+        <div className="relative flex items-center rounded-full border border-lingo-gold bg-lingo-goldSoft px-3 py-1 font-bold text-lingo-goldForeground">
           <Image
             src="/points.svg"
             height={22}
@@ -55,7 +60,7 @@ export const Header = ({
         </div>
 
         <div
-          className={`flex items-center rounded-full border-2 border-rose-300 bg-rose-50 px-3 py-1 font-bold text-rose-600 dark:border-rose-500/60 dark:bg-rose-500/10 dark:text-rose-200 ${heartClass}`}
+          className={`flex items-center rounded-full border border-lingo-danger bg-lingo-dangerSoft px-3 py-1 font-bold text-lingo-dangerForeground ${heartClass}`}
         >
           <Image
             src="/heart.svg"

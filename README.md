@@ -74,6 +74,15 @@ the same Persian meaning counts (انسان: person, human, individual). In gap
 texts the wrong answers are of another word class, so only one answer fits
 ("six ___ on the bus": men, not handsome).
 
+**Corrected meanings:** the free dictionary often lists a rare sense first
+("pm" as post-mortem). `content/meaning-overrides.csv` fixes the part of
+speech, meaning and example of such words; `content/excluded-words.csv` keeps
+names, abbreviations and rude words out of the lessons (`lessons`) or out of
+the app (`all`). `pnpm content:check-meanings --level B2` lets a free AI model
+read the meanings a second time and writes hints to
+`content/generated/meaning-suggestions-B2.jsonl`. It changes nothing: the
+hints are often wrong, so copy only the good ones by hand.
+
 **Hearts:** a wrong answer costs a heart, a correct one gives 10 points and
 a heart back (up to 5). With 0 hearts you can keep learning.
 
@@ -148,6 +157,7 @@ changes can also be made in the browser under `/admin`.
 | `pnpm content:import` | Download free word lists and prepare grammar files in `content/generated/` |
 | `pnpm content:sentences` | Optional: let a free AI model write missing sentences |
 | `pnpm content:report` | Check the sentences of the lessons, count them by source |
+| `pnpm content:check-meanings` | Optional: let a free AI model look for wrong meanings (hints only) |
 | `pnpm db:setup` | Create tables and load `content/lessons.csv` plus `content/generated/` |
 | `pnpm db:seed` | Reload content, keeps your progress (`--reset` deletes it) |
 | `pnpm progress:backup` | Save your progress to `backups/progress-latest.json` |
@@ -210,6 +220,38 @@ need a review to `content/generated/validation-report.json`.
 (default), `unverified` (hides `needs_review`) or `verified` (only checked
 content). Content that the importer makes from rules or patterns (sources
 `lingo-grammar`, `lingo-pattern`) is never marked `verified` on its own.
+
+## Daily mission, review, missions, games, city
+
+- **Tagesmission** (`/learn`): one button for about 10 minutes: review, a new
+  lesson, then use your English.
+- **Review** (`/review`): every learned word comes back after 1, 6 and then
+  more and more days, first to recognise, later to hear and to write. A wrong
+  card comes again at the end of the round.
+- **Your mistakes:** corrections from the chat and the missions become review
+  exercises from the next day on. For this, the AI provider reads your chat
+  messages a second time.
+- **Missionen** (`/missions`): the AI plays the other person (café, doctor,
+  flat …); you win by reaching the goals in English. Needs an AI key.
+- **Spiele** (`/games`): 60-second blitz, listening duel and one boss per
+  topic, with your own words.
+- **Meine Stadt** (`/city`): grows with every word you really kept (review
+  interval of 15 days or more).
+
+## Practice, situations, notebooks, statistics
+
+- **Üben** (`/practice`): reading, listening, speaking and grammar. Works
+  without AI. Every answer is kept in `exercise_attempts`.
+- **Situationen** (`/situations`): branching dialogues, checked without AI.
+- **Hefte** (`/notebook`): own words, mistakes, diary, word families, phrases.
+- **Statistik** (`/stats`): only saved results.
+- Speech recognition and recording need https (browser rule). Without it the
+  learner compares and decides.
+- The texts in `content/practice/` were written by an AI and are marked
+  `unverified`. See `docs/CONTENT_STRATEGY.md`.
+
+Tables are updated by `scripts/migrate.ts` (part of `pnpm db:setup`), not by
+`drizzle-kit push`. More in `docs/`.
 
 ## Vocabulary quiz and AI chat
 

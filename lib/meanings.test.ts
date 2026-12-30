@@ -7,6 +7,7 @@ import { test } from "node:test";
 import { parseResponse, requestBody } from "../scripts/import/google-translate";
 import {
   chooseMeaning,
+  loadExcludedWords,
   commonness,
   loadMeaningOverrides,
 } from "../scripts/import/meanings";
@@ -82,6 +83,7 @@ test("reads the corrections file", () => {
   assert.deepEqual(loadMeaningOverrides(file).get("lazy"), {
     pos: "adjective",
     fa: "تنبل",
+    example: undefined,
   });
 });
 
@@ -208,4 +210,41 @@ test("Persian dictionary read the other way round", () => {
     "arrive",
     "house",
   ]);
+});
+
+test("the correction files are clean", () => {
+  const overrides = loadMeaningOverrides();
+  assert.ok(overrides.size > 1000);
+  for (const [word, { fa, pos, example }] of overrides) {
+    assert.ok(pos, word);
+    // no Latin, Cyrillic or other letters in a Persian meaning
+    // (the base form in brackets is allowed: "(گذشتهٔ fall)")
+    const persian = fa.replace(/\((گذشتهٔ|جمع) [a-z]+\)/, "");
+    assert.match(persian, /^[\u0600-\u06FF\u200c\s().؟]+$/, word);
+    if (example)
+      assert.match(example.toLowerCase(), new RegExp(`\\b${word}`), word);
+  }
+  const excluded = loadExcludedWords();
+  assert.equal(excluded.get("john"), "all");
+  // rude words stay in the dictionary, but not in the lessons
+  assert.equal(excluded.get("bum"), "lessons");
+});
+
+test("a correction decides about the part of speech, too", () => {
+  const c = chooseMeaning({
+    senses: [{ pos: "noun", fa: "هلیوم", index: 0 }] as never,
+    override: { pos: "pronoun", fa: "او" },
+  })!;
+  assert.deepEqual([c.pos, c.fa, c.senseIndex], ["pronoun", "او", -1]);
+});
+
+test("rude side meanings are left out", () => {
+  const c = chooseMeaning({
+    senses: [
+      { pos: "noun", fa: "قورباغه", order: 0 },
+      { pos: "noun", fa: "فرانسوی‌تبار", order: 1 },
+      { pos: "noun", fa: "دوزیست", order: 2 },
+    ],
+  })!;
+  assert.deepEqual(c.others, ["دوزیست"]);
 });

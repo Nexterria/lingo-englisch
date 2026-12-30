@@ -20,7 +20,7 @@ type ChallengeProps = {
 };
 
 const PairBadge = ({ n }: { n: number }) => (
-  <span className="me-2 inline-flex h-6 w-6 items-center justify-center rounded-full bg-sky-500 text-xs font-bold text-white">
+  <span className="me-2 inline-flex h-6 w-6 items-center justify-center rounded-full bg-lingo-info text-xs font-bold text-white">
     {n}
   </span>
 );
@@ -71,7 +71,7 @@ export const Challenge = ({
         disabled={disabled || status !== "none"}
         aria-label={t.lesson.typeAnswer}
         placeholder={t.lesson.typeAnswer}
-        className="w-full rounded-2xl border-2 border-b-4 bg-white px-5 py-4 text-lg text-neutral-800 outline-none focus:border-brand-500 dark:bg-card dark:text-card-foreground"
+        className="w-full rounded-2xl border-2 border-b-4 bg-card px-5 py-4 text-lg text-foreground outline-none focus:border-brand-500"
       />
     );
 
@@ -113,7 +113,7 @@ export const Challenge = ({
                   JSON.stringify(selectedIds.filter((id) => id !== option.id))
                 )
               }
-              className="rounded-lg border-2 border-b-4 bg-white px-3 py-2 font-semibold dark:bg-card"
+              className="rounded-lg border-2 border-b-4 bg-card px-3 py-2 font-semibold"
               aria-label={`${option.text}, ${t.lesson.removeTile}`}
             >
               {option.text}
@@ -129,7 +129,7 @@ export const Challenge = ({
               onClick={() =>
                 onResponseChange(JSON.stringify([...selectedIds, option.id]))
               }
-              className="rounded-lg border-2 border-b-4 bg-white px-3 py-2 font-semibold hover:bg-slate-50 dark:bg-card dark:hover:bg-accent"
+              className="rounded-lg border-2 border-b-4 bg-card px-3 py-2 font-semibold hover:bg-muted"
             >
               {option.text}
             </button>
@@ -190,12 +190,12 @@ export const Challenge = ({
                   setSelectedEnglishId(option.id);
                 }}
                 className={cn(
-                  "min-h-14 rounded-xl border-2 border-b-4 bg-white p-2 text-start font-semibold dark:bg-card",
+                  "min-h-14 rounded-xl border-2 border-b-4 bg-card p-2 text-start font-semibold",
                   selectedEnglishId === option.id &&
                     "border-brand-500 bg-brand-50 text-brand-700",
                   isMatched &&
                     selectedEnglishId !== option.id &&
-                    "border-sky-300 bg-sky-50 text-sky-800 dark:bg-sky-950 dark:text-sky-100"
+                    "border-lingo-info bg-lingo-infoSoft text-lingo-infoForeground"
                 )}
                 dir="ltr"
                 lang="en"
@@ -223,9 +223,9 @@ export const Challenge = ({
                 disabled={disabled || status !== "none"}
                 onClick={() => match(option.id)}
                 className={cn(
-                  "min-h-14 rounded-xl border-2 border-b-4 bg-white p-2 text-start dark:bg-card",
+                  "min-h-14 rounded-xl border-2 border-b-4 bg-card p-2 text-start",
                   isMatched &&
-                    "border-sky-300 bg-sky-50 text-sky-800 dark:bg-sky-950 dark:text-sky-100"
+                    "border-lingo-info bg-lingo-infoSoft text-lingo-infoForeground"
                 )}
                 dir="rtl"
                 lang="fa"

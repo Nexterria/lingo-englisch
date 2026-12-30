@@ -31,7 +31,7 @@ export const UserProgress = ({
       </Link>
 
       <Link href="/shop" prefetch>
-        <Button variant="ghost" className="text-orange-500">
+        <Button variant="ghost" className="text-lingo-gold">
           <Image
             src="/points.svg"
             height={28}
@@ -44,7 +44,7 @@ export const UserProgress = ({
       </Link>
 
       <Link href="/shop" prefetch>
-        <Button variant="ghost" className="text-rose-500">
+        <Button variant="ghost" className="text-lingo-danger">
           <Image
             src="/heart.svg"
             height={22}

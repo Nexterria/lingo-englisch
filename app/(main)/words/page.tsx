@@ -1,12 +1,13 @@
 import { and, asc, eq, ilike, or, sql } from "drizzle-orm";
 import Link from "next/link";
 
-import { FeedWrapper } from "@/components/feed-wrapper";
+import { Page } from "@/components/ui/page-header";
 import {
   GlossaryProvider,
   GlossEntryView,
   GlossText,
 } from "@/components/gloss";
+import { chipClass, fieldClass } from "@/components/ui/field";
 import db from "@/db/drizzle";
 import { words } from "@/db/schema";
 import { normalizeWord } from "@/lib/gloss-tokens";
@@ -74,9 +75,8 @@ const WordsPage = async ({ searchParams }: WordsPageProps) => {
   };
 
   return (
-    <div className="px-6">
-      <FeedWrapper>
-        <h1 className="text-2xl font-bold text-neutral-800">{t.words.title}</h1>
+    <Page>
+        <h1 className="text-2xl font-extrabold sm:text-3xl">{t.words.title}</h1>
         <p className="mb-6 text-muted-foreground">{t.words.subtitle}</p>
 
         <form action="/words" className="mb-4 flex flex-wrap gap-2">
@@ -86,7 +86,7 @@ const WordsPage = async ({ searchParams }: WordsPageProps) => {
             name="q"
             defaultValue={q}
             placeholder={t.words.search}
-            className="w-full min-w-0 flex-1 rounded-xl border-2 border-slate-200 bg-transparent px-4 py-2 outline-none focus:border-brand-400"
+            className={cn(fieldClass, "min-w-0 flex-1")}
           />
         </form>
 
@@ -98,12 +98,7 @@ const WordsPage = async ({ searchParams }: WordsPageProps) => {
             <Link
               key={l ?? "all"}
               href={link({ level: l })}
-              className={cn(
-                "shrink-0 whitespace-nowrap rounded-xl border-2 px-3 py-1 text-sm font-bold",
-                level === l
-                  ? "border-brand-500 bg-brand-50 text-brand-600"
-                  : "border-slate-200 text-slate-500 hover:bg-slate-50"
-              )}
+              className={cn(chipClass(level === l), "shrink-0")}
             >
               {l ?? t.words.allLevels}
             </Link>
@@ -113,12 +108,7 @@ const WordsPage = async ({ searchParams }: WordsPageProps) => {
         <div className="-mx-6 mb-6 flex gap-1.5 overflow-x-auto px-6 pb-2 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 sm:pb-0">
           <Link
             href={link({ topic: undefined })}
-            className={cn(
-              "shrink-0 whitespace-nowrap rounded-full border px-3 py-1 text-sm",
-              !topic
-                ? "border-brand-500 bg-brand-50 text-brand-600"
-                : "border-slate-200 text-slate-500"
-            )}
+            className={cn(chipClass(!topic), "shrink-0")}
           >
             {t.words.allTopics}
           </Link>
@@ -126,12 +116,7 @@ const WordsPage = async ({ searchParams }: WordsPageProps) => {
             <Link
               key={slug}
               href={link({ topic: slug })}
-              className={cn(
-                "shrink-0 whitespace-nowrap rounded-full border px-3 py-1 text-sm",
-                topic === slug
-                  ? "border-brand-500 bg-brand-50 text-brand-600"
-                  : "border-slate-200 text-slate-500 hover:bg-slate-50"
-              )}
+              className={cn(chipClass(topic === slug), "shrink-0")}
             >
               {locale.lang === "fa" ? info.fa : info.de}
             </Link>
@@ -139,8 +124,8 @@ const WordsPage = async ({ searchParams }: WordsPageProps) => {
         </div>
 
         {found.length > 0 && (
-          <section className="dark:border-brand-800 dark:bg-brand-950/30 mb-6 rounded-2xl border-2 border-brand-200 bg-brand-50/50 p-4">
-            <p className="mb-2 text-xs font-bold uppercase tracking-wide text-brand-600">
+          <section className="mb-6 rounded-2xl border-2 border-brand-200 bg-brand-50/50 p-4">
+            <p className="mb-2 text-xs font-bold text-brand-600">
               {t.words.lookup}
             </p>
             <div className="divide-y">
@@ -160,7 +145,7 @@ const WordsPage = async ({ searchParams }: WordsPageProps) => {
         )}
 
         <GlossaryProvider glossary={glossary}>
-          <ul className="divide-y-2 divide-slate-100 rounded-2xl border-2">
+          <ul className="divide-y divide-border rounded-2xl border border-border bg-card">
             {list.map((w) => (
               <li key={w.id} className="flex gap-3 p-3 sm:p-4">
                 <div className="min-w-0 flex-1">
@@ -171,20 +156,20 @@ const WordsPage = async ({ searchParams }: WordsPageProps) => {
                     >
                       <span
                         lang="en"
-                        className="break-words text-lg font-bold text-neutral-800"
+                        className="break-words text-lg font-bold text-foreground"
                       >
                         {w.english}
                       </span>
                       {w.ipa && (
-                        <span className="text-sm text-slate-500">
+                        <span className="text-sm text-muted-foreground">
                           /{w.ipa}/
                         </span>
                       )}
-                      <span className="rounded-md bg-slate-100 px-1.5 text-xs font-bold text-slate-500 dark:bg-slate-800 dark:text-slate-300">
+                      <span className="rounded-md bg-muted px-1.5 text-xs font-bold text-muted-foreground">
                         {w.level}
                       </span>
                       {w.partOfSpeech && (
-                        <span className="text-xs italic text-slate-400">
+                        <span className="text-xs italic text-muted-foreground">
                           {w.partOfSpeech}
                         </span>
                       )}
@@ -201,7 +186,7 @@ const WordsPage = async ({ searchParams }: WordsPageProps) => {
                   <p
                     dir="rtl"
                     lang="fa"
-                    className="mt-1 text-start leading-relaxed text-neutral-700"
+                    className="mt-1 text-start leading-relaxed text-foreground"
                   >
                     {w.meaningFa}
                   </p>
@@ -209,7 +194,7 @@ const WordsPage = async ({ searchParams }: WordsPageProps) => {
                     <p
                       dir="ltr"
                       lang="en"
-                      className="mt-1 text-sm italic text-slate-500"
+                      className="mt-1 text-sm italic text-muted-foreground"
                     >
                       <GlossText text={w.exampleEn} base="ltr" />
                     </p>
@@ -224,14 +209,13 @@ const WordsPage = async ({ searchParams }: WordsPageProps) => {
           <div className="my-6 flex justify-center">
             <Link
               href={link({ n: String(limit + PAGE_SIZE) })}
-              className="rounded-xl border-2 border-b-4 px-6 py-2 font-bold text-brand-600 hover:bg-slate-50"
+              className={chipClass(false)}
             >
               {t.words.more}
             </Link>
           </div>
         )}
-      </FeedWrapper>
-    </div>
+      </Page>
   );
 };
 

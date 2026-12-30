@@ -3,17 +3,19 @@ import {
   boolean,
   index,
   integer,
+  jsonb,
   pgEnum,
   pgTable,
   primaryKey,
   serial,
   text,
   timestamp,
-  unique,
+  uniqueIndex,
 } from "drizzle-orm/pg-core";
 
 import { MAX_HEARTS } from "@/constants";
 import { CHALLENGE_TYPES } from "@/lib/challenge-types";
+import { SKILLS } from "@/lib/skills";
 import { VALIDATION_STATUSES } from "@/lib/validation";
 
 export const courses = pgTable("courses", {
@@ -246,7 +248,10 @@ export const challengeProgress = pgTable(
       .notNull(),
     completed: boolean("completed").notNull().default(false),
   },
-  (t) => [unique().on(t.userId, t.challengeId)]
+  (t) => [uniqueIndex("challenge_progress_user_challenge_idx").on(
+      t.userId,
+      t.challengeId
+    )]
 );
 
 export const challengeProgressRelations = relations(
@@ -296,6 +301,8 @@ export const words = pgTable("words", {
   exampleEn: text("example_en"),
   exampleFa: text("example_fa"),
   emoji: text("emoji"),
+  // false: only in the dictionary, never asked (content/excluded-words.csv)
+  taught: boolean("taught").notNull().default(true),
   source: text("source").notNull(),
   originalId: text("original_id"),
   validationStatus: validationStatusEnum("validation_status")
@@ -304,6 +311,9 @@ export const words = pgTable("words", {
   importedAt: timestamp("imported_at", { mode: "date" }).notNull().defaultNow(),
 });
 
+// uniqueIndex, not unique(): drizzle-kit push reads the columns of a
+// two-column constraint in any order, thinks it has changed and then offers to
+// empty the table.
 export const reviews = pgTable(
   "reviews",
   {
@@ -322,7 +332,10 @@ export const reviews = pgTable(
     lapses: integer("lapses").notNull().default(0),
     lastResult: boolean("last_result"),
   },
-  (t) => [unique().on(t.userId, t.wordId), unique().on(t.userId, t.challengeId)]
+  (t) => [
+    uniqueIndex("reviews_user_word_idx").on(t.userId, t.wordId),
+    uniqueIndex("reviews_user_challenge_idx").on(t.userId, t.challengeId),
+  ]
 );
 
 export const reviewsRelations = relations(reviews, ({ one }) => ({
@@ -347,8 +360,10 @@ export const dailyActivity = pgTable(
     xp: integer("xp").notNull().default(0),
     lessons: integer("lessons").notNull().default(0),
     reviews: integer("reviews").notNull().default(0),
+    // missions won and games played: the third part of the daily mission
+    uses: integer("uses").notNull().default(0),
   },
-  (t) => [unique().on(t.userId, t.activityDate)]
+  (t) => [uniqueIndex("daily_activity_user_date_idx").on(t.userId, t.activityDate)]
 );
 
 export const unitTips = pgTable("unit_tips", {
@@ -404,6 +419,8 @@ export const chatMessages = pgTable(
     provider: text("provider"),
     error: text("error"),
     errorKind: text("error_kind"),
+    // the learner's message has been searched for mistakes to practise
+    checkedAt: timestamp("checked_at", { mode: "date" }),
     createdAt: timestamp("created_at", { mode: "date" }).notNull().defaultNow(),
   },
   (t) => [index("chat_messages_user_idx").on(t.userId, t.id)]
@@ -416,3 +433,157 @@ export const aiPauses = pgTable("ai_pauses", {
   strikes: integer("strikes").notNull().default(0),
   kind: text("kind", { enum: ["limit", "key", "denied", "error"] }).notNull(),
 });
+
+/** Sentences the learner got wrong in the chat or a mission, to practise. */
+export const userMistakes = pgTable(
+  "user_mistakes",
+  {
+    id: serial("id").primaryKey(),
+    userId: text("user_id").notNull(),
+    wrong: text("wrong").notNull(),
+    right: text("right").notNull(),
+    why: text("why"),
+    source: text("source", {
+      enum: ["chat", "mission", "practice", "situation", "diary"],
+    }).notNull(),
+    ease: integer("ease").notNull().default(2500),
+    intervalDays: integer("interval_days").notNull().default(0),
+    dueAt: text("due_at").notNull(),
+    reps: integer("reps").notNull().default(0),
+    lapses: integer("lapses").notNull().default(0),
+    createdAt: timestamp("created_at", { mode: "date" }).notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex("user_mistakes_user_right_idx").on(t.userId, t.right)]
+);
+
+export type MissionMessage = {
+  role: "ai" | "me";
+  text: string;
+  fix?: { wrong: string; right: string; why: string };
+  hint?: string;
+};
+
+/** Role plays with the AI (lib/missions.ts has the scenes). */
+export const missionRuns = pgTable(
+  "mission_runs",
+  {
+    id: serial("id").primaryKey(),
+    userId: text("user_id").notNull(),
+    missionId: text("mission_id").notNull(),
+    messages: jsonb("messages").$type<MissionMessage[]>().notNull(),
+    goalsDone: integer("goals_done").array().notNull().default([]),
+    status: text("status", { enum: ["open", "won"] })
+      .notNull()
+      .default("open"),
+    createdAt: timestamp("created_at", { mode: "date" }).notNull().defaultNow(),
+  },
+  (t) => [index("mission_runs_user_idx").on(t.userId, t.id)]
+);
+
+export const gameResults = pgTable(
+  "game_results",
+  {
+    id: serial("id").primaryKey(),
+    userId: text("user_id").notNull(),
+    game: text("game", {
+      enum: ["blitz", "duel", "boss", "builder", "checkpoint", "final"],
+    }).notNull(),
+    // boss: the topic; checkpoint and final test: "level|unit"; else empty
+    topic: text("topic").notNull().default(""),
+    score: integer("score").notNull(),
+    won: boolean("won").notNull(),
+    createdAt: timestamp("created_at", { mode: "date" }).notNull().defaultNow(),
+  },
+  (t) => [index("game_results_user_idx").on(t.userId, t.game)]
+);
+
+/**
+ * Every answer the learner gives, with its skill: the base for statistics,
+ * weak topics and recommendations. No foreign keys to lessons or words: the
+ * content is replaced by every import, the answers must stay.
+ */
+export const exerciseAttempts = pgTable(
+  "exercise_attempts",
+  {
+    id: serial("id").primaryKey(),
+    userId: text("user_id").notNull(),
+    // the learner's own calendar day, like daily_activity
+    activityDate: text("activity_date").notNull(),
+    skill: text("skill", { enum: [...SKILLS] }).notNull(),
+    // where: lesson, review, reading, dictation … and the item in it
+    kind: text("kind").notNull(),
+    ref: text("ref").notNull().default(""),
+    // grammar topic (slug) or English word the answer was about
+    topic: text("topic"),
+    term: text("term"),
+    // written or said by the learner, not only recognised
+    active: boolean("active").notNull().default(false),
+    correct: boolean("correct").notNull(),
+    ms: integer("ms").notNull().default(0),
+    createdAt: timestamp("created_at", { mode: "date" }).notNull().defaultNow(),
+  },
+  (t) => [
+    index("exercise_attempts_user_date_idx").on(t.userId, t.activityDate),
+    index("exercise_attempts_user_kind_idx").on(t.userId, t.kind, t.ref),
+  ]
+);
+
+/** Vocabulary notebook: own example and collection of a word. */
+export const wordNotes = pgTable(
+  "word_notes",
+  {
+    id: serial("id").primaryKey(),
+    userId: text("user_id").notNull(),
+    term: text("term").notNull(),
+    example: text("example").notNull().default(""),
+    collection: text("collection").notNull().default(""),
+    createdAt: timestamp("created_at", { mode: "date" }).notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex("word_notes_user_term_idx").on(t.userId, t.term)]
+);
+
+export type DiaryFix = { wrong: string; right: string; why: string };
+
+export const diaryEntries = pgTable(
+  "diary_entries",
+  {
+    id: serial("id").primaryKey(),
+    userId: text("user_id").notNull(),
+    entryDate: text("entry_date").notNull(),
+    content: text("content").notNull(),
+    // corrections of the optional AI; empty array: read, nothing to correct
+    fixes: jsonb("fixes").$type<DiaryFix[]>(),
+    updatedAt: timestamp("updated_at", { mode: "date" }).notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex("diary_entries_user_date_idx").on(t.userId, t.entryDate)]
+);
+
+export const userAchievements = pgTable(
+  "user_achievements",
+  {
+    id: serial("id").primaryKey(),
+    userId: text("user_id").notNull(),
+    key: text("key").notNull(),
+    earnedAt: timestamp("earned_at", { mode: "date" }).notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex("user_achievements_user_key_idx").on(t.userId, t.key)]
+);
+
+/** Exercises written by the AI tutor: kept only when the learner says so. */
+export const aiExercises = pgTable(
+  "ai_exercises",
+  {
+    id: serial("id").primaryKey(),
+    userId: text("user_id").notNull(),
+    topic: text("topic").notNull(),
+    sentence: text("sentence").notNull(),
+    options: text("options").array().notNull(),
+    answer: text("answer").notNull(),
+    explanation: text("explanation").notNull().default(""),
+    validationStatus: validationStatusEnum("validation_status")
+      .notNull()
+      .default("unverified"),
+    createdAt: timestamp("created_at", { mode: "date" }).notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex("ai_exercises_user_sentence_idx").on(t.userId, t.sentence)]
+);

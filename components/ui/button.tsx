@@ -5,51 +5,41 @@ import { cva, type VariantProps } from "class-variance-authority";
 
 import { cn } from "@/lib/utils";
 
+/**
+ * One button for the whole app. `primary` is the next step (one per view),
+ * `default` everything else, `ghost` for quiet actions. The lower edge is a
+ * little thicker, so a button is always recognised as one.
+ */
+const edge =
+  "border border-b-[3px] motion-safe:active:translate-y-[2px] active:border-b";
+const outline = "border-border bg-card hover:bg-accent";
+
 const buttonVariants = cva(
-  "inline-flex items-center justify-center whitespace-nowrap rounded-2xl text-sm font-bold ring-offset-background transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 uppercase tracking-wide",
+  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-xl text-[0.95rem] font-bold transition disabled:pointer-events-none disabled:opacity-50",
   {
     variants: {
       variant: {
-        default:
-          "border-2 border-b-[5px] border-slate-300 bg-white text-slate-700 hover:bg-slate-50 active:translate-y-[1px] active:border-b-4 dark:border-border dark:bg-card dark:text-card-foreground dark:hover:bg-accent",
-
-        // custom
-        locked:
-          "border-2 border-b-[5px] border-slate-400 bg-slate-200 text-slate-500 hover:bg-slate-200 active:border-b-4 dark:border-slate-600 dark:bg-slate-700 dark:text-slate-300",
-
-        primary:
-          "border-2 border-b-[5px] border-lingo-primaryPressed bg-lingo-primary text-lingo-primaryForeground hover:brightness-105 active:translate-y-[1px] active:border-b-4",
-        primaryOutline:
-          "border-2 border-b-[5px] border-brand-300 bg-white text-brand-600 hover:bg-brand-50 active:border-b-4 dark:border-brand-500 dark:bg-card dark:text-brand-200 dark:hover:bg-accent",
-
-        secondary:
-          "border-2 border-b-[5px] border-brand-600 bg-brand-500 text-white hover:brightness-105 active:translate-y-[1px] active:border-b-4",
-        secondaryOutline:
-          "border-2 border-b-[5px] border-brand-300 bg-white text-brand-600 hover:bg-brand-50 active:border-b-4 dark:border-brand-500 dark:bg-card dark:text-brand-200 dark:hover:bg-accent",
-
-        danger:
-          "border-2 border-b-[5px] border-lingo-danger bg-lingo-danger text-white hover:brightness-105 active:translate-y-[1px] active:border-b-4",
-        dangerOutline:
-          "border-2 border-b-[5px] border-lingo-danger bg-white text-lingo-danger hover:bg-lingo-dangerSoft active:border-b-4 dark:bg-card",
-
-        super:
-          "border-2 border-b-[5px] border-lingo-gold bg-lingo-gold text-lingo-goldForeground hover:brightness-105 active:translate-y-[1px] active:border-b-4",
-        superOutline:
-          "border-2 border-b-[5px] border-lingo-gold bg-white text-lingo-gold hover:bg-lingo-goldSoft active:border-b-4 dark:bg-card",
-
+        default: `${edge} ${outline} text-foreground`,
+        primary: `${edge} border-lingo-primaryPressed bg-lingo-primary text-white hover:brightness-110`,
+        primaryOutline: `${edge} ${outline} text-brand-600`,
+        secondary: `${edge} border-lingo-primaryPressed bg-lingo-primary text-white hover:brightness-110`,
+        secondaryOutline: `${edge} ${outline} text-brand-600`,
+        danger: `${edge} border-destructive bg-destructive text-white hover:brightness-110`,
+        dangerOutline: `${edge} ${outline} text-lingo-danger`,
+        super: `${edge} border-lingo-gold bg-lingo-goldSoft text-lingo-goldForeground hover:brightness-105`,
+        superOutline: `${edge} ${outline} text-lingo-goldForeground`,
+        locked: `${edge} border-border bg-muted text-muted-foreground`,
         ghost:
-          "border border-transparent bg-transparent text-slate-600 hover:bg-slate-100 dark:text-muted-foreground dark:hover:bg-accent",
-
+          "border border-transparent bg-transparent text-muted-foreground hover:bg-accent hover:text-foreground",
         sidebar:
-          "border-2 border-transparent bg-transparent text-slate-600 hover:bg-slate-100 transition-none dark:text-muted-foreground dark:hover:bg-accent",
-        sidebarOutline:
-          "border-2 border-brand-300 bg-brand-50 text-brand-700 hover:bg-brand-100 transition-none dark:border-brand-500 dark:bg-brand-50/20 dark:text-brand-200",
+          "border border-transparent bg-transparent text-muted-foreground hover:bg-accent",
+        sidebarOutline: "border border-brand-300 bg-brand-50 text-brand-700",
       },
       size: {
         default: "h-12 px-5 py-2",
-        sm: "h-10 px-4",
-        lg: "h-14 px-9",
-        icon: "h-10 w-10",
+        sm: "h-11 px-4 text-sm",
+        lg: "h-14 px-8 text-base",
+        icon: "h-11 w-11",
 
         // custom
         rounded: "rounded-full p-0",

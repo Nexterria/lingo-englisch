@@ -11,8 +11,8 @@ body,
 
 html {
   /* Persian base size and line height for readability */
-  font-size: 18px;
-  line-height: 1.9;
+  font-size: 17px;
+  line-height: 1.75;
 }
 
 /* English learning content */
@@ -24,119 +24,133 @@ html {
   :root {
     color-scheme: light;
 
-    --background: 248 30% 99%;
-    --foreground: 230 22% 14%;
-
+    /* surfaces: warm paper, white cards */
+    --background: 45 30% 97%;
+    --foreground: 165 22% 12%;
     --card: 0 0% 100%;
-    --card-foreground: 230 22% 14%;
-
+    --card-foreground: 165 22% 12%;
     --popover: 0 0% 100%;
-    --popover-foreground: 230 22% 14%;
+    --popover-foreground: 165 22% 12%;
+    --muted: 45 22% 93%;
+    --muted-foreground: 165 8% 37%;
+    --secondary: 45 22% 93%;
+    --secondary-foreground: 165 22% 16%;
+    --accent: 158 30% 94%;
+    --accent-foreground: 165 22% 12%;
+    --border: 45 16% 86%;
+    --input: 60 6% 53%;
+    --ring: 158 64% 30%;
 
-    --primary: 98 93% 40%;
-    --primary-foreground: 102 66% 11%;
-
-    --secondary: 240 40% 96%;
-    --secondary-foreground: 230 20% 20%;
-
-    --muted: 240 35% 95%;
-    --muted-foreground: 228 12% 42%;
-
-    --accent: 240 38% 95%;
-    --accent-foreground: 230 22% 14%;
-
-    --destructive: 0 78% 57%;
+    /* jade: the one main colour */
+    --primary: 158 64% 29%;
+    --primary-foreground: 0 0% 100%;
+    --destructive: 4 66% 46%;
     --destructive-foreground: 0 0% 100%;
 
-    --border: 235 25% 88%;
-    --input: 235 25% 88%;
-    --ring: 98 93% 40%;
+    --lingo-primary: 158 64% 29%;
+    --lingo-primary-pressed: 158 66% 22%;
+    --lingo-primary-soft: 156 42% 93%;
+    --lingo-primary-foreground: 158 66% 14%;
 
-    --lingo-primary: 98 93% 40%;
-    --lingo-primary-pressed: 100 82% 32%;
-    --lingo-primary-soft: 100 68% 94%;
-    --lingo-primary-foreground: 102 66% 11%;
+    --lingo-success: 146 60% 30%;
+    --lingo-success-soft: 146 45% 93%;
+    --lingo-success-foreground: 150 62% 17%;
 
-    --lingo-success: 142 72% 41%;
-    --lingo-success-soft: 142 70% 95%;
-    --lingo-success-foreground: 140 70% 18%;
+    --lingo-danger: 4 66% 46%;
+    --lingo-danger-soft: 6 75% 95%;
+    --lingo-danger-foreground: 4 65% 28%;
 
-    --lingo-danger: 0 78% 57%;
-    --lingo-danger-soft: 0 85% 96%;
-    --lingo-danger-foreground: 0 68% 24%;
+    /* saffron: the accent for streak, points and rewards */
+    --lingo-gold: 36 92% 46%;
+    --lingo-gold-soft: 42 88% 92%;
+    --lingo-gold-foreground: 28 80% 25%;
 
-    --lingo-gold: 42 95% 48%;
-    --lingo-gold-soft: 45 100% 95%;
-    --lingo-gold-foreground: 34 68% 24%;
+    --lingo-info: 214 58% 44%;
+    --skill-listening: 280 38% 50%;
+    --skill-writing: 16 65% 50%;
+    --skill-speaking: 330 50% 52%;
+    --lingo-info-soft: 214 60% 94%;
+    --lingo-info-foreground: 216 60% 25%;
 
-    --brand-50: 102 68% 96%;
-    --brand-100: 102 66% 92%;
-    --brand-200: 102 64% 85%;
-    --brand-300: 101 61% 73%;
-    --brand-400: 100 66% 56%;
-    --brand-500: 98 93% 40%;
-    --brand-600: 100 82% 32%;
-    --brand-700: 101 75% 24%;
+    --brand-50: 156 42% 95%;
+    --brand-100: 156 42% 90%;
+    --brand-200: 156 38% 81%;
+    --brand-300: 156 34% 66%;
+    --brand-400: 157 42% 46%;
+    --brand-500: 158 64% 29%;
+    --brand-600: 158 66% 22%;
+    --brand-700: 158 66% 18%;
+    /* green text, readable on the page and on brand-50 */
+    --brand-text-200: 156 38% 81%;
+    --brand-text-600: 158 66% 25%;
+    --brand-text-700: 158 66% 20%;
 
+    --shadow: 165 20% 20%;
     --radius: 0.75rem;
   }
 
   .dark {
     color-scheme: dark;
 
-    --background: 228 30% 10%;
-    --foreground: 220 33% 96%;
+    /* anthracite, every level a little lighter */
+    --background: 200 7% 10%;
+    --foreground: 150 10% 93%;
+    --card: 200 7% 14%;
+    --card-foreground: 150 10% 93%;
+    --popover: 200 7% 18%;
+    --popover-foreground: 150 10% 93%;
+    --muted: 200 6% 20%;
+    --muted-foreground: 165 6% 69%;
+    --secondary: 200 6% 20%;
+    --secondary-foreground: 150 10% 93%;
+    --accent: 160 12% 21%;
+    --accent-foreground: 150 10% 93%;
+    --border: 200 6% 25%;
+    --input: 200 6% 47%;
+    --ring: 156 46% 60%;
 
-    --card: 228 26% 14%;
-    --card-foreground: 220 33% 96%;
-
-    --popover: 228 26% 14%;
-    --popover-foreground: 220 33% 96%;
-
-    --primary: 101 81% 20%;
-    --primary-foreground: 100 70% 96%;
-
-    --secondary: 228 22% 20%;
-    --secondary-foreground: 220 33% 96%;
-
-    --muted: 228 18% 20%;
-    --muted-foreground: 220 16% 73%;
-
-    --accent: 228 20% 22%;
-    --accent-foreground: 220 33% 96%;
-
-    --destructive: 0 72% 64%;
+    --primary: 158 54% 30%;
+    --primary-foreground: 0 0% 100%;
+    --destructive: 4 60% 50%;
     --destructive-foreground: 0 0% 100%;
 
-    --border: 228 20% 24%;
-    --input: 228 20% 24%;
-    --ring: 101 81% 20%;
+    --lingo-primary: 158 54% 30%;
+    --lingo-primary-pressed: 158 56% 20%;
+    --lingo-primary-soft: 158 26% 19%;
+    --lingo-primary-foreground: 150 40% 88%;
 
-    --lingo-primary: 101 81% 20%;
-    --lingo-primary-pressed: 101 70% 16%;
-    --lingo-primary-soft: 101 34% 22%;
-    --lingo-primary-foreground: 100 70% 96%;
+    --lingo-success: 146 44% 52%;
+    --lingo-success-soft: 148 26% 19%;
+    --lingo-success-foreground: 146 45% 84%;
 
-    --lingo-success: 142 70% 56%;
-    --lingo-success-soft: 144 36% 22%;
-    --lingo-success-foreground: 144 88% 90%;
+    --lingo-danger: 4 66% 66%;
+    --lingo-danger-soft: 4 26% 20%;
+    --lingo-danger-foreground: 6 70% 88%;
 
-    --lingo-danger: 0 80% 66%;
-    --lingo-danger-soft: 0 32% 24%;
-    --lingo-danger-foreground: 0 86% 92%;
+    --lingo-gold: 40 82% 58%;
+    --lingo-gold-soft: 38 28% 20%;
+    --lingo-gold-foreground: 42 85% 84%;
 
-    --lingo-gold: 42 95% 60%;
-    --lingo-gold-soft: 42 34% 24%;
-    --lingo-gold-foreground: 46 100% 91%;
+    --lingo-info: 212 60% 66%;
+    --skill-listening: 278 48% 70%;
+    --skill-writing: 18 72% 64%;
+    --skill-speaking: 332 55% 70%;
+    --lingo-info-soft: 214 24% 21%;
+    --lingo-info-foreground: 212 70% 87%;
 
-    --brand-50: 101 42% 18%;
-    --brand-100: 101 42% 22%;
-    --brand-200: 101 44% 26%;
-    --brand-300: 101 48% 32%;
-    --brand-400: 101 55% 38%;
-    --brand-500: 101 81% 20%;
-    --brand-600: 100 70% 30%;
-    --brand-700: 99 65% 40%;
+    --brand-50: 158 24% 17%;
+    --brand-100: 158 24% 21%;
+    --brand-200: 158 26% 27%;
+    --brand-300: 158 28% 34%;
+    --brand-400: 157 34% 44%;
+    --brand-500: 158 54% 30%;
+    --brand-600: 158 56% 20%;
+    --brand-700: 156 40% 55%;
+    --brand-text-200: 156 42% 74%;
+    --brand-text-600: 156 42% 66%;
+    --brand-text-700: 156 42% 70%;
+
+    --shadow: 200 20% 2%;
   }
 }
 
@@ -150,37 +164,38 @@ html {
   }
 }
 
+/* Older parts of the app use Tailwind greys: map them to the two text
+   colours of the theme, so light and dark keep the same hierarchy. */
 @layer base {
-  :root {
+  .text-slate-700,
+  .text-slate-800,
+  .text-neutral-600,
+  .text-neutral-700,
+  .text-neutral-800 {
     color: hsl(var(--foreground));
   }
 
-  .dark {
-    color: hsl(var(--foreground));
+  .text-slate-400,
+  .text-slate-500,
+  .text-slate-600,
+  .text-neutral-400 {
+    color: hsl(var(--muted-foreground));
   }
 
-  .dark .text-slate-400,
-  .dark .text-slate-500,
-  .dark .text-slate-600,
-  .dark .text-slate-700,
-  .dark .text-slate-800,
-  .dark .text-neutral-400,
-  .dark .text-neutral-600,
-  .dark .text-neutral-700,
-  .dark .text-neutral-800,
-  .dark .text-muted-foreground {
-    color: #fff;
+  /* one visible focus for everything that can be reached with the keyboard */
+  :focus-visible {
+    outline: 3px solid hsl(var(--ring));
+    outline-offset: 2px;
   }
 
-  :root:not(.dark) .text-slate-400,
-  :root:not(.dark) .text-slate-500,
-  :root:not(.dark) .text-slate-600,
-  :root:not(.dark) .text-slate-700,
-  :root:not(.dark) .text-slate-800,
-  :root:not(.dark) .text-neutral-400,
-  :root:not(.dark) .text-neutral-600,
-  :root:not(.dark) .text-neutral-700,
-  :root:not(.dark) .text-neutral-800 {
-    color: #000;
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    ::before,
+    ::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
   }
 }

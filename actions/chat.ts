@@ -11,6 +11,7 @@ import {
   trimHistory,
   writeReply,
 } from "@/lib/ai/chat-service";
+import { collectMistakes } from "@/lib/ai/mistakes";
 import { isChatMode, MAX_MESSAGE_CHARS } from "@/lib/ai/prompts";
 import { configuredProviders } from "@/lib/ai/providers";
 import { providerStatus } from "@/lib/ai/router";
@@ -87,7 +88,10 @@ export const sendChatMessage = async (text: string, mode: string) => {
     .values({ userId, role: "assistant", mode, status: "pending" })
     .returning({ id: chatMessages.id });
   await trimHistory(userId);
-  after(() => writeReply(reply.id));
+  after(async () => {
+    await writeReply(reply.id);
+    await collectMistakes(userId);
+  });
   return { ok: true as const };
 };
 

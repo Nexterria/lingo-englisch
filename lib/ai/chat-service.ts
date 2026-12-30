@@ -4,6 +4,7 @@ import db from "@/db/drizzle";
 import { aiPauses, chatMessages } from "@/db/schema";
 import { locale } from "@/lib/i18n";
 
+import { learnerSummary } from "./learner";
 import { buildContext, isChatMode, MAX_STORED_MESSAGES } from "./prompts";
 import { configuredProviders, longestAnswerMs } from "./providers";
 import { askAi, type PauseStore } from "./router";
@@ -64,7 +65,13 @@ export const writeReply = async (assistantId: number, force = false) => {
 
     const mode = isChatMode(reply.mode) ? reply.mode : "talk";
     const result = await askAi({
-      messages: buildContext(history, mode, locale.lang),
+      messages: buildContext(
+        history,
+        mode,
+        locale.lang,
+        undefined,
+        ["translate", "ask"].includes(mode) ? "" : await learnerSummary()
+      ),
       providers: configuredProviders(),
       store: dbPauseStore,
       force,

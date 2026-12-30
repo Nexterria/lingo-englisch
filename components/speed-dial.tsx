@@ -7,17 +7,18 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 
 import { t } from "@/lib/i18n";
+import { p } from "@/lib/i18n/practice";
 import { cn } from "@/lib/utils";
 
 type DialItem = { href: string; label: string; emoji: string; badge?: number };
 
-const RADIUS = 160; // ring of the round buttons
-const LABEL_RADIUS = 192; // names sit just outside their button
+const RADIUS = 176; // ring of the round buttons
+const LABEL_RADIUS = 208; // names sit just outside their button
 const SPREAD = (80 / 180) * Math.PI; // ±80° around the opening direction
 const BUTTON = 56;
 const EDGE = 34; // centre of the button when it sits at a side
-const HEADER = 50;
-const FAN = 232; // how far the half circle reaches, names included
+const HEADER = 56;
+const FAN = 246; // how far the half circle reaches, names included
 const STORAGE_KEY = "lingo-dial-position";
 
 type Point = { x: number; y: number };
@@ -57,23 +58,52 @@ export const SpeedDial = ({ reviewCount = 0 }: { reviewCount?: number }) => {
   const drag = useRef<{ start: Point; offset: Point; moved: boolean } | null>(
     null
   );
+  const button = useRef<HTMLButtonElement>(null);
+  const list = useRef<HTMLUListElement>(null);
   const pathname = usePathname();
 
-  const items: DialItem[] = [
-    { href: "/learn", label: t.nav.learn, emoji: "🏠" },
-    { href: "/grammar", label: t.nav.grammar, emoji: "📘" },
-    { href: "/vocab", label: t.nav.vocab, emoji: "🃏" },
-    { href: "/review", label: t.nav.review, emoji: "🔁", badge: reviewCount },
-    { href: "/words", label: t.nav.words, emoji: "📖" },
-    { href: "/chat", label: t.nav.chat, emoji: "💬" },
-    { href: "/quests", label: t.nav.quests, emoji: "🎯" },
-    { href: "/shop", label: t.nav.shop, emoji: "🛍️" },
-    { href: "/settings", label: t.nav.settings, emoji: "⚙️" },
+  // three groups in the ring, with a little gap between them
+  const groups: { label: string; items: DialItem[] }[] = [
+    {
+      label: p.nav.learnGroup,
+      items: [
+        { href: "/learn", label: p.nav.start, emoji: "🏠" },
+        { href: "/practice", label: p.nav.practice, emoji: "💪" },
+        {
+          href: "/review",
+          label: t.nav.review,
+          emoji: "🔁",
+          badge: reviewCount,
+        },
+      ],
+    },
+    {
+      label: p.nav.useGroup,
+      items: [
+        { href: "/situations", label: p.nav.situations, emoji: "🎭" },
+        { href: "/chat", label: t.nav.chat, emoji: "💬" },
+        { href: "/games", label: t.nav.games, emoji: "🎮" },
+      ],
+    },
+    {
+      label: p.nav.moreGroup,
+      items: [
+        { href: "/notebook", label: p.nav.notebook, emoji: "📔" },
+        { href: "/words", label: t.nav.words, emoji: "📖" },
+        { href: "/stats", label: p.nav.stats, emoji: "📊" },
+        { href: "/settings", label: t.nav.settings, emoji: "⚙️" },
+      ],
+    },
   ];
+  const GROUP_GAP = 0.4;
+  const items = groups.flatMap((group, g) =>
+    group.items.map((item) => ({ ...item, group: g }))
+  );
 
   // the remembered place (stored relative to the screen size)
   useEffect(() => {
-    const fallback = { x: EDGE, y: (window.innerHeight + HEADER) / 2 };
+    // low at the side, where it hides the least
+    const fallback = { x: EDGE, y: window.innerHeight - 200 };
     let saved: Point | null = null;
     try {
       const raw = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? "null");
@@ -87,7 +117,7 @@ export const SpeedDial = ({ reviewCount = 0 }: { reviewCount?: number }) => {
     }
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setPlace(keepOnScreen(saved ?? fallback));
-    const onResize = () => setPlace((p) => (p ? keepOnScreen(p) : p));
+    const onResize = () => setPlace((at) => (at ? keepOnScreen(at) : at));
     window.addEventListener("resize", onResize);
     return () => window.removeEventListener("resize", onResize);
   }, []);
@@ -100,7 +130,21 @@ export const SpeedDial = ({ reviewCount = 0 }: { reviewCount?: number }) => {
   useEffect(() => {
     if (!open) return;
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setOpen(false);
+      if (event.key === "Escape") {
+        setOpen(false);
+        button.current?.focus();
+        return;
+      }
+      const move = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[
+        event.key
+      ];
+      if (!move) return;
+      event.preventDefault();
+      const links = [
+        ...(list.current?.querySelectorAll<HTMLAnchorElement>("a") ?? []),
+      ];
+      const at = links.indexOf(document.activeElement as HTMLAnchorElement);
+      links[(at + move + links.length) % links.length]?.focus();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
@@ -144,16 +188,16 @@ export const SpeedDial = ({ reviewCount = 0 }: { reviewCount?: number }) => {
       return;
     }
     setDragging(false);
-    setPlace((p) => {
-      if (p)
+    setPlace((at) => {
+      if (at)
         localStorage.setItem(
           STORAGE_KEY,
           JSON.stringify({
-            x: p.x / window.innerWidth,
-            y: p.y / window.innerHeight,
+            x: at.x / window.innerWidth,
+            y: at.y / window.innerHeight,
           })
         );
-      return p;
+      return at;
     });
   };
 
@@ -161,7 +205,8 @@ export const SpeedDial = ({ reviewCount = 0 }: { reviewCount?: number }) => {
   const opened = open && place ? openPlace(place) : null;
   const center = opened?.point ?? place;
   const direction = opened?.direction ?? 0;
-  const step = (2 * SPREAD) / (items.length - 1);
+  const step =
+    (2 * SPREAD) / (items.length - 1 + GROUP_GAP * (groups.length - 1));
 
   return (
     <>
@@ -169,7 +214,7 @@ export const SpeedDial = ({ reviewCount = 0 }: { reviewCount?: number }) => {
         aria-hidden
         onClick={() => setOpen(false)}
         className={cn(
-          "fixed inset-0 z-[60] bg-slate-900/30 backdrop-blur-[2px] transition-opacity duration-300",
+          "fixed inset-0 z-[60] bg-black/40 backdrop-blur-[2px] transition-opacity duration-300",
           open ? "opacity-100" : "pointer-events-none opacity-0"
         )}
       />
@@ -187,14 +232,14 @@ export const SpeedDial = ({ reviewCount = 0 }: { reviewCount?: number }) => {
           !dragging && "transition-transform duration-300 ease-out"
         )}
       >
-        <ul className="absolute left-0 top-0">
+        <ul ref={list} className="absolute left-0 top-0">
           {items.map((item, i) => {
             // a half circle towards the middle of the screen
             // (first entry at the top on both sides)
             const angle =
               direction === 0
-                ? -SPREAD + i * step
-                : Math.PI + SPREAD - i * step;
+                ? -SPREAD + (i + item.group * GROUP_GAP) * step
+                : Math.PI + SPREAD - (i + item.group * GROUP_GAP) * step;
             const x = Math.cos(angle) * RADIUS;
             const y = Math.sin(angle) * RADIUS;
             const lx = Math.cos(angle) * LABEL_RADIUS;
@@ -218,19 +263,21 @@ export const SpeedDial = ({ reviewCount = 0 }: { reviewCount?: number }) => {
                     transitionDelay: delay,
                   }}
                   className={cn(
-                    "group absolute -left-6 -top-6 flex h-12 w-12 items-center justify-center rounded-full border-2 border-b-4 bg-white text-2xl shadow-lg transition-all duration-300 ease-spring hover:scale-110 dark:bg-card",
+                    "group absolute -left-6 -top-6 flex h-12 w-12 items-center justify-center rounded-full border-2 border-b-4 bg-card text-2xl shadow-lg transition-all duration-300 ease-spring hover:scale-110",
                     "motion-reduce:transition-none",
                     active
-                      ? "border-brand-500 bg-brand-50 dark:bg-brand-500/20"
-                      : "border-slate-200 dark:border-border",
+                      ? "border-brand-500 bg-brand-50"
+                      : "border-border",
                     open ? "opacity-100" : "pointer-events-none opacity-0"
                   )}
                 >
                   <span aria-hidden>{item.emoji}</span>
-                  <span className="sr-only">{item.label}</span>
+                  <span className="sr-only">
+                    {groups[item.group].label}: {item.label}
+                  </span>
                   {!!item.badge && (
-                    <span className="absolute -right-1 -top-1 min-w-5 rounded-full bg-lingo-danger px-1 text-center text-[11px] font-bold leading-5 text-white">
-                      {item.badge}
+                    <span className="absolute -right-1 -top-1 min-w-5 rounded-full bg-destructive px-1 text-center text-[11px] font-bold leading-5 text-white">
+                      {item.badge > 99 ? "99+" : item.badge}
                     </span>
                   )}
                 </Link>
@@ -242,7 +289,7 @@ export const SpeedDial = ({ reviewCount = 0 }: { reviewCount?: number }) => {
                     transitionDelay: delay,
                   }}
                   className={cn(
-                    "pointer-events-none absolute left-0 top-0 whitespace-nowrap rounded-full bg-white/95 px-2 py-0.5 text-xs font-bold text-slate-700 shadow transition-opacity duration-300 dark:bg-card dark:text-card-foreground",
+                    "pointer-events-none absolute left-0 top-0 whitespace-nowrap rounded-full bg-card/95 px-2 py-0.5 text-xs font-bold text-foreground shadow transition-opacity duration-300",
                     open ? "opacity-100" : "opacity-0"
                   )}
                 >
@@ -254,6 +301,7 @@ export const SpeedDial = ({ reviewCount = 0 }: { reviewCount?: number }) => {
         </ul>
 
         <button
+          ref={button}
           type="button"
           aria-expanded={open}
           aria-label={t.nav.menu}
@@ -269,7 +317,7 @@ export const SpeedDial = ({ reviewCount = 0 }: { reviewCount?: number }) => {
             }
           }}
           className={cn(
-            "absolute left-0 top-0 flex h-14 w-14 -translate-x-1/2 -translate-y-1/2 touch-none select-none items-center justify-center rounded-full border-2 border-b-4 border-brand-200 bg-brand-50 text-[28px] shadow-lg transition-[transform,box-shadow,border-color] duration-300 ease-spring dark:border-brand-500 dark:bg-card",
+            "absolute left-0 top-0 flex h-14 w-14 -translate-x-1/2 -translate-y-1/2 touch-none select-none items-center justify-center rounded-full border-2 border-b-4 border-brand-200 bg-brand-50 text-[28px] shadow-lg transition-[transform,box-shadow,border-color] duration-300 ease-spring",
             dragging
               ? "scale-110 cursor-grabbing shadow-2xl"
               : "cursor-grab hover:scale-105",
@@ -288,7 +336,7 @@ export const SpeedDial = ({ reviewCount = 0 }: { reviewCount?: number }) => {
           <X
             aria-hidden
             className={cn(
-              "absolute h-6 w-6 text-brand-700 transition-all duration-300 dark:text-brand-200",
+              "absolute h-6 w-6 text-brand-700 transition-all duration-300",
               open ? "scale-100" : "scale-0 opacity-0"
             )}
           />

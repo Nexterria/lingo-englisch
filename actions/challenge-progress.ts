@@ -1,17 +1,19 @@
 "use server";
 
 import { auth } from "@/lib/auth";
-import { and, eq, inArray } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 
 import { MAX_HEARTS } from "@/constants";
 import { recordDailyActivity } from "@/db/daily-activity";
 import db from "@/db/drizzle";
+import { isLessonCompleted } from "@/db/lesson-progress";
 import { getUserProgress } from "@/db/queries";
 import { updateChallengeReview } from "@/db/reviews";
 import { challengeProgress, challenges, userProgress } from "@/db/schema";
+import { recordWordAnswer } from "@/db/word-reviews";
 import { isDateKey } from "@/lib/daily-date";
-import { lessonStatuses } from "@/lib/validation";
+import { exerciseWord } from "@/lib/word-review";
 
 export const upsertChallengeProgress = async (
   challengeId: number,
@@ -30,8 +32,9 @@ export const upsertChallengeProgress = async (
   if (!currentUserProgress) throw new Error("User progress not found.");
 
   const challenge = await db.query.challenges.findFirst({
-    columns: { lessonId: true },
+    columns: { lessonId: true, type: true, part: true, question: true },
     where: eq(challenges.id, challengeId),
+    with: { challengeOptions: true },
   });
 
   if (!challenge) throw new Error("Challenge not found.");
@@ -57,6 +60,14 @@ export const upsertChallengeProgress = async (
   // No hearts left is no stop: correct answers fill them up again.
 
   await updateChallengeReview(userId, challengeId, true);
+  // every learned word starts its repetition, not only the wrong ones
+  const word = exerciseWord(
+    challenge.type,
+    challenge.part,
+    challenge.question,
+    challenge.challengeOptions
+  );
+  if (word) await recordWordAnswer(userId, word, true);
 
   if (isPractice) {
     await db
@@ -101,26 +112,7 @@ export const upsertChallengeProgress = async (
     })
     .where(eq(userProgress.userId, userId));
 
-  const statuses = lessonStatuses();
-  const lessonChallenges = await db.query.challenges.findMany({
-    columns: { id: true },
-    where: statuses
-      ? and(
-          eq(challenges.lessonId, lessonId),
-          inArray(challenges.validationStatus, statuses)
-        )
-      : eq(challenges.lessonId, lessonId),
-    with: {
-      challengeProgress: {
-        where: eq(challengeProgress.userId, userId),
-      },
-    },
-  });
-  const lessonCompleted =
-    lessonChallenges.length > 0 &&
-    lessonChallenges.every((item) =>
-      item.challengeProgress.some((progress) => progress.completed)
-    );
+  const lessonCompleted = await isLessonCompleted(userId, lessonId);
   await recordDailyActivity(userId, localDate, {
     xp: earnedXp,
     lessons: lessonCompleted ? 1 : 0,

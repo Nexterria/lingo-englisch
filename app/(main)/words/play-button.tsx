@@ -11,7 +11,7 @@ export const PlayButton = ({ word, audioUrl, label }: PlayButtonProps) => (
     type="button"
     aria-label={`${label}: ${word}`}
     onClick={() => pronounce(word, audioUrl)}
-    className="rounded-full p-2 text-brand-500 transition hover:bg-brand-50"
+    className="flex h-11 w-11 items-center justify-center rounded-full text-brand-500 transition hover:bg-brand-50"
   >
     <Volume2 className="h-5 w-5" />
   </button>

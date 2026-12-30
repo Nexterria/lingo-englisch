@@ -35,7 +35,7 @@ export const Items = ({ hearts, points }: ItemsProps) => {
         <Image src="/heart.svg" alt="" height={60} width={60} />
 
         <div className="flex-1">
-          <p className="text-base font-bold text-neutral-700 lg:text-xl">
+          <p className="text-base font-bold text-foreground lg:text-xl">
             {t.shop.refillHearts}
           </p>
         </div>

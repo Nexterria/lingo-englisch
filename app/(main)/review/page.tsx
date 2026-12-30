@@ -1,111 +1,117 @@
+import Link from "next/link";
 import { redirect } from "next/navigation";
-import { sql } from "drizzle-orm";
+import type { ComponentProps } from "react";
+import { and, inArray, isNotNull, sql } from "drizzle-orm";
 
-import { challengeOptions, challenges, words } from "@/db/schema";
 import { Quiz } from "@/app/lesson/quiz";
-import { getDueReviews, getUserProgress } from "@/db/queries";
+import { Button } from "@/components/ui/button";
 import db from "@/db/drizzle";
+import {
+  getDueReviewCount,
+  getDueReviews,
+  getUserProgress,
+} from "@/db/queries";
+import { words } from "@/db/schema";
 import { getGlossary, lessonTexts } from "@/lib/glossary";
 import { t } from "@/lib/i18n";
+import { seededRandom, usableWord, type QuizWord } from "@/lib/vocab-quiz";
+import { mistakeChallenge, wordChallenge } from "@/lib/word-review";
 
-type ReviewChallenge = Omit<typeof challenges.$inferSelect, "grammarTopicId"> & {
-  grammarTopicId?: number | null;
-  completed: boolean;
-  reviewId: number;
-  challengeOptions: (typeof challengeOptions.$inferSelect)[];
-};
+type Exercise = ComponentProps<typeof Quiz>["initialLessonChallenges"][number];
 
 const ReviewPage = async () => {
-  const [queue, userProgress] = await Promise.all([
+  const [{ cards, mistakes }, dueCount, userProgress] = await Promise.all([
     getDueReviews(),
+    getDueReviewCount(),
     getUserProgress(),
   ]);
   if (!userProgress) redirect("/courses");
 
-  const wordPool = queue.some((review) => review.word)
-    ? await db
-        .select()
-        .from(words)
-        .where(sql`${words.meaningFa} is not null`)
-        .limit(200)
-    : [];
-
-  const reviewChallenges: ReviewChallenge[] = [];
-  queue.forEach((review, reviewIndex) => {
-    if (review.challenge) {
-      reviewChallenges.push({
-        ...review.challenge,
-        completed: false,
-        reviewId: review.id,
-      });
-      return;
-    }
-
-    const word = review.word;
-    if (!word) return;
-
-    const others = wordPool
-      .filter(
-        (candidate) =>
-          candidate.id !== word.id &&
-          candidate.meaningFa &&
-          candidate.meaningFa !== word.meaningFa
-      )
-      .slice(reviewIndex, reviewIndex + 3);
-    const choices = [
-      { word, correct: true },
-      ...others.map((other) => ({ word: other, correct: false })),
-    ];
-
-    reviewChallenges.push({
-      id: -review.id,
-      lessonId: 0,
-      type: "SELECT",
-      question: `${t.review.chooseWord} ${word.meaningFa}`,
-      explanation: null,
-      part: null,
-      source: null,
-      originalId: null,
-      validationStatus: "unverified",
-      validationNotes: null,
-      importedAt: new Date(0),
-      order: reviewIndex + 1,
-      completed: false,
-      reviewId: review.id,
-      challengeOptions: choices.map(({ word: choice, correct }, index) => ({
-        id: -(review.id * 10 + index + 1),
-        challengeId: -review.id,
-        text: choice.english,
-        correct,
-        imageSrc: null,
-        audioSrc: choice.audioUrl,
-        position: -1,
-      })),
-    });
-  });
-
-  if (reviewChallenges.length === 0)
+  if (cards.length + mistakes.length === 0)
     return (
       <div className="mx-auto max-w-lg px-6 text-center">
-        <h1 className="mb-2 text-2xl font-bold text-neutral-800">
-          {t.review.title}
-        </h1>
-        <p className="text-muted-foreground">{t.review.empty}</p>
+        <h1 className="mb-2 text-2xl font-bold">{t.review.title}</h1>
+        <p className="mb-6 text-muted-foreground">{t.review.empty}</p>
+        <Button asChild variant="primary" size="lg">
+          <Link href="/learn">{t.daily.next}</Link>
+        </Button>
       </div>
     );
+
+  // wrong answers from the same levels
+  const levels = [
+    ...new Set(cards.flatMap((c) => (c.word ? [c.word.level] : []))),
+  ];
+  const pool = levels.length
+    ? (
+        await db
+          .select({
+            id: words.id,
+            english: words.english,
+            meaningFa: sql<string>`${words.meaningFa}`,
+            audioUrl: words.audioUrl,
+          })
+          .from(words)
+          .where(
+            and(
+              inArray(words.level, levels),
+              isNotNull(words.meaningFa),
+              words.taught
+            )
+          )
+          .orderBy(sql`random()`)
+          .limit(200)
+      ).filter(usableWord)
+    : [];
+
+  // the same mix while this round is open, another one next time
+  const seed = [...cards, ...mistakes].reduce(
+    (sum, card) => sum * 31 + card.id + card.reps,
+    17
+  );
+  const random = seededRandom(seed);
+  const wordCards = cards.flatMap((card, i): Exercise[] => {
+    if (card.challenge)
+      return [
+        {
+          ...card.challenge,
+          completed: false,
+          reviewId: card.id,
+          reviewKind: "word" as const,
+        },
+      ];
+    if (!card.word?.meaningFa) return [];
+    const word: QuizWord = { ...card.word, meaningFa: card.word.meaningFa };
+    return [wordChallenge(card, word, pool, t.vocab, random, i + 1)];
+  });
+  const mistakeCards = mistakes.map((m, i): Exercise =>
+    mistakeChallenge(m, t.review, random, cards.length + i + 1)
+  );
+  // own mistakes in between, not all at once
+  const gap = Math.max(2, Math.floor(wordCards.length / (mistakes.length + 1)));
+  const challenges = wordCards.flatMap((card, i) =>
+    (i + 1) % gap === 0 && mistakeCards.length
+      ? [card, mistakeCards.shift()!]
+      : [card]
+  );
+  challenges.push(...mistakeCards);
 
   return (
     <div className="flex h-full flex-col">
       <h1 className="sr-only">{t.review.title}</h1>
       <p className="sr-only">{t.review.subtitle}</p>
       <Quiz
-        glossary={await getGlossary(lessonTexts(reviewChallenges))}
+        key={challenges.map((c) => c.id).join()}
+        glossary={await getGlossary(lessonTexts(challenges))}
         initialLessonId={0}
-        initialLessonChallenges={reviewChallenges}
+        initialLessonChallenges={challenges}
         initialHearts={userProgress.hearts}
         initialPoints={userProgress.points}
         initialPercentage={0}
         reviewMode
+        practiceAgainHref={
+          dueCount > challenges.length ? `/review?r=${seed}` : undefined
+        }
       />
     </div>
   );

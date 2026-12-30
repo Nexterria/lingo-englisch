@@ -42,13 +42,13 @@ export const Footer = ({
     <footer
       className={cn(
         "min-h-[100px] border-t-2 lg:min-h-[140px]",
-        status === "correct" && "border-transparent bg-emerald-100",
-        status === "wrong" && "border-transparent bg-rose-100"
+        status === "correct" && "border-transparent bg-lingo-successSoft",
+        status === "wrong" && "border-transparent bg-lingo-dangerSoft"
       )}
     >
       {explanation && (status === "correct" || status === "wrong") && (
         <div className="mx-auto max-w-[1140px] px-6 pt-4 lg:px-10">
-          <div className="rounded-xl bg-white/70 p-3 text-neutral-700 dark:bg-card dark:text-card-foreground">
+          <div className="rounded-xl bg-card/70 p-3 text-foreground">
             <p className="text-sm font-bold">{t.lesson.explanation}</p>
             <p
               dir={PERSIAN.test(explanation) ? "rtl" : "ltr"}
@@ -65,8 +65,8 @@ export const Footer = ({
       )}
       {status === "wrong" && correctAnswer && (
         <div className="mx-auto max-w-[1140px] px-6 pt-3 lg:px-10">
-          <div className="rounded-xl border border-rose-200 bg-white/80 p-3 text-neutral-700 dark:border-rose-500/40 dark:bg-card dark:text-card-foreground">
-            <p className="text-sm font-bold text-rose-700 dark:text-rose-200">
+          <div className="rounded-xl border border-lingo-danger bg-card/80 p-3 text-foreground">
+            <p className="text-sm font-bold text-lingo-dangerForeground">
               {t.lesson.correctAnswer}
             </p>
             <p
@@ -85,14 +85,14 @@ export const Footer = ({
       )}
       <div className="mx-auto flex h-[100px] max-w-[1140px] items-center justify-between px-6 lg:h-[140px] lg:px-10">
         {status === "correct" && (
-          <div className="flex items-center text-base font-bold text-emerald-500 lg:text-2xl">
+          <div className="flex items-center text-base font-bold text-lingo-success lg:text-2xl">
             <CheckCircle className="me-4 h-6 w-6 lg:h-10 lg:w-10" />
             {t.lesson.correct}
           </div>
         )}
 
         {status === "wrong" && (
-          <div className="flex items-center text-base font-bold text-rose-500 lg:text-2xl">
+          <div className="flex items-center text-base font-bold text-lingo-danger lg:text-2xl">
             <XCircle className="me-4 h-6 w-6 lg:h-10 lg:w-10" />
             {t.lesson.wrong}
           </div>
@@ -118,7 +118,7 @@ export const Footer = ({
         >
           {status === "none" && t.lesson.check}
           {status === "correct" && t.lesson.next}
-          {status === "wrong" && t.lesson.retry}
+          {status === "wrong" && t.lesson.next}
           {status === "completed" && t.lesson.continue}
         </Button>
       </div>

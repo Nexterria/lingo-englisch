@@ -25,13 +25,14 @@ import {
   buildPhrasalVerbRows,
   buildVerbRows,
 } from "./englishcue";
-import { buildGlossary } from "./glossary";
+import { buildGlossary, type GlossaryEntry } from "./glossary";
 import {
   checkSentence,
   practiceSentence,
   withPhrase,
   type Lexicon,
 } from "./known-words";
+import { loadExcludedWords } from "./meanings";
 import { buildVocabularyLessons, loadWords } from "./openjam";
 import { loadOwnLessons } from "./own-lessons";
 import { aiPairs, readAiSentences } from "./ai-sentences";
@@ -181,6 +182,13 @@ const main = async () => {
 
   try {
     const glossary = await buildGlossary(refresh);
+    const excluded = loadExcludedWords();
+    glossary.entries = glossary.entries.filter(
+      (e) => excluded.get(e.term) !== "all"
+    );
+    glossary.forms = glossary.forms.filter(
+      (f) => excluded.get(f.term) !== "all"
+    );
     for (const e of glossary.entries)
       if (e.kind === "word" && e.level) levelByWord.set(e.term, e.level);
     for (const f of glossary.forms) {
@@ -239,7 +247,12 @@ const main = async () => {
   // Mixed lessons: every lesson has new words, grammar, a gap text,
   // translation and spelling.
   try {
-    const words = await loadWords(maxLevel, refresh);
+    const allWords = await loadWords(maxLevel, refresh);
+    const hidden = loadExcludedWords();
+    // names and abbreviations are in neither the dictionary nor the lessons
+    const words = allWords.filter(
+      (w) => hidden.get(w.english.toLowerCase()) !== "all"
+    );
     for (const w of words) lexicon.headwords.add(w.english);
     writeFileSync(path.join(OUT, "words.json"), JSON.stringify(words));
     console.log(`  words.json: ${words.length} words for the dictionary`);
@@ -257,15 +270,28 @@ const main = async () => {
     const glossaryFile = path.join(OUT, "glossary.json");
     if (existsSync(glossaryFile)) {
       const glossary = JSON.parse(readFileSync(glossaryFile, "utf8")) as {
-        entries: { term: string; kind: string; meaningsFa: string[] }[];
+        entries: GlossaryEntry[];
       };
       const byTerm = new Map(words.map((w) => [w.english.toLowerCase(), w]));
       for (const e of glossary.entries) {
         const w = e.kind === "word" ? byTerm.get(e.term) : undefined;
+        if (w?.meaningSource === "override") {
+          e.partOfSpeech = w.partOfSpeech;
+          e.meaningEn = w.definitionEn || null;
+          if (!w.definitionEn) e.synonyms = [];
+        }
         if (w)
-          e.meaningsFa = [
-            ...new Set([w.meaningFa, ...w.otherMeaningsFa, ...e.meaningsFa]),
-          ].slice(0, 5);
+          e.meaningsFa =
+            w.meaningSource === "override"
+              ? // corrected by hand: the old meanings were the mistake
+                [w.meaningFa]
+              : [
+                  ...new Set([
+                    w.meaningFa,
+                    ...w.otherMeaningsFa,
+                    ...e.meaningsFa,
+                  ]),
+                ].slice(0, 5);
       }
       writeFileSync(glossaryFile, JSON.stringify(glossary));
     }
@@ -281,7 +307,7 @@ const main = async () => {
       `  AI sentences: ${aiSentences.length} in content/data/ai-sentences.json`
     );
 
-    const lessons = buildVocabularyLessons(words, {
+    const lessons = buildVocabularyLessons(allWords, {
       course: COURSE,
       wordsPerLesson: WORDS_PER_LESSON,
       maxWordsPerTopic: Number(

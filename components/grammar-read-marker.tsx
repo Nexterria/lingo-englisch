@@ -99,13 +99,13 @@ export const GrammarReadMarker = ({
         saveSet(set);
         emitChange();
       }}
-      className="inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-bold text-slate-600 hover:bg-slate-50 dark:text-slate-200 dark:hover:bg-accent"
+      className="inline-flex min-h-11 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-3 text-xs font-bold text-muted-foreground hover:bg-muted"
       aria-pressed={read}
       aria-label={label}
       title={label}
     >
       <CheckCircle2
-        className={`h-3.5 w-3.5 ${read ? "text-emerald-500" : "text-slate-300 dark:text-slate-500"}`}
+        className={`h-3.5 w-3.5 ${read ? "text-lingo-success" : "text-muted-foreground"}`}
       />
       {read ? safeTexts.read : safeTexts.markRead}
     </button>

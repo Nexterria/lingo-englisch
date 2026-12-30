@@ -134,8 +134,13 @@ const IRREGULAR_ADJECTIVES: Record<string, [string, string]> = {
   far: ["further", "furthest"],
 };
 
-// modal and helper verbs: no he/she/it or past exercise
+// modal and helper verbs, and words that are already a past form: no
+// he/she/it or past exercise
 const NO_VERB_FORMS = new Set([
+  "are",
+  "saw",
+  "fell",
+  "felt",
   "can",
   "could",
   "will",

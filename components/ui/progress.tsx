@@ -14,6 +14,8 @@ const Progress = React.forwardRef<
 >(({ className, value, indicatorClassName, ...props }, ref) => (
   <ProgressPrimitive.Root
     ref={ref}
+    // rounded, so a screen reader says the number
+    value={Math.round(Math.min(Math.max(value || 0, 0), 100))}
     className={cn(
       "relative h-4 w-full overflow-hidden rounded-full bg-secondary/80",
       className

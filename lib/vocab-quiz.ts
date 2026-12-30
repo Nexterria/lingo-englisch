@@ -78,7 +78,7 @@ export const seededRandom = (seed: number) => {
   };
 };
 
-const shuffle = <T>(list: T[], random: () => number) => {
+export const shuffle = <T>(list: T[], random: () => number) => {
   const copy = [...list];
   for (let i = copy.length - 1; i > 0; i--) {
     const j = Math.floor(random() * (i + 1));

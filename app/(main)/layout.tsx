@@ -13,7 +13,7 @@ const MainLayout = async ({ children }: PropsWithChildren) => {
     <>
       <MobileHeader />
       <SpeedDial reviewCount={dueReviewCount} />
-      <main className="h-full pt-[50px]">
+      <main className="h-full pt-14">
         <div className="mx-auto h-full max-w-[1056px] pt-6">{children}</div>
       </main>
     </>

@@ -13,6 +13,9 @@ export const de = {
   },
 
   nav: {
+    missions: "Missionen",
+    games: "Spiele",
+    city: "Meine Stadt",
     learn: "Lernen",
     grammar: "Grammatik",
     review: "Wiederholen",
@@ -68,10 +71,12 @@ export const de = {
   },
 
   review: {
+    whichIsRight: "Das hast du selbst einmal geschrieben. Welcher Satz ist richtig?",
+    buildRight: (wrong: string) => `Bau den richtigen Satz. Dein Fehler war: ${wrong}`,
+    writeRight: (wrong: string) => `Schreib diesen Satz richtig: ${wrong}`,
     title: "Wiederholen",
     subtitle:
       "Übe fällige Wörter und Aufgaben. Falsche Antworten kommen wieder.",
-    chooseWord: "Welches englische Wort bedeutet:",
     empty: "Alles wiederholt! Im Moment sind keine Karten fällig.",
     finished: "Wiederholungsrunde geschafft.",
   },
@@ -104,6 +109,10 @@ export const de = {
       correct: "Korrigieren",
       translate: "Übersetzen",
       ask: "Fragen",
+      tutor: "Mein Tutor",
+      writing: "Schreib-Coach",
+      speaking: "Sprech-Coach",
+      grammar: "Grammatik erklären",
     },
     send: "Senden",
     input: "Nachricht",
@@ -195,6 +204,10 @@ export const de = {
   },
 
   quests: {
+    keepWords: (value: string) => `${value} Wörter wirklich behalten`,
+    winMissions: (value: string) => `Missionen geschafft: ${value}`,
+    beatBosses: (value: string) => `Endgegner besiegt: ${value}`,
+    reached: (n: string) => `${n} Etappen geschafft`,
     title: "Ziele",
     subtitle: "Sammle Punkte, erreiche dein Tagesziel und halte deinen Streak.",
     viewAll: "Alle",
@@ -276,6 +289,96 @@ export const de = {
     practiceText:
       "In Übungslektionen sammelst du Herzen und Punkte. Du kannst dabei keine Herzen verlieren.",
     understood: "Verstanden",
+  },
+
+  daily: {
+    title: "Tagesmission",
+    subtitle: "Etwa 10 Minuten: wiederholen, Neues lernen, anwenden.",
+    review: "Wiederholen",
+    reviewText: (done: string, target: string) => `${done} von ${target} Karten`,
+    reviewNone: "Heute ist nichts fällig",
+    lesson: "Neue Lektion",
+    lessonNone: "Alle Lektionen geschafft",
+    use: "Anwenden",
+    useText: "Üben, eine Situation oder ein Spiel",
+    start: "Los geht’s",
+    next: "Weiter",
+    done: "Tagesmission geschafft!",
+    doneText: "Stark! Morgen warten neue Karten auf dich.",
+    more: "Noch ein Spiel",
+  },
+
+  missions: {
+    title: "Missionen",
+    subtitle:
+      "Du bist mitten in der Szene. Erreiche deine drei Ziele auf Englisch, dann gewinnst du.",
+    goals: "Deine Ziele",
+    phrases: "Das hilft dir",
+    won: "Geschafft",
+    open: "Angefangen",
+    wonTitle: "Mission geschafft!",
+    wonText: (xp: string) => `Alle Ziele erreicht: +${xp} Punkte`,
+    again: "Neu beginnen",
+    back: "Alle Missionen",
+    input: "Schreib auf Englisch …",
+    better: "Besser",
+    saved: "Das übst du morgen noch einmal.",
+    translate: "Übersetzung",
+    thinking: "schreibt …",
+    failed:
+      "Gerade antwortet keine KI. Deine Nachricht ist gespeichert, versuch es gleich noch einmal.",
+    none: "Missionen brauchen die KI. Richte sie zuerst im KI-Chat ein.",
+    privacy:
+      "Deine Nachrichten gehen an den KI-Anbieter. Erfinde ruhig einen Namen und schreib nichts Privates.",
+  },
+
+  games: {
+    title: "Spiele",
+    subtitle: "Kurze Runden mit den Wörtern, die du schon gelernt hast.",
+    blitz: "60-Sekunden-Blitz",
+    blitzText: "So viele Wörter wie möglich, bevor die Zeit abläuft.",
+    duel: "Hör-Duell",
+    duelText: "Hör das Wort und sei schneller als der Computer.",
+    boss: "Endgegner",
+    bossText: "Deine schwierigsten Wörter aus einem Thema. Du hast 3 Herzen.",
+    best: (n: string) => `Rekord: ${n}`,
+    beaten: "Besiegt",
+    needWords: (n: string) =>
+      `Dafür brauchst du mindestens ${n} gelernte Wörter. Mach zuerst eine Lektion.`,
+    bossNeed: (n: string) => `Ab ${n} gelernten Wörtern in einem Thema`,
+    start: "Start",
+    again: "Nochmal",
+    back: "Alle Spiele",
+    you: "Du",
+    computer: "Computer",
+    time: "Zeit",
+    points: "Treffer",
+    won: "Gewonnen!",
+    lost: "Knapp verloren",
+    bossLost: "Der Endgegner war stärker",
+    timeUp: "Die Zeit ist um!",
+    result: (right: string, xp: string) => `${right} richtig · +${xp} Punkte`,
+    practise: "Diese Wörter kommen wieder dran:",
+    check: "Angriff",
+    hear: "Nochmal hören",
+    typeWord: "Schreibe es auf Englisch",
+  },
+
+  city: {
+    title: "Meine Stadt",
+    subtitle: "Jedes gelernte Wort ist ein Haus. Es wächst, wenn du es behältst.",
+    empty: "Hier ist noch Wiese. Nach deiner ersten Lektion wird gebaut.",
+    kept: "Wirklich behalten",
+    growing: "Wächst",
+    new: "Baustelle",
+    dark: "Licht aus: wiederholen",
+    next: (n: string) => `Nächstes Ziel: ${n} behaltene Wörter`,
+    legend:
+      "Behalten heißt: Du wusstest das Wort auch nach etwa einer Woche noch.",
+    words: (n: string) => `${n} Wörter`,
+    tap: "Tippe auf ein Haus, um sein Wort zu sehen.",
+    review: (n: string) => `${n} Wörter wiederholen`,
+    goals: "Ziele",
   },
 
   errors: {

@@ -1,0 +1,1311 @@
+{
+ "source": "ai",
+ "status": "unverified",
+ "situations": [
+  {
+   "id": "hello",
+   "level": "A1",
+   "emoji": "👋",
+   "scene": "🏢🚪🌳",
+   "person": "🙋‍♀️",
+   "title": {
+    "de": "Begrüßen und vorstellen",
+    "fa": "سلام و معرفی"
+   },
+   "intro": {
+    "de": "Im Treppenhaus triffst du deine neue Nachbarin.",
+    "fa": "در راه‌پله همسایهٔ تازه‌ات را می‌بینی."
+   },
+   "goal": {
+    "de": "Stell dich vor und verabschiede dich freundlich.",
+    "fa": "خودت را معرفی کن و دوستانه خداحافظی کن."
+   },
+   "words": [
+    "neighbour",
+    "name",
+    "meet",
+    "live"
+   ],
+   "steps": {
+    "start": {
+     "en": "Hello! I am Emma. I live on the second floor.",
+     "fa": "سلام! من اِما هستم. طبقهٔ دوم زندگی می‌کنم.",
+     "task": {
+      "de": "Grüß zurück und sag deinen Namen.",
+      "fa": "سلام کن و اسمت را بگو."
+     },
+     "polite": false,
+     "branches": [
+      {
+       "keys": [
+        "i am",
+        "my name",
+        "name is",
+        "i'm"
+       ],
+       "next": "from",
+       "say": [
+        "Hello, I am Ali.",
+        "Hi, my name is Ali.",
+        "Hello, my name is Ali."
+       ]
+      }
+     ],
+     "wrong": [
+      "Goodbye, Emma.",
+      "It is ten o'clock."
+     ]
+    },
+    "from": {
+     "en": "Nice to meet you! Where are you from?",
+     "fa": "از آشنایی‌ات خوشحالم! اهل کجایی؟",
+     "task": {
+      "de": "Sag, woher du kommst.",
+      "fa": "بگو اهل کجایی."
+     },
+     "polite": false,
+     "branches": [
+      {
+       "keys": [
+        "from",
+        "come from"
+       ],
+       "next": "work",
+       "say": [
+        "I am from Iran.",
+        "I'm from Iran.",
+        "I come from Iran."
+       ]
+      }
+     ],
+     "wrong": [
+      "I am fine, thank you.",
+      "I am twenty years old."
+     ]
+    },
+    "work": {
+     "en": "Oh, interesting! Do you work or do you study?",
+     "fa": "چه جالب! کار می‌کنی یا درس می‌خوانی؟",
+     "task": {
+      "de": "Sag, ob du arbeitest oder lernst.",
+      "fa": "بگو کار می‌کنی یا درس می‌خوانی."
+     },
+     "polite": false,
+     "branches": [
+      {
+       "keys": [
+        "study/student/school/university/learn"
+       ],
+       "next": "study",
+       "say": [
+        "I am a student.",
+        "I study.",
+        "I study English."
+       ]
+      },
+      {
+       "keys": [
+        "work/job/working"
+       ],
+       "next": "job",
+       "say": [
+        "I work.",
+        "I work in a shop.",
+        "I work in an office."
+       ]
+      }
+     ],
+     "wrong": [
+      "Yes, I live here.",
+      "No, it is not."
+     ]
+    },
+    "study": {
+     "en": "A student! What do you study?",
+     "fa": "دانشجو! چه می‌خوانی؟",
+     "task": {
+      "de": "Sag, was du lernst.",
+      "fa": "بگو چه می‌خوانی."
+     },
+     "polite": false,
+     "branches": [
+      {
+       "keys": [
+        "study/learn/studying/learning/english/german/computer/art/medicine"
+       ],
+       "next": "bye",
+       "say": [
+        "I study English.",
+        "I am learning English."
+       ]
+      }
+     ],
+     "wrong": [
+      "I like tea.",
+      "She is my sister."
+     ]
+    },
+    "job": {
+     "en": "Do you like your job?",
+     "fa": "کارت را دوست داری؟",
+     "task": {
+      "de": "Sag, ob du deine Arbeit magst.",
+      "fa": "بگو کارت را دوست داری یا نه."
+     },
+     "polite": false,
+     "branches": [
+      {
+       "keys": [
+        "yes/like/love"
+       ],
+       "next": "bye",
+       "say": [
+        "Yes, I like it.",
+        "Yes, I do."
+       ]
+      },
+      {
+       "keys": [
+        "no/not/don't"
+       ],
+       "next": "bye",
+       "say": [
+        "No, not really.",
+        "No, I don't."
+       ]
+      }
+     ],
+     "wrong": [
+      "I am at home.",
+      "It is in the city."
+     ]
+    },
+    "bye": {
+     "en": "Great! I have to go now. See you soon!",
+     "fa": "عالی! من باید بروم. به‌زودی می‌بینمت!",
+     "task": {
+      "de": "Verabschiede dich.",
+      "fa": "خداحافظی کن."
+     },
+     "polite": false,
+     "branches": [
+      {
+       "keys": [
+        "bye/goodbye/see you/nice"
+       ],
+       "next": "end",
+       "say": [
+        "Goodbye! Nice to meet you.",
+        "See you soon!",
+        "Bye!"
+       ]
+      }
+     ],
+     "wrong": [
+      "Good morning!",
+      "How are you?"
+     ]
+    },
+    "end": {
+     "en": "Bye!",
+     "fa": "خداحافظ!",
+     "end": true
+    }
+   }
+  },
+  {
+   "id": "cafe",
+   "level": "A1",
+   "emoji": "☕",
+   "scene": "🥐🪑🌿",
+   "person": "🧑‍🍳",
+   "title": {
+    "de": "Im Café bestellen",
+    "fa": "سفارش در کافه"
+   },
+   "intro": {
+    "de": "Du sitzt in einem kleinen Café und hast Durst.",
+    "fa": "در یک کافهٔ کوچک نشسته‌ای و تشنه‌ای."
+   },
+   "goal": {
+    "de": "Bestelle etwas zu trinken und zu essen und bezahle.",
+    "fa": "یک نوشیدنی و یک خوراکی سفارش بده و پول بده."
+   },
+   "words": [
+    "coffee",
+    "tea",
+    "cake",
+    "pay"
+   ],
+   "steps": {
+    "start": {
+     "en": "Hello! What would you like to drink?",
+     "fa": "سلام! چه می‌نوشید؟",
+     "task": {
+      "de": "Bestelle einen Kaffee, einen Tee oder ein Wasser.",
+      "fa": "یک قهوه، چای یا آب سفارش بده."
+     },
+     "polite": true,
+     "branches": [
+      {
+       "keys": [
+        "coffee"
+       ],
+       "next": "milk",
+       "say": [
+        "I would like a coffee, please.",
+        "A coffee, please.",
+        "Can I have a coffee, please?"
+       ]
+      },
+      {
+       "keys": [
+        "tea"
+       ],
+       "next": "milk",
+       "say": [
+        "I would like a tea, please.",
+        "A tea, please.",
+        "Can I have a tea, please?"
+       ]
+      },
+      {
+       "keys": [
+        "water"
+       ],
+       "next": "eat",
+       "say": [
+        "I would like a water, please.",
+        "A water, please.",
+        "Can I have a water, please?"
+       ]
+      }
+     ],
+     "wrong": [
+      "I am a coffee.",
+      "Where is the coffee?"
+     ]
+    },
+    "milk": {
+     "en": "With milk or without milk?",
+     "fa": "با شیر یا بدون شیر؟",
+     "task": {
+      "de": "Sag, wie du es möchtest.",
+      "fa": "بگو چطور می‌خواهی."
+     },
+     "polite": false,
+     "branches": [
+      {
+       "keys": [
+        "without/no/black"
+       ],
+       "next": "eat",
+       "say": [
+        "Without milk, please.",
+        "No milk, please."
+       ]
+      },
+      {
+       "keys": [
+        "with/milk/yes"
+       ],
+       "next": "eat",
+       "say": [
+        "With milk, please.",
+        "With a little milk, please."
+       ]
+      }
+     ],
+     "wrong": [
+      "The milk is white.",
+      "I drink milk at home."
+     ]
+    },
+    "eat": {
+     "en": "Good. Would you like something to eat?",
+     "fa": "خوب. چیزی برای خوردن می‌خواهید؟",
+     "task": {
+      "de": "Bestelle einen Kuchen oder sag, dass du nichts möchtest.",
+      "fa": "یک کیک سفارش بده یا بگو چیزی نمی‌خواهی."
+     },
+     "polite": true,
+     "branches": [
+      {
+       "keys": [
+        "no/nothing/not"
+       ],
+       "next": "bill",
+       "say": [
+        "No, thank you.",
+        "No, thanks."
+       ]
+      },
+      {
+       "keys": [
+        "cake/sandwich/bread/egg/soup/croissant/salad"
+       ],
+       "next": "bill",
+       "say": [
+        "Yes, a piece of cake, please.",
+        "Yes, I would like a cake, please.",
+        "A cake, please."
+       ]
+      }
+     ],
+     "wrong": [
+      "Yes, I am hungry man.",
+      "I eat at eight."
+     ]
+    },
+    "bill": {
+     "en": "Here you are. Can I do anything else for you?",
+     "fa": "بفرمایید. کار دیگری هست؟",
+     "task": {
+      "de": "Bitte um die Rechnung.",
+      "fa": "صورت‌حساب را بخواه."
+     },
+     "polite": true,
+     "branches": [
+      {
+       "keys": [
+        "bill/check/pay"
+       ],
+       "next": "pay",
+       "say": [
+        "The bill, please.",
+        "Can I have the bill, please?",
+        "Can I pay, please?"
+       ]
+      }
+     ],
+     "wrong": [
+      "The food is ill.",
+      "I have a bill at home."
+     ]
+    },
+    "pay": {
+     "en": "That is six pounds. Cash or card?",
+     "fa": "می‌شود شش پوند. نقد یا کارت؟",
+     "task": {
+      "de": "Sag, wie du bezahlst.",
+      "fa": "بگو چطور پول می‌دهی."
+     },
+     "polite": false,
+     "branches": [
+      {
+       "keys": [
+        "card"
+       ],
+       "next": "end",
+       "say": [
+        "By card, please.",
+        "Card, please."
+       ]
+      },
+      {
+       "keys": [
+        "cash"
+       ],
+       "next": "end",
+       "say": [
+        "In cash, please.",
+        "Cash, please."
+       ]
+      }
+     ],
+     "wrong": [
+      "Six, please.",
+      "I have a red card."
+     ]
+    },
+    "end": {
+     "en": "Thank you! Have a nice day!",
+     "fa": "ممنون! روز خوبی داشته باشید!",
+     "end": true
+    }
+   }
+  },
+  {
+   "id": "shopping",
+   "level": "A1",
+   "emoji": "🛍️",
+   "scene": "👕👗🧦",
+   "person": "🧑‍💼",
+   "title": {
+    "de": "Kleidung einkaufen",
+    "fa": "خرید لباس"
+   },
+   "intro": {
+    "de": "Du brauchst eine neue Jacke und bist in einem Geschäft.",
+    "fa": "یک کت تازه لازم داری و در فروشگاهی."
+   },
+   "goal": {
+    "de": "Finde die richtige Größe und frag nach dem Preis.",
+    "fa": "اندازهٔ درست را پیدا کن و قیمت را بپرس."
+   },
+   "words": [
+    "jacket",
+    "small",
+    "cheap",
+    "colour"
+   ],
+   "steps": {
+    "start": {
+     "en": "Good afternoon. Can I help you?",
+     "fa": "عصر بخیر. کمکی از من برمی‌آید؟",
+     "task": {
+      "de": "Sag, dass du eine Jacke suchst.",
+      "fa": "بگو دنبال یک کت هستی."
+     },
+     "polite": false,
+     "branches": [
+      {
+       "keys": [
+        "jacket/coat"
+       ],
+       "next": "color",
+       "say": [
+        "Yes, I am looking for a jacket.",
+        "Yes, I need a jacket.",
+        "I would like a jacket, please."
+       ]
+      }
+     ],
+     "wrong": [
+      "Yes, I am a jacket.",
+      "No, I can help you."
+     ]
+    },
+    "color": {
+     "en": "What colour would you like?",
+     "fa": "چه رنگی می‌خواهید؟",
+     "task": {
+      "de": "Nenne eine Farbe.",
+      "fa": "یک رنگ بگو."
+     },
+     "polite": false,
+     "branches": [
+      {
+       "keys": [
+        "black/blue/red/green/white/brown/grey/gray/yellow"
+       ],
+       "next": "size",
+       "say": [
+        "I would like a black jacket, please.",
+        "Black, please.",
+        "Blue, please."
+       ]
+      }
+     ],
+     "wrong": [
+      "I like it very big.",
+      "It is Monday."
+     ]
+    },
+    "size": {
+     "en": "This one is very nice. Is the size okay?",
+     "fa": "این یکی خیلی قشنگ است. اندازه‌اش خوب است؟",
+     "task": {
+      "de": "Sag, dass sie zu klein ist oder dass sie passt.",
+      "fa": "بگو کوچک است یا اندازه است."
+     },
+     "polite": false,
+     "branches": [
+      {
+       "keys": [
+        "small/big/large"
+       ],
+       "next": "other",
+       "say": [
+        "It is too small.",
+        "No, it is too small.",
+        "It is too big."
+       ]
+      },
+      {
+       "keys": [
+        "yes/good/fits/okay/perfect/fine"
+       ],
+       "next": "price",
+       "say": [
+        "Yes, it is perfect.",
+        "Yes, it is good.",
+        "Yes, it fits."
+       ]
+      }
+     ],
+     "wrong": [
+      "It is from Italy.",
+      "I am too small."
+     ]
+    },
+    "other": {
+     "en": "No problem. Please try this one. Is it better?",
+     "fa": "اشکالی ندارد. این یکی را امتحان کنید. بهتر است؟",
+     "task": {
+      "de": "Sag, dass sie jetzt passt.",
+      "fa": "بگو حالا خوب است."
+     },
+     "polite": false,
+     "branches": [
+      {
+       "keys": [
+        "yes/better/good/perfect/fits"
+       ],
+       "next": "price",
+       "say": [
+        "Yes, it is much better.",
+        "Yes, this is better.",
+        "Yes, thank you."
+       ]
+      }
+     ],
+     "wrong": [
+      "No, I am better than you.",
+      "I am better today."
+     ]
+    },
+    "price": {
+     "en": "I am happy to hear that!",
+     "fa": "خوشحالم که می‌شنوم!",
+     "task": {
+      "de": "Frag nach dem Preis.",
+      "fa": "قیمت را بپرس."
+     },
+     "polite": false,
+     "branches": [
+      {
+       "keys": [
+        "how much",
+        "price",
+        "cost"
+       ],
+       "next": "buy",
+       "say": [
+        "How much is it?",
+        "How much does it cost?",
+        "What is the price?"
+       ]
+      }
+     ],
+     "wrong": [
+      "How many is it?",
+      "How old is it?"
+     ]
+    },
+    "buy": {
+     "en": "It is forty euros.",
+     "fa": "چهل یورو است.",
+     "task": {
+      "de": "Sag, dass du sie nimmst oder dass sie zu teuer ist.",
+      "fa": "بگو می‌خریش یا گران است."
+     },
+     "polite": false,
+     "branches": [
+      {
+       "keys": [
+        "expensive/no/much"
+       ],
+       "next": "cheap",
+       "say": [
+        "It is too expensive.",
+        "That is too expensive for me."
+       ]
+      },
+      {
+       "keys": [
+        "take/buy/yes/okay"
+       ],
+       "next": "end",
+       "say": [
+        "I will take it.",
+        "Okay, I will take it.",
+        "Yes, I will take it."
+       ]
+      }
+     ],
+     "wrong": [
+      "I take the bus.",
+      "You are expensive."
+     ]
+    },
+    "cheap": {
+     "en": "Today it is on sale. You pay only thirty.",
+     "fa": "امروز تخفیف دارد. فقط سی یورو می‌دهید.",
+     "task": {
+      "de": "Sag, dass du sie nimmst.",
+      "fa": "بگو می‌خریش."
+     },
+     "polite": false,
+     "branches": [
+      {
+       "keys": [
+        "take/buy/yes/okay/good"
+       ],
+       "next": "end",
+       "say": [
+        "Great, I will take it.",
+        "Okay, I will take it."
+       ]
+      }
+     ],
+     "wrong": [
+      "I take the train.",
+      "It is thirty degrees."
+     ]
+    },
+    "end": {
+     "en": "Wonderful. Here is your bag. Goodbye!",
+     "fa": "عالی. این هم کیسهٔ شما. خداحافظ!",
+     "end": true
+    }
+   }
+  },
+  {
+   "id": "doctor",
+   "level": "A2",
+   "emoji": "🩺",
+   "scene": "🏥💊🌡️",
+   "person": "👩‍⚕️",
+   "title": {
+    "de": "Beim Arzt",
+    "fa": "پیش دکتر"
+   },
+   "intro": {
+    "de": "Seit gestern geht es dir nicht gut. Du bist beim Arzt.",
+    "fa": "از دیروز حالت خوب نیست. پیش دکتری."
+   },
+   "goal": {
+    "de": "Beschreibe, was dir fehlt, und frag, was du tun sollst.",
+    "fa": "بگو چه مشکلی داری و بپرس چه کار باید بکنی."
+   },
+   "words": [
+    "pain",
+    "fever",
+    "medicine",
+    "throat"
+   ],
+   "steps": {
+    "start": {
+     "en": "Good morning. What is the problem?",
+     "fa": "صبح بخیر. مشکل چیست؟",
+     "task": {
+      "de": "Sag, was dir wehtut.",
+      "fa": "بگو کجایت درد می‌کند."
+     },
+     "polite": false,
+     "branches": [
+      {
+       "keys": [
+        "throat"
+       ],
+       "next": "since",
+       "say": [
+        "My throat hurts.",
+        "I have a sore throat."
+       ]
+      },
+      {
+       "keys": [
+        "head/headache"
+       ],
+       "next": "since",
+       "say": [
+        "My head hurts.",
+        "I have a headache."
+       ]
+      },
+      {
+       "keys": [
+        "stomach/back/leg/arm/foot/tooth/ear/knee"
+       ],
+       "next": "since",
+       "say": [
+        "My stomach hurts.",
+        "I have a stomach ache.",
+        "My back hurts."
+       ]
+      }
+     ],
+     "wrong": [
+      "I am a head.",
+      "My doctor hurts."
+     ]
+    },
+    "since": {
+     "en": "I see. How long have you had this pain?",
+     "fa": "متوجهم. چند وقت است این درد را دارید؟",
+     "task": {
+      "de": "Sag, seit wann.",
+      "fa": "بگو از کِی."
+     },
+     "polite": false,
+     "branches": [
+      {
+       "keys": [
+        "since/for/yesterday/days/day/week/morning/monday/hours"
+       ],
+       "next": "fever",
+       "say": [
+        "Since yesterday.",
+        "For two days.",
+        "I have had it since yesterday."
+       ]
+      }
+     ],
+     "wrong": [
+      "At two o'clock tomorrow.",
+      "It is two metres long."
+     ]
+    },
+    "fever": {
+     "en": "Do you have a fever, too?",
+     "fa": "تب هم دارید؟",
+     "task": {
+      "de": "Antworte mit ja oder nein.",
+      "fa": "با بله یا نه جواب بده."
+     },
+     "polite": false,
+     "branches": [
+      {
+       "keys": [
+        "no/not/don't"
+       ],
+       "next": "allergy",
+       "say": [
+        "No, I don't.",
+        "No, I do not have a fever."
+       ]
+      },
+      {
+       "keys": [
+        "yes/little/fever/think"
+       ],
+       "next": "allergy",
+       "say": [
+        "Yes, I do.",
+        "Yes, a little.",
+        "Yes, I have a fever."
+       ]
+      }
+     ],
+     "wrong": [
+      "I like hot weather.",
+      "The fever is from Italy."
+     ]
+    },
+    "allergy": {
+     "en": "I will give you some medicine. Are you allergic to anything?",
+     "fa": "به شما دارو می‌دهم. به چیزی حساسیت دارید؟",
+     "task": {
+      "de": "Sag, ob du Allergien hast.",
+      "fa": "بگو حساسیت داری یا نه."
+     },
+     "polite": false,
+     "branches": [
+      {
+       "keys": [
+        "no/not/nothing"
+       ],
+       "next": "advice",
+       "say": [
+        "No, I am not.",
+        "No, I am not allergic to anything."
+       ]
+      },
+      {
+       "keys": [
+        "yes/allergic"
+       ],
+       "next": "careful",
+       "say": [
+        "Yes, I am allergic to nuts.",
+        "Yes, to penicillin."
+       ]
+      }
+     ],
+     "wrong": [
+      "Yes, I am a teacher.",
+      "I take the medicine home."
+     ]
+    },
+    "careful": {
+     "en": "Good that you told me. This medicine is safe for you.",
+     "fa": "خوب شد گفتید. این دارو برای شما بی‌خطر است.",
+     "task": {
+      "de": "Frag, was du sonst tun sollst.",
+      "fa": "بپرس دیگر چه کار باید بکنی."
+     },
+     "polite": false,
+     "branches": [
+      {
+       "keys": [
+        "what/should/do/work/stay"
+       ],
+       "next": "end",
+       "say": [
+        "What else should I do?",
+        "What should I do?",
+        "Should I stay at home?"
+       ]
+      }
+     ],
+     "wrong": [
+      "Where is my dog?",
+      "You should sleep."
+     ]
+    },
+    "advice": {
+     "en": "All right. Take it twice a day after meals.",
+     "fa": "بسیار خوب. روزی دو بار بعد از غذا بخورید.",
+     "task": {
+      "de": "Frag, ob du arbeiten darfst oder was du sonst tun sollst.",
+      "fa": "بپرس می‌توانی کار کنی یا دیگر چه باید بکنی."
+     },
+     "polite": false,
+     "branches": [
+      {
+       "keys": [
+        "work/should/stay/what"
+       ],
+       "next": "end",
+       "say": [
+        "Can I go to work?",
+        "Should I stay at home?",
+        "What else should I do?"
+       ]
+      }
+     ],
+     "wrong": [
+      "Do you eat twice?",
+      "How old is the medicine?"
+     ]
+    },
+    "end": {
+     "en": "Stay at home for three days, drink a lot of water and rest. Get well soon!",
+     "fa": "سه روز در خانه بمانید، زیاد آب بنوشید و استراحت کنید. زود خوب شوید!",
+     "end": true
+    }
+   }
+  },
+  {
+   "id": "directions",
+   "level": "A2",
+   "emoji": "🗺️",
+   "scene": "🚦🏦🌉",
+   "person": "🧓",
+   "title": {
+    "de": "Nach dem Weg fragen",
+    "fa": "پرسیدن راه"
+   },
+   "intro": {
+    "de": "Du bist in einer fremden Stadt und suchst den Bahnhof.",
+    "fa": "در شهری ناآشنا هستی و دنبال ایستگاه قطاری."
+   },
+   "goal": {
+    "de": "Finde heraus, wie du zum Bahnhof kommst.",
+    "fa": "بفهم چطور به ایستگاه می‌رسی."
+   },
+   "words": [
+    "station",
+    "straight",
+    "corner",
+    "bridge"
+   ],
+   "steps": {
+    "start": {
+     "en": "Yes? Can I help you?",
+     "fa": "بله؟ کمکی از من برمی‌آید؟",
+     "task": {
+      "de": "Frag höflich nach dem Weg zum Bahnhof.",
+      "fa": "مؤدبانه راه ایستگاه را بپرس."
+     },
+     "polite": true,
+     "branches": [
+      {
+       "keys": [
+        "station"
+       ],
+       "next": "foot",
+       "say": [
+        "Excuse me, how do I get to the station?",
+        "Excuse me, where is the station?",
+        "Can you tell me the way to the station, please?"
+       ]
+      }
+     ],
+     "wrong": [
+      "I am the station.",
+      "The station is big."
+     ]
+    },
+    "foot": {
+     "en": "To the station? Do you want to walk or take the bus?",
+     "fa": "ایستگاه؟ می‌خواهید پیاده بروید یا با اتوبوس؟",
+     "task": {
+      "de": "Entscheide dich.",
+      "fa": "انتخاب کن."
+     },
+     "polite": false,
+     "branches": [
+      {
+       "keys": [
+        "bus"
+       ],
+       "next": "bus",
+       "say": [
+        "I would like to take the bus.",
+        "By bus, please.",
+        "I want to take the bus."
+       ]
+      },
+      {
+       "keys": [
+        "walk/foot"
+       ],
+       "next": "walk",
+       "say": [
+        "I would like to walk.",
+        "On foot, please.",
+        "I want to walk."
+       ]
+      }
+     ],
+     "wrong": [
+      "I walk every day in my city.",
+      "The bus is red."
+     ]
+    },
+    "walk": {
+     "en": "Go straight on, and turn left after the bridge.",
+     "fa": "مستقیم بروید و بعد از پل به چپ بپیچید.",
+     "task": {
+      "de": "Frag, wie weit es ist.",
+      "fa": "بپرس چقدر راه است."
+     },
+     "polite": false,
+     "branches": [
+      {
+       "keys": [
+        "far",
+        "how long",
+        "minutes"
+       ],
+       "next": "repeat",
+       "say": [
+        "How far is it?",
+        "Is it far?",
+        "How long does it take?"
+       ]
+      }
+     ],
+     "wrong": [
+      "How big is the bridge?",
+      "Is the bridge old?"
+     ]
+    },
+    "bus": {
+     "en": "Take the number twelve. The bus stop is at the corner.",
+     "fa": "خط دوازده را سوار شوید. ایستگاه اتوبوس سرِ نبش است.",
+     "task": {
+      "de": "Frag, wie lange es dauert oder wann der Bus kommt.",
+      "fa": "بپرس چقدر طول می‌کشد یا اتوبوس کِی می‌آید."
+     },
+     "polite": false,
+     "branches": [
+      {
+       "keys": [
+        "when",
+        "how long",
+        "minutes",
+        "what time"
+       ],
+       "next": "repeat",
+       "say": [
+        "How long does it take?",
+        "When does the bus come?",
+        "What time is the next bus?"
+       ]
+      }
+     ],
+     "wrong": [
+      "Who is number twelve?",
+      "How old is the bus?"
+     ]
+    },
+    "repeat": {
+     "en": "About ten minutes. Did you understand everything?",
+     "fa": "حدود ده دقیقه. همه چیز را فهمیدید؟",
+     "task": {
+      "de": "Bitte um Wiederholung oder sag, dass alles klar ist.",
+      "fa": "بخواه تکرار کند یا بگو همه چیز روشن است."
+     },
+     "polite": false,
+     "branches": [
+      {
+       "keys": [
+        "repeat/again/slowly/sorry/not/no"
+       ],
+       "next": "again",
+       "say": [
+        "Sorry, could you repeat that, please?",
+        "Could you say that again, please?"
+       ]
+      },
+      {
+       "keys": [
+        "yes/understand/understood/clear/thank/thanks"
+       ],
+       "next": "end",
+       "say": [
+        "Yes, thank you very much.",
+        "Yes, I understand. Thank you!",
+        "Thank you for your help!"
+       ]
+      }
+     ],
+     "wrong": [
+      "I am ten minutes.",
+      "You are everything."
+     ]
+    },
+    "again": {
+     "en": "Of course. The station is ten minutes from here, behind the bank.",
+     "fa": "البته. ایستگاه ده دقیقه از اینجا فاصله دارد، پشت بانک.",
+     "task": {
+      "de": "Bedanke dich.",
+      "fa": "تشکر کن."
+     },
+     "polite": false,
+     "branches": [
+      {
+       "keys": [
+        "thank/thanks"
+       ],
+       "next": "end",
+       "say": [
+        "Thank you very much!",
+        "Thank you for your help!"
+       ]
+      }
+     ],
+     "wrong": [
+      "The bank is closed.",
+      "You are welcome."
+     ]
+    },
+    "end": {
+     "en": "You're welcome. Have a good trip!",
+     "fa": "خواهش می‌کنم. سفر خوبی داشته باشید!",
+     "end": true
+    }
+   }
+  },
+  {
+   "id": "train",
+   "level": "A2",
+   "emoji": "🚆",
+   "scene": "🎫🕐🧳",
+   "person": "👨‍✈️",
+   "title": {
+    "de": "Eine Fahrkarte kaufen",
+    "fa": "خرید بلیت قطار"
+   },
+   "intro": {
+    "de": "Du möchtest morgen mit dem Zug nach London fahren.",
+    "fa": "می‌خواهی فردا با قطار به لندن بروی."
+   },
+   "goal": {
+    "de": "Kaufe die richtige Fahrkarte und finde dein Gleis.",
+    "fa": "بلیت درست را بخر و سکویت را پیدا کن."
+   },
+   "words": [
+    "ticket",
+    "return",
+    "platform",
+    "seat"
+   ],
+   "steps": {
+    "start": {
+     "en": "Next, please! Where would you like to go?",
+     "fa": "نفر بعد! کجا می‌خواهید بروید؟",
+     "task": {
+      "de": "Sag, dass du eine Fahrkarte nach London möchtest.",
+      "fa": "بگو یک بلیت به لندن می‌خواهی."
+     },
+     "polite": true,
+     "branches": [
+      {
+       "keys": [
+        "london"
+       ],
+       "next": "when",
+       "say": [
+        "I would like a ticket to London, please.",
+        "A ticket to London, please.",
+        "Can I have a ticket to London, please?"
+       ]
+      }
+     ],
+     "wrong": [
+      "London is a big city.",
+      "I am from London ticket."
+     ]
+    },
+    "when": {
+     "en": "When do you want to travel?",
+     "fa": "کِی می‌خواهید سفر کنید؟",
+     "task": {
+      "de": "Sag, wann du fahren möchtest.",
+      "fa": "بگو کِی می‌خواهی بروی."
+     },
+     "polite": false,
+     "branches": [
+      {
+       "keys": [
+        "tomorrow/morning/today/evening/afternoon/monday/friday/saturday/sunday"
+       ],
+       "next": "return",
+       "say": [
+        "Tomorrow morning, please.",
+        "I want to travel tomorrow.",
+        "Tomorrow afternoon, please."
+       ]
+      }
+     ],
+     "wrong": [
+      "Yesterday, please.",
+      "For two years."
+     ]
+    },
+    "return": {
+     "en": "Single or return?",
+     "fa": "یک‌طرفه یا رفت‌وبرگشت؟",
+     "task": {
+      "de": "Wähle: nur hin oder hin und zurück.",
+      "fa": "انتخاب کن: یک‌طرفه یا رفت‌وبرگشت."
+     },
+     "polite": false,
+     "branches": [
+      {
+       "keys": [
+        "return"
+       ],
+       "next": "back",
+       "say": [
+        "Return, please.",
+        "A return ticket, please."
+       ]
+      },
+      {
+       "keys": [
+        "single/one way"
+       ],
+       "next": "seat",
+       "say": [
+        "Single, please.",
+        "A single ticket, please."
+       ]
+      }
+     ],
+     "wrong": [
+      "I am single, thank you.",
+      "I return the book."
+     ]
+    },
+    "back": {
+     "en": "When are you coming back?",
+     "fa": "کِی برمی‌گردید؟",
+     "task": {
+      "de": "Nenne einen Tag.",
+      "fa": "یک روز بگو."
+     },
+     "polite": false,
+     "branches": [
+      {
+       "keys": [
+        "monday/tuesday/wednesday/thursday/friday/saturday/sunday/tomorrow/evening/week"
+       ],
+       "next": "seat",
+       "say": [
+        "On Sunday, please.",
+        "I am coming back on Sunday.",
+        "On Sunday evening."
+       ]
+      }
+     ],
+     "wrong": [
+      "My back hurts.",
+      "I came back last year."
+     ]
+    },
+    "seat": {
+     "en": "Would you like a seat by the window?",
+     "fa": "صندلی کنار پنجره می‌خواهید؟",
+     "task": {
+      "de": "Sag, wo du sitzen möchtest.",
+      "fa": "بگو کجا می‌خواهی بنشینی."
+     },
+     "polite": false,
+     "branches": [
+      {
+       "keys": [
+        "no/aisle/not"
+       ],
+       "next": "platform",
+       "say": [
+        "No, an aisle seat, please.",
+        "No, thank you."
+       ]
+      },
+      {
+       "keys": [
+        "yes/window"
+       ],
+       "next": "platform",
+       "say": [
+        "Yes, please.",
+        "Yes, a window seat, please."
+       ]
+      }
+     ],
+     "wrong": [
+      "The window is open.",
+      "I would like to buy a window."
+     ]
+    },
+    "platform": {
+     "en": "That is thirty-five pounds. Here is your ticket.",
+     "fa": "می‌شود سی و پنج پوند. این هم بلیت شما.",
+     "task": {
+      "de": "Frag, von welchem Gleis der Zug fährt.",
+      "fa": "بپرس قطار از کدام سکو می‌رود."
+     },
+     "polite": false,
+     "branches": [
+      {
+       "keys": [
+        "platform"
+       ],
+       "next": "end",
+       "say": [
+        "Which platform does the train leave from?",
+        "Which platform is it?",
+        "What platform, please?"
+       ]
+      }
+     ],
+     "wrong": [
+      "Where is my platform shoe?",
+      "The platform is long."
+     ]
+    },
+    "end": {
+     "en": "Platform four. Have a pleasant journey!",
+     "fa": "سکوی چهار. سفر خوشی داشته باشید!",
+     "end": true
+    }
+   }
+  }
+ ]
+}

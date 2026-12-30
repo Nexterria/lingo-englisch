@@ -3,6 +3,7 @@ import { and, eq } from "drizzle-orm";
 import db from "./drizzle";
 import { reviews } from "./schema";
 import { scheduleReview } from "@/lib/srs";
+import { dueText } from "@/lib/word-review";
 
 const initialState = {
   ease: 2500,
@@ -29,7 +30,7 @@ export const updateChallengeReview = async (
   const values = {
     ease: result.ease,
     intervalDays: result.intervalDays,
-    dueAt: result.dueAt.toISOString(),
+    dueAt: dueText(result),
     reps: result.reps,
     lapses: result.lapses,
     lastResult: result.lastResult,

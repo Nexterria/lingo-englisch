@@ -3,22 +3,27 @@ import { cache } from "react";
 import { auth } from "@/lib/auth";
 import { and, eq, ilike, inArray, or, sql } from "drizzle-orm";
 import { lessonStatuses } from "@/lib/validation";
+import { REVIEW_ROUND, wordStage } from "@/lib/word-review";
 
 import db from "./drizzle";
 import {
   challengeProgress,
   challenges,
   courses,
+  gameResults,
   grammarTopics,
   lessons,
+  missionRuns,
   reviews,
   units,
+  userMistakes,
   userProgress,
+  words,
 } from "./schema";
 
 // Content shown in lessons, by review status (LESSON_MIN_STATUS, see
 // lib/validation.ts). "c" is the alias of the challenges table in SQL.
-const statuses = lessonStatuses();
+export const statuses = lessonStatuses();
 const visible = statuses
   ? sql`c.validation_status::text in (${sql.join(
       statuses.map((status) => sql`${status}`),
@@ -286,17 +291,23 @@ export const getLessonPercentage = cache(async () => {
   return Math.round((completedChallenges.length / lesson.challenges.length) * 100);
 });
 
+const dueNow = (column: typeof reviews.dueAt | typeof userMistakes.dueAt) =>
+  sql`${column} <= ${new Date().toISOString()}`;
+
+/** One review round: a few own mistakes, then words and exercises. */
 export const getDueReviews = cache(async () => {
   const { userId } = await auth();
-  if (!userId) return [];
+  if (!userId) return { cards: [], mistakes: [] };
 
-  return db.query.reviews.findMany({
-    where: and(
-      eq(reviews.userId, userId),
-      sql`${reviews.dueAt} <= ${new Date().toISOString()}`
-    ),
+  const mistakes = await db.query.userMistakes.findMany({
+    where: and(eq(userMistakes.userId, userId), dueNow(userMistakes.dueAt)),
+    orderBy: (m, { asc }) => [asc(m.dueAt), asc(m.id)],
+    limit: 5,
+  });
+  const cards = await db.query.reviews.findMany({
+    where: and(eq(reviews.userId, userId), dueNow(reviews.dueAt)),
     orderBy: (reviews, { asc }) => [asc(reviews.dueAt), asc(reviews.id)],
-    limit: 20,
+    limit: REVIEW_ROUND - mistakes.length,
     with: {
       challenge: {
         columns: challengeColumns,
@@ -305,22 +316,71 @@ export const getDueReviews = cache(async () => {
       word: true,
     },
   });
+  return { cards, mistakes };
 });
 
 export const getDueReviewCount = cache(async () => {
   const { userId } = await auth();
   if (!userId) return 0;
 
-  const [result] = await db
-    .select({ count: sql<number>`count(*)::int` })
+  const [cards, mistakes] = await Promise.all([
+    db.$count(reviews, and(eq(reviews.userId, userId), dueNow(reviews.dueAt))),
+    db.$count(
+      userMistakes,
+      and(eq(userMistakes.userId, userId), dueNow(userMistakes.dueAt))
+    ),
+  ]);
+  return cards + mistakes;
+});
+
+/** Every learned word with how well it is known: the buildings of the city. */
+export const getLearnedWords = cache(async () => {
+  const { userId } = await auth();
+  if (!userId) return [];
+  return db
+    .select({
+      id: words.id,
+      english: words.english,
+      meaningFa: words.meaningFa,
+      audioUrl: words.audioUrl,
+      category: words.category,
+      level: words.level,
+      intervalDays: reviews.intervalDays,
+      dueAt: reviews.dueAt,
+      lapses: reviews.lapses,
+      ease: reviews.ease,
+      reps: reviews.reps,
+    })
     .from(reviews)
-    .where(
+    .innerJoin(words, eq(words.id, reviews.wordId))
+    .where(and(eq(reviews.userId, userId), words.taught))
+    .orderBy(reviews.id);
+});
+
+export const getMilestoneValues = cache(async () => {
+  const { userId } = await auth();
+  const [progress, learned, missions, bosses] = await Promise.all([
+    getUserProgress(),
+    getLearnedWords(),
+    db.$count(
+      missionRuns,
+      and(eq(missionRuns.userId, userId ?? ""), eq(missionRuns.status, "won"))
+    ),
+    db.$count(
+      gameResults,
       and(
-        eq(reviews.userId, userId),
-        sql`${reviews.dueAt} <= ${new Date().toISOString()}`
+        eq(gameResults.userId, userId ?? ""),
+        eq(gameResults.game, "boss"),
+        gameResults.won
       )
-    );
-  return result.count;
+    ),
+  ]);
+  return {
+    points: progress?.points ?? 0,
+    kept: learned.filter((w) => wordStage(w.intervalDays) === "kept").length,
+    missions,
+    bosses,
+  };
 });
 
 export const getGrammarTopics = cache(async (query?: string) => {

@@ -15,15 +15,15 @@ export const ResultCard = ({ value, variant }: ResultCardProps) => {
     <div
       className={cn(
         "w-full rounded-2xl border-2",
-        variant === "points" && "border-lingo-gold bg-lingo-gold",
-        variant === "hearts" && "border-lingo-danger bg-lingo-danger"
+        variant === "points" && "border-lingo-gold bg-lingo-goldSoft",
+        variant === "hearts" && "border-lingo-danger bg-lingo-dangerSoft"
       )}
     >
       <div
         className={cn(
-          "rounded-t-xl p-1.5 text-center text-xs font-bold uppercase text-white",
-          variant === "points" && "bg-lingo-gold",
-          variant === "hearts" && "bg-lingo-danger"
+          "rounded-t-xl p-1.5 text-center text-xs font-bold",
+          variant === "points" && "bg-lingo-goldSoft text-lingo-goldForeground",
+          variant === "hearts" && "bg-lingo-dangerSoft text-lingo-dangerForeground"
         )}
       >
         {variant === "hearts" ? t.lesson.heartsLeft : t.lesson.totalXp}
@@ -31,8 +31,8 @@ export const ResultCard = ({ value, variant }: ResultCardProps) => {
 
       <div
         className={cn(
-          "flex items-center justify-center rounded-2xl bg-white p-6 text-lg font-bold",
-          variant === "points" && "text-lingo-gold",
+          "flex items-center justify-center rounded-2xl bg-card p-6 text-lg font-bold",
+          variant === "points" && "text-lingo-goldForeground",
           variant === "hearts" && "text-lingo-danger"
         )}
       >

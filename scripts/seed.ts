@@ -56,6 +56,7 @@ import {
   VALIDATION_STATUSES,
   type ValidationStatus,
 } from "../lib/validation";
+import { exerciseWord } from "../lib/word-review";
 import { isPluralWord, shortMeaning } from "./import/grammar";
 
 const SOURCE_KEYS = new Set(
@@ -425,6 +426,7 @@ type WordEntry = {
   source?: string;
   originalId?: string | null;
   validationStatus?: ValidationStatus;
+  noLesson?: boolean;
 };
 
 type TipRow = {
@@ -524,10 +526,24 @@ type SavedProgress = {
   users: Record<string, unknown>[];
   activity: Record<string, unknown>[];
   /** Finished lessons: they stay finished even if exercises are added. */
-  lessons: { user_id: string; key: string }[];
+  lessons: { user_id: string; key: string; nkey?: string }[];
   /** The lesson each learner worked on last: the app continues there. */
-  lastLessons: { user_id: string; key: string }[];
+  lastLessons: { user_id: string; key: string; nkey?: string }[];
+  /** Tables without a link to the content: the import never touches them,
+      so they are only read back into an empty database. */
+  own: Record<string, Record<string, unknown>[]>;
 };
+
+const OWN_TABLES = [
+  "exercise_attempts",
+  "user_mistakes",
+  "game_results",
+  "mission_runs",
+  "word_notes",
+  "diary_entries",
+  "user_achievements",
+  "ai_exercises",
+] as const;
 
 /* Fallback when the answers of an exercise changed (new wrong answers or
    tiles after a content update): the same level, type and question. */
@@ -536,6 +552,14 @@ const questionKey = (level: string, type: string, question: string) =>
 
 const lessonKey = (level: string, unit: string, lesson: string) =>
   createHash("sha1").update([level, unit, lesson].join("\u0000")).digest("hex");
+
+/* Lesson titles list their words ("2. men, child, friend"). When a wrong
+   word is taken out the title changes, but its number in the unit stays:
+   that is enough to recognise a finished A1 lesson. */
+const lessonNumberKey = (level: string, unit: string, lesson: string) => {
+  const number = /^(\d+)\./.exec(lesson)?.[1];
+  return number ? "n:" + lessonKey(level, unit, number) : undefined;
+};
 
 const KEY_SQL = `
   select c.id,
@@ -587,7 +611,16 @@ const saveProgress = async (pool: Pool): Promise<SavedProgress> => {
      join courses c on c.id = p.active_course_id`
   );
 
+  const own: SavedProgress["own"] = {};
+  for (const table of OWN_TABLES)
+    own[table] = (
+      await pool.query<{ row: Record<string, unknown> }>(
+        `select to_jsonb(x) - 'id' as row from ${table} x order by id`
+      )
+    ).rows.map((r) => r.row);
+
   return {
+    own,
     progress: progress.rows
       .filter((p) => keyById.has(p.challenge_id))
       .map((p) => ({
@@ -610,7 +643,7 @@ const saveProgress = async (pool: Pool): Promise<SavedProgress> => {
     ).rows,
     activity: (
       await pool.query(
-        `select user_id, activity_date, xp, lessons, reviews from daily_activity`
+        `select user_id, activity_date, xp, lessons, reviews, uses from daily_activity`
       )
     ).rows,
     lessons: (
@@ -632,6 +665,7 @@ const saveProgress = async (pool: Pool): Promise<SavedProgress> => {
     ).rows.map((r) => ({
       user_id: r.user_id,
       key: lessonKey(r.level, r.unit, r.lesson),
+      nkey: lessonNumberKey(r.level, r.unit, r.lesson),
     })),
     lastLessons: (
       await pool.query<{
@@ -648,6 +682,7 @@ const saveProgress = async (pool: Pool): Promise<SavedProgress> => {
     ).rows.map((r) => ({
       user_id: r.user_id,
       key: lessonKey(r.level, r.unit, r.lesson),
+      nkey: lessonNumberKey(r.level, r.unit, r.lesson),
     })),
   };
 };
@@ -695,7 +730,25 @@ const readBackup = (): SavedProgress | null => {
     activity: data.activity ?? [],
     lessons: data.lessons ?? [],
     lastLessons: data.lastLessons ?? [],
+    own: data.own ?? {},
   };
+};
+
+/** Only from the backup file into an empty database. */
+const restoreOwn = async (pool: Pool, own: SavedProgress["own"]) => {
+  for (const table of OWN_TABLES) {
+    const rows = own[table] ?? [];
+    if (rows.length === 0 || (await pool.query(`select 1 from ${table} limit 1`)).rowCount)
+      continue;
+    const columns = Object.keys(rows[0])
+      .map((c) => `"${c.replaceAll('"', "")}"`)
+      .join(", ");
+    await pool.query(
+      `insert into ${table} (${columns})
+       select ${columns} from jsonb_populate_recordset(null::${table}, $1::jsonb)`,
+      [JSON.stringify(rows)]
+    );
+  }
 };
 
 const restoreProgress = async (
@@ -704,6 +757,8 @@ const restoreProgress = async (
   challengeIdByKey: Map<string, number>,
   lessonIdByKey: Map<string, number>
 ) => {
+  const findLesson = (l: { key: string; nkey?: string }) =>
+    lessonIdByKey.get(l.key) ?? (l.nkey ? lessonIdByKey.get(l.nkey) : undefined);
   for (const u of saved.users)
     await pool.query(
       `insert into user_progress
@@ -720,9 +775,9 @@ const restoreProgress = async (
     );
   for (const a of saved.activity)
     await pool.query(
-      `insert into daily_activity (user_id, activity_date, xp, lessons, reviews)
-       values ($1, $2, $3, $4, $5) on conflict do nothing`,
-      [a.user_id, a.activity_date, a.xp, a.lessons, a.reviews]
+      `insert into daily_activity (user_id, activity_date, xp, lessons, reviews, uses)
+       values ($1, $2, $3, $4, $5, $6) on conflict do nothing`,
+      [a.user_id, a.activity_date, a.xp, a.lessons, a.reviews, a.uses ?? 0]
     );
 
   let exercises = 0;
@@ -743,7 +798,7 @@ const restoreProgress = async (
   // has more or other exercises in it.
   let lessons = 0;
   for (const l of saved.lessons) {
-    const id = lessonIdByKey.get(l.key);
+    const id = findLesson(l);
     if (!id) continue;
     await pool.query(
       `insert into challenge_progress (user_id, challenge_id, completed)
@@ -787,7 +842,7 @@ const restoreProgress = async (
   }
 
   for (const l of saved.lastLessons) {
-    const id = lessonIdByKey.get(l.key);
+    const id = findLesson(l);
     if (id)
       await pool.query(
         "update user_progress set last_lesson_id = $2 where user_id = $1",
@@ -804,6 +859,67 @@ const restoreProgress = async (
     );
 
   return `Progress kept: ${lessons} finished lessons, ${exercises} exercises, ${reviews} reviews.`;
+};
+
+/** Learned words a day that come back when old progress is taken over. */
+const START_PER_DAY = 20;
+
+/**
+ * Every word learned in a lesson belongs in the review. Lessons finished
+ * before that existed left no trace there: add their words once, about 20
+ * a day, so there is no mountain on the first morning.
+ */
+const startWordReviews = async (pool: Pool, corrected: string[]) => {
+  const done = await pool.query<{
+    user_id: string;
+    type: string;
+    part: string | null;
+    question: string;
+    options: { text: string; correct: boolean }[];
+  }>(
+    `select p.user_id, c.type::text as type, c.part, c.question,
+            json_agg(json_build_object('text', o.text, 'correct', o.correct)) as options
+     from challenge_progress p
+     join challenges c on c.id = p.challenge_id
+     join challenge_options o on o.challenge_id = c.id
+     where p.completed and c.part in ('vocabulary', 'spelling')
+     group by p.user_id, c.id
+     order by c.id`
+  );
+  const byUser = new Map<string, Set<string>>();
+  for (const row of done.rows) {
+    const word = exerciseWord(row.type, row.part, row.question, row.options);
+    if (!word) continue;
+    if (!byUser.has(row.user_id)) byUser.set(row.user_id, new Set());
+    byUser.get(row.user_id)!.add(word);
+  }
+  let added = 0;
+  for (const [userId, learned] of byUser) {
+    const missing = await pool.query<{ id: number }>(
+      `select w.id from words w
+       where w.taught and lower(w.english) = any($2)
+         and not exists (select 1 from reviews r
+                         where r.word_id = w.id and r.user_id = $1)
+       order by lower(w.english) = any($3) desc,
+                array_position($2, lower(w.english))`,
+      [userId, [...learned], corrected]
+    );
+    for (const [i, word] of missing.rows.entries()) {
+      const day = Math.floor(i / START_PER_DAY);
+      const due = new Date();
+      if (day > 0) {
+        due.setUTCDate(due.getUTCDate() + day);
+        due.setUTCHours(3, 0, 0, 0);
+      }
+      const result = await pool.query(
+        `insert into reviews (user_id, word_id, due_at) values ($1, $2, $3)
+         on conflict do nothing`,
+        [userId, word.id, due.toISOString()]
+      );
+      added += result.rowCount ?? 0;
+    }
+  }
+  return added;
 };
 
 const main = async () => {
@@ -1085,6 +1201,8 @@ const main = async () => {
           lessonKey(unit.level, unit.title, lesson.title),
           l.id
         );
+        const nkey = lessonNumberKey(unit.level, unit.title, lesson.title);
+        if (nkey && !lessonIdByKey.has(nkey)) lessonIdByKey.set(nkey, l.id);
         const idByOrder = new Map(inserted.map((c) => [c.order, c.id]));
         lesson.challenges.forEach((challenge, ci) => {
           const id = idByOrder.get(ci + 1)!;
@@ -1136,6 +1254,15 @@ const main = async () => {
   }
 
   // Dictionary for the "Wörter" page
+  const before = await db
+    .select({ english: schema.words.english, fa: schema.words.meaningFa })
+    .from(schema.words);
+  const mainPart = (fa: string | null) => fa?.split(/[،,؛]/)[0].trim();
+  const now = new Map(wordEntries.map((w) => [w.english, w.meaningFa]));
+  /** learned with another meaning than today: practise these first */
+  const corrected = before
+    .filter((w) => mainPart(w.fa) !== mainPart(now.get(w.english) ?? null))
+    .map((w) => w.english.toLowerCase());
   await db.delete(schema.words);
   let wordCount = 0;
   if (!fileArg && wordEntries.length > 0) {
@@ -1159,6 +1286,7 @@ const main = async () => {
             originalId:
               w.originalId ?? (w.id ? `openjam:${w.id}` : w.english.toLowerCase()),
             validationStatus: w.validationStatus ?? "unverified",
+            taught: !w.noLesson,
           }))
         )
         .onConflictDoNothing();
@@ -1193,6 +1321,10 @@ const main = async () => {
     ? (fromBackup ? "From backup file. " : "") +
       (await restoreProgress(pool, saved, challengeIdByKey, lessonIdByKey))
     : "progress reset";
+  if (saved && fromBackup) await restoreOwn(pool, saved.own);
+  const started = await startWordReviews(pool, corrected);
+  if (started > 0)
+    console.log(`${started} learned words added to the review.`);
 
   console.log(
     `Done: ${courses.length} course(s), ${exercises} exercises, ${wordCount} dictionary words, ${glossaryCount} glossary entries, ${tips.length} tips, ${grammarTopics.length} grammar topics. ${restored}`

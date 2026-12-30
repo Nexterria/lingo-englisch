@@ -27,7 +27,7 @@ export const ListeningControls = ({
       <button
         type="button"
         onClick={play}
-        className="inline-flex items-center gap-2 rounded-xl border-2 px-4 py-2 font-semibold hover:bg-slate-50 dark:hover:bg-accent"
+        className="inline-flex items-center gap-2 rounded-xl border-2 px-4 py-2 font-semibold hover:bg-muted"
       >
         <Volume2 className="h-5 w-5" />
         {t.lesson.listen}
@@ -35,7 +35,7 @@ export const ListeningControls = ({
       <button
         type="button"
         onClick={() => pronounce(text, audioSrc, 0.7)}
-        className="rounded-xl border-2 px-4 py-2 font-semibold hover:bg-slate-50 dark:hover:bg-accent"
+        className="rounded-xl border-2 px-4 py-2 font-semibold hover:bg-muted"
       >
         {t.lesson.listenSlow}
       </button>

@@ -52,22 +52,26 @@ export const LessonButton = ({
   const Icon = locked ? Lock : completed ? Check : isLast ? Crown : Star;
 
   const button = (
+    // a picture of a button: the link around it is what gets the focus
     <Button
+      asChild
       size="rounded"
       variant={locked ? "locked" : completed || current ? "secondary" : "default"}
       className="h-[70px] w-[70px] border-b-8"
     >
+      <span aria-hidden>
       <Icon
         className={cn(
           "h-10 w-10",
           locked
-            ? "fill-none stroke-[3] text-slate-400"
+            ? "fill-none stroke-[3] text-muted-foreground"
             : completed || current
             ? "fill-primary-foreground text-primary-foreground"
-            : "fill-neutral-400 stroke-neutral-400 text-neutral-400",
+            : "fill-muted-foreground stroke-muted-foreground text-muted-foreground",
           completed && "fill-none stroke-[4]"
         )}
       />
+      </span>
     </Button>
   );
 
@@ -85,7 +89,7 @@ export const LessonButton = ({
           id="current-lesson"
           className="relative h-[102px] w-[102px] scroll-mt-40"
         >
-          <div className="absolute -top-6 start-2.5 z-10 rounded-xl border-2 bg-white px-3 py-2.5 font-bold uppercase tracking-wide text-brand-500 motion-safe:animate-bounce">
+          <div className="absolute -top-6 start-2.5 z-10 rounded-xl border border-border bg-card px-3 py-2 shadow-card font-bold text-brand-600 motion-safe:animate-bounce">
             {t.learn.start}
             <div
               className="absolute -bottom-2 left-1/2 h-0 w-0 -translate-x-1/2 transform border-x-8 border-t-8 border-x-transparent"
@@ -109,7 +113,7 @@ export const LessonButton = ({
       {/* lesson name on hover (desktop) */}
       <span
         dir="ltr"
-        className="pointer-events-none absolute start-full top-1/2 z-10 ms-3 hidden max-w-[220px] -translate-y-1/2 truncate rounded-lg bg-slate-800 px-2 py-1 text-xs font-semibold text-white opacity-0 transition group-hover:opacity-100 lg:block"
+        className="pointer-events-none absolute start-full top-1/2 z-10 ms-3 hidden max-w-[220px] -translate-y-1/2 truncate rounded-lg bg-foreground px-2 py-1 text-xs font-semibold text-background opacity-0 transition group-hover:opacity-100 lg:block"
       >
         {title}
       </span>
@@ -119,7 +123,13 @@ export const LessonButton = ({
   if (locked) return content;
 
   return (
-    <Link href={`/lesson/${id}`} prefetch={false} title={title}>
+    <Link
+      href={`/lesson/${id}`}
+      prefetch={false}
+      title={title}
+      aria-label={completed ? `${title} ✓` : title}
+      className="rounded-full"
+    >
       {content}
     </Link>
   );

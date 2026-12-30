@@ -1,19 +1,18 @@
-import { FeedWrapper } from "@/components/feed-wrapper";
+import { Page } from "@/components/ui/page-header";
 import { SOURCES } from "@/lib/sources";
 import { t } from "@/lib/i18n";
 
 const SourcesPage = () => {
   return (
-    <div className="px-6">
-      <FeedWrapper>
-        <h1 className="text-2xl font-bold text-neutral-800">
+    <Page>
+        <h1 className="text-2xl font-extrabold sm:text-3xl">
           {t.sources.title}
         </h1>
         <p className="mb-6 text-muted-foreground">{t.sources.subtitle}</p>
 
         <ul className="space-y-3" dir="ltr">
           {SOURCES.map((s) => (
-            <li key={s.name} className="rounded-2xl border-2 p-4">
+            <li key={s.name} className="rounded-2xl border border-border bg-card p-4">
               <a
                 href={s.url}
                 target="_blank"
@@ -22,11 +21,11 @@ const SourcesPage = () => {
               >
                 {s.name}
               </a>
-              <p className="text-neutral-700">
+              <p className="text-foreground">
                 <span className="font-semibold">{t.sources.content}:</span>{" "}
                 {s.content}
               </p>
-              <p className="text-neutral-700">
+              <p className="text-foreground">
                 <span className="font-semibold">{t.sources.license}:</span>{" "}
                 <a
                   href={s.licenseUrl}
@@ -43,8 +42,7 @@ const SourcesPage = () => {
             </li>
           ))}
         </ul>
-      </FeedWrapper>
-    </div>
+      </Page>
   );
 };
 

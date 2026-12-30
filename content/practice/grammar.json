@@ -1,0 +1,2035 @@
+{
+ "source": "ai",
+ "status": "unverified",
+ "note": "options[0] is the right answer; the app shuffles them",
+ "topics": {
+  "be-affirmative-negative": {
+   "requires": [],
+   "gaps": [
+    {
+     "sentence": "My sister ___ at home.",
+     "options": [
+      "is",
+      "are",
+      "am"
+     ],
+     "whyFa": "my sister یعنی she، پس is می‌آید."
+    },
+    {
+     "sentence": "We ___ very happy today.",
+     "options": [
+      "are",
+      "is",
+      "am"
+     ],
+     "whyFa": "با we همیشه are می‌آید."
+    },
+    {
+     "sentence": "I ___ not hungry.",
+     "options": [
+      "am",
+      "is",
+      "are"
+     ],
+     "whyFa": "با I فقط am می‌آید."
+    },
+    {
+     "sentence": "___ your parents here?",
+     "options": [
+      "Are",
+      "Is",
+      "Am"
+     ],
+     "whyFa": "parents جمع است، پس سؤال با Are شروع می‌شود."
+    },
+    {
+     "sentence": "The books ___ on the table.",
+     "options": [
+      "are",
+      "is",
+      "am"
+     ],
+     "whyFa": "books جمع است."
+    }
+   ],
+   "errors": [
+    {
+     "wrong": "He are my friend.",
+     "right": "He is my friend.",
+     "whyFa": "با he از is استفاده می‌کنیم."
+    },
+    {
+     "wrong": "I is from Iran.",
+     "right": "I am from Iran.",
+     "whyFa": "با I از am استفاده می‌کنیم."
+    },
+    {
+     "wrong": "They not are at school.",
+     "right": "They are not at school.",
+     "whyFa": "not بعد از فعل to be می‌آید."
+    }
+   ],
+   "negative": {
+    "en": "I am not tired.",
+    "fa": "من خسته نیستم."
+   },
+   "ask": {
+    "en": "Are you ready?",
+    "fa": "آماده‌ای؟"
+   },
+   "compareFa": "با ضمیرهای I، he/she/it و we/you/they شکل فعل فرق می‌کند: am، is، are."
+  },
+  "present-simple-routines": {
+   "requires": [
+    "be-affirmative-negative"
+   ],
+   "gaps": [
+    {
+     "sentence": "My father ___ tea every morning.",
+     "options": [
+      "drinks",
+      "drink",
+      "drinking"
+     ],
+     "whyFa": "my father یعنی he، پس فعل s می‌گیرد."
+    },
+    {
+     "sentence": "We ___ to school by bus.",
+     "options": [
+      "go",
+      "goes",
+      "going"
+     ],
+     "whyFa": "با we فعل بدون s می‌آید."
+    },
+    {
+     "sentence": "He ___ not like fish.",
+     "options": [
+      "does",
+      "do",
+      "is"
+     ],
+     "whyFa": "برای منفی کردن با he از does not استفاده می‌کنیم."
+    },
+    {
+     "sentence": "___ they live in this house?",
+     "options": [
+      "Do",
+      "Does",
+      "Are"
+     ],
+     "whyFa": "سؤال با they با Do ساخته می‌شود."
+    },
+    {
+     "sentence": "She ___ up at six.",
+     "options": [
+      "gets",
+      "get",
+      "getting"
+     ],
+     "whyFa": "با she فعل s می‌گیرد."
+    }
+   ],
+   "errors": [
+    {
+     "wrong": "She go to work every day.",
+     "right": "She goes to work every day.",
+     "whyFa": "با she فعل es یا s می‌گیرد."
+    },
+    {
+     "wrong": "He doesn't likes tea.",
+     "right": "He doesn't like tea.",
+     "whyFa": "بعد از doesn't فعل ساده می‌آید."
+    },
+    {
+     "wrong": "Do she have a car?",
+     "right": "Does she have a car?",
+     "whyFa": "سؤال با she با Does ساخته می‌شود."
+    }
+   ],
+   "negative": {
+    "en": "She does not drink coffee.",
+    "fa": "او قهوه نمی‌نوشد."
+   },
+   "ask": {
+    "en": "Do you work on Friday?",
+    "fa": "جمعه کار می‌کنی؟"
+   },
+   "compareFa": "حال ساده برای عادت است (I work every day)؛ حال استمراری برای همین حالا (I am working now)."
+  },
+  "articles-a-an-the": {
+   "requires": [],
+   "gaps": [
+    {
+     "sentence": "She eats ___ apple every day.",
+     "options": [
+      "an",
+      "a",
+      "the"
+     ],
+     "whyFa": "apple با صدای مصوت شروع می‌شود، پس an."
+    },
+    {
+     "sentence": "I have a dog. ___ dog is black.",
+     "options": [
+      "The",
+      "A",
+      "An"
+     ],
+     "whyFa": "بار دوم از همان سگ حرف می‌زنیم، پس The."
+    },
+    {
+     "sentence": "He is ___ teacher.",
+     "options": [
+      "a",
+      "an",
+      "the"
+     ],
+     "whyFa": "برای شغل a یا an می‌آید."
+    },
+    {
+     "sentence": "We wait for half ___ hour.",
+     "options": [
+      "an",
+      "a",
+      "the"
+     ],
+     "whyFa": "h در hour خوانده نمی‌شود، پس an."
+    },
+    {
+     "sentence": "Please close ___ door.",
+     "options": [
+      "the",
+      "a",
+      "an"
+     ],
+     "whyFa": "هر دو می‌دانیم کدام در."
+    }
+   ],
+   "errors": [
+    {
+     "wrong": "She is doctor.",
+     "right": "She is a doctor.",
+     "whyFa": "پیش از شغل a یا an لازم است."
+    },
+    {
+     "wrong": "I need a umbrella.",
+     "right": "I need an umbrella.",
+     "whyFa": "umbrella با صدای مصوت شروع می‌شود."
+    },
+    {
+     "wrong": "The life is beautiful.",
+     "right": "Life is beautiful.",
+     "whyFa": "وقتی از چیزی به طور کلی حرف می‌زنیم the نمی‌آید."
+    }
+   ],
+   "negative": {
+    "en": "I do not have a car.",
+    "fa": "من ماشین ندارم."
+   },
+   "ask": {
+    "en": "Is there a bank near here?",
+    "fa": "این نزدیکی بانکی هست؟"
+   },
+   "compareFa": "a/an برای چیزی است که اولین بار از آن حرف می‌زنیم؛ the برای چیزی که هر دو می‌شناسیم."
+  },
+  "plural-nouns-basics": {
+   "requires": [],
+   "gaps": [
+    {
+     "sentence": "I have two ___.",
+     "options": [
+      "brothers",
+      "brother",
+      "brotheres"
+     ],
+     "whyFa": "بعد از two اسم جمع می‌آید."
+    },
+    {
+     "sentence": "The ___ are in the garden.",
+     "options": [
+      "children",
+      "childs",
+      "child"
+     ],
+     "whyFa": "جمع child می‌شود children."
+    },
+    {
+     "sentence": "There are three ___ on the table.",
+     "options": [
+      "boxes",
+      "boxs",
+      "box"
+     ],
+     "whyFa": "بعد از x، es اضافه می‌شود."
+    },
+    {
+     "sentence": "Two ___ are waiting outside.",
+     "options": [
+      "women",
+      "womans",
+      "woman"
+     ],
+     "whyFa": "جمع woman می‌شود women."
+    },
+    {
+     "sentence": "We visited five ___.",
+     "options": [
+      "cities",
+      "citys",
+      "city"
+     ],
+     "whyFa": "y بعد از صامت به ies تبدیل می‌شود."
+    }
+   ],
+   "errors": [
+    {
+     "wrong": "I see two mans.",
+     "right": "I see two men.",
+     "whyFa": "جمع man می‌شود men."
+    },
+    {
+     "wrong": "My foots are cold.",
+     "right": "My feet are cold.",
+     "whyFa": "جمع foot می‌شود feet."
+    },
+    {
+     "wrong": "She has three baby.",
+     "right": "She has three babies.",
+     "whyFa": "بعد از عدد، اسم جمع می‌آید."
+    }
+   ],
+   "negative": {
+    "en": "There are no eggs.",
+    "fa": "هیچ تخم‌مرغی نیست."
+   },
+   "ask": {
+    "en": "How many children do you have?",
+    "fa": "چند فرزند داری؟"
+   },
+   "compareFa": "بیشتر اسم‌ها s می‌گیرند، ولی بعضی شکل خاص دارند: man → men، child → children."
+  },
+  "possessive-adjectives": {
+   "requires": [
+    "be-affirmative-negative"
+   ],
+   "gaps": [
+    {
+     "sentence": "I love ___ family.",
+     "options": [
+      "my",
+      "me",
+      "I"
+     ],
+     "whyFa": "برای I از my استفاده می‌کنیم."
+    },
+    {
+     "sentence": "Sara is here with ___ husband.",
+     "options": [
+      "her",
+      "his",
+      "she"
+     ],
+     "whyFa": "سارا زن است، پس her."
+    },
+    {
+     "sentence": "We live in this house. It is ___ house.",
+     "options": [
+      "our",
+      "us",
+      "we"
+     ],
+     "whyFa": "برای we از our استفاده می‌کنیم."
+    },
+    {
+     "sentence": "The dog is eating ___ food.",
+     "options": [
+      "its",
+      "it's",
+      "it"
+     ],
+     "whyFa": "its یعنی مالِ آن؛ it's یعنی it is."
+    },
+    {
+     "sentence": "They have a son. ___ son is five.",
+     "options": [
+      "Their",
+      "They",
+      "Them"
+     ],
+     "whyFa": "برای they از their استفاده می‌کنیم."
+    }
+   ],
+   "errors": [
+    {
+     "wrong": "He loves her wife.",
+     "right": "He loves his wife.",
+     "whyFa": "صاحب مرد است، پس his."
+    },
+    {
+     "wrong": "This is you book.",
+     "right": "This is your book.",
+     "whyFa": "پیش از اسم your می‌آید."
+    },
+    {
+     "wrong": "They live with they parents.",
+     "right": "They live with their parents.",
+     "whyFa": "پیش از اسم their می‌آید."
+    }
+   ],
+   "negative": {
+    "en": "This is not my bag.",
+    "fa": "این کیف من نیست."
+   },
+   "ask": {
+    "en": "Is this your phone?",
+    "fa": "این تلفن توست؟"
+   },
+   "compareFa": "his برای مرد، her برای زن و its برای چیز یا حیوان است؛ به صاحب نگاه کن، نه به چیز."
+  },
+  "there-is-there-are": {
+   "requires": [
+    "be-affirmative-negative",
+    "plural-nouns-basics"
+   ],
+   "gaps": [
+    {
+     "sentence": "There ___ a cat in the garden.",
+     "options": [
+      "is",
+      "are",
+      "be"
+     ],
+     "whyFa": "a cat مفرد است."
+    },
+    {
+     "sentence": "There ___ many people in the bus.",
+     "options": [
+      "are",
+      "is",
+      "be"
+     ],
+     "whyFa": "people جمع است."
+    },
+    {
+     "sentence": "___ there a bathroom here?",
+     "options": [
+      "Is",
+      "Are",
+      "Do"
+     ],
+     "whyFa": "a bathroom مفرد است، پس Is."
+    },
+    {
+     "sentence": "There ___ no eggs in the fridge.",
+     "options": [
+      "are",
+      "is",
+      "am"
+     ],
+     "whyFa": "eggs جمع است."
+    },
+    {
+     "sentence": "There ___ some water on the floor.",
+     "options": [
+      "is",
+      "are",
+      "am"
+     ],
+     "whyFa": "water غیرقابل‌شمارش است و مفرد حساب می‌شود."
+    }
+   ],
+   "errors": [
+    {
+     "wrong": "There are a book on the bed.",
+     "right": "There is a book on the bed.",
+     "whyFa": "a book مفرد است."
+    },
+    {
+     "wrong": "Is there two windows?",
+     "right": "Are there two windows?",
+     "whyFa": "two windows جمع است."
+    },
+    {
+     "wrong": "Have a problem here.",
+     "right": "There is a problem here.",
+     "whyFa": "برای «وجود دارد» از there is استفاده می‌کنیم."
+    }
+   ],
+   "negative": {
+    "en": "There is not any milk.",
+    "fa": "هیچ شیری نیست."
+   },
+   "ask": {
+    "en": "Are there any shops here?",
+    "fa": "اینجا فروشگاهی هست؟"
+   },
+   "compareFa": "there is/are یعنی «وجود دارد»؛ it is چیزی را توضیح می‌دهد که از آن حرف زده‌ایم."
+  },
+  "modal-aux-need-to": {
+   "requires": [
+    "present-simple-routines"
+   ],
+   "gaps": [
+    {
+     "sentence": "I need ___ the doctor.",
+     "options": [
+      "to call",
+      "call",
+      "calling"
+     ],
+     "whyFa": "بعد از need، فعل با to می‌آید."
+    },
+    {
+     "sentence": "She ___ to buy bread.",
+     "options": [
+      "needs",
+      "need",
+      "needing"
+     ],
+     "whyFa": "با she فعل s می‌گیرد."
+    },
+    {
+     "sentence": "You ___ need to come early.",
+     "options": [
+      "don't",
+      "doesn't",
+      "aren't"
+     ],
+     "whyFa": "منفی با you: don't need to."
+    },
+    {
+     "sentence": "___ he need to work today?",
+     "options": [
+      "Does",
+      "Do",
+      "Is"
+     ],
+     "whyFa": "سؤال با he با Does ساخته می‌شود."
+    },
+    {
+     "sentence": "We need to ___ now.",
+     "options": [
+      "leave",
+      "leaving",
+      "left"
+     ],
+     "whyFa": "بعد از to شکل سادهٔ فعل می‌آید."
+    }
+   ],
+   "errors": [
+    {
+     "wrong": "He need to sleep.",
+     "right": "He needs to sleep.",
+     "whyFa": "با he فعل s می‌گیرد."
+    },
+    {
+     "wrong": "I need go home.",
+     "right": "I need to go home.",
+     "whyFa": "بعد از need باید to بیاید."
+    },
+    {
+     "wrong": "She doesn't needs to wait.",
+     "right": "She doesn't need to wait.",
+     "whyFa": "بعد از doesn't فعل ساده می‌آید."
+    }
+   ],
+   "negative": {
+    "en": "You do not need to pay.",
+    "fa": "لازم نیست پول بدهی."
+   },
+   "ask": {
+    "en": "Do I need to call them?",
+    "fa": "باید به آن‌ها زنگ بزنم؟"
+   },
+   "compareFa": "need to یعنی لازم است؛ want to یعنی دلم می‌خواهد."
+  },
+  "past-simple-regular-irregular": {
+   "requires": [
+    "present-simple-routines"
+   ],
+   "gaps": [
+    {
+     "sentence": "Yesterday I ___ my friend.",
+     "options": [
+      "met",
+      "meet",
+      "meeted"
+     ],
+     "whyFa": "گذشتهٔ meet می‌شود met."
+    },
+    {
+     "sentence": "We ___ a film last night.",
+     "options": [
+      "watched",
+      "watch",
+      "watching"
+     ],
+     "whyFa": "فعل باقاعده ed می‌گیرد."
+    },
+    {
+     "sentence": "She did not ___ to the party.",
+     "options": [
+      "come",
+      "came",
+      "comes"
+     ],
+     "whyFa": "بعد از did not فعل ساده می‌آید."
+    },
+    {
+     "sentence": "___ you buy the tickets?",
+     "options": [
+      "Did",
+      "Do",
+      "Were"
+     ],
+     "whyFa": "سؤال در گذشته با Did ساخته می‌شود."
+    },
+    {
+     "sentence": "He ___ to London in 2019.",
+     "options": [
+      "went",
+      "goed",
+      "goes"
+     ],
+     "whyFa": "گذشتهٔ go می‌شود went."
+    }
+   ],
+   "errors": [
+    {
+     "wrong": "I goed to school yesterday.",
+     "right": "I went to school yesterday.",
+     "whyFa": "go بی‌قاعده است: went."
+    },
+    {
+     "wrong": "She didn't came home.",
+     "right": "She didn't come home.",
+     "whyFa": "بعد از didn't فعل ساده می‌آید."
+    },
+    {
+     "wrong": "We eat pizza last Friday.",
+     "right": "We ate pizza last Friday.",
+     "whyFa": "last Friday گذشته است: ate."
+    }
+   ],
+   "negative": {
+    "en": "I did not see him.",
+    "fa": "او را ندیدم."
+   },
+   "ask": {
+    "en": "Did you sleep well?",
+    "fa": "خوب خوابیدی؟"
+   },
+   "compareFa": "گذشتهٔ ساده برای کار تمام‌شده در زمان مشخص است (yesterday)؛ حال کامل زمان مشخص ندارد."
+  },
+  "present-continuous-now": {
+   "requires": [
+    "be-affirmative-negative",
+    "present-simple-routines"
+   ],
+   "gaps": [
+    {
+     "sentence": "Be quiet, the baby ___.",
+     "options": [
+      "is sleeping",
+      "sleeps",
+      "sleep"
+     ],
+     "whyFa": "همین حالا اتفاق می‌افتد: is + ing."
+    },
+    {
+     "sentence": "I ___ dinner at the moment.",
+     "options": [
+      "am cooking",
+      "cook",
+      "cooking"
+     ],
+     "whyFa": "at the moment نشانهٔ حال استمراری است."
+    },
+    {
+     "sentence": "They are ___ for the bus.",
+     "options": [
+      "waiting",
+      "wait",
+      "waits"
+     ],
+     "whyFa": "بعد از are فعل ing می‌گیرد."
+    },
+    {
+     "sentence": "___ you reading this book now?",
+     "options": [
+      "Are",
+      "Do",
+      "Is"
+     ],
+     "whyFa": "سؤال با you: Are you … ing."
+    },
+    {
+     "sentence": "She ___ TV. She is working.",
+     "options": [
+      "isn't watching",
+      "doesn't watching",
+      "not watching"
+     ],
+     "whyFa": "منفی: is not + ing."
+    }
+   ],
+   "errors": [
+    {
+     "wrong": "I am cook now.",
+     "right": "I am cooking now.",
+     "whyFa": "بعد از am فعل ing می‌گیرد."
+    },
+    {
+     "wrong": "She working today.",
+     "right": "She is working today.",
+     "whyFa": "is جا افتاده است."
+    },
+    {
+     "wrong": "I am knowing the answer.",
+     "right": "I know the answer.",
+     "whyFa": "know معمولاً ing نمی‌گیرد."
+    }
+   ],
+   "negative": {
+    "en": "He is not listening.",
+    "fa": "او گوش نمی‌دهد."
+   },
+   "ask": {
+    "en": "What are you doing?",
+    "fa": "چه کار می‌کنی؟"
+   },
+   "compareFa": "I am working = همین حالا؛ I work = معمولاً. فعل‌هایی مثل know و like معمولاً ing نمی‌گیرند."
+  },
+  "some-any-countable-uncountable": {
+   "requires": [
+    "plural-nouns-basics",
+    "there-is-there-are"
+   ],
+   "gaps": [
+    {
+     "sentence": "I need ___ milk for my coffee.",
+     "options": [
+      "some",
+      "any",
+      "many"
+     ],
+     "whyFa": "در جملهٔ مثبت some می‌آید."
+    },
+    {
+     "sentence": "There aren't ___ chairs.",
+     "options": [
+      "any",
+      "some",
+      "much"
+     ],
+     "whyFa": "در جملهٔ منفی any می‌آید."
+    },
+    {
+     "sentence": "How ___ money do you have?",
+     "options": [
+      "much",
+      "many",
+      "any"
+     ],
+     "whyFa": "money غیرقابل‌شمارش است."
+    },
+    {
+     "sentence": "How ___ apples do you want?",
+     "options": [
+      "many",
+      "much",
+      "some"
+     ],
+     "whyFa": "apples قابل‌شمارش و جمع است."
+    },
+    {
+     "sentence": "Would you like ___ tea?",
+     "options": [
+      "some",
+      "any",
+      "many"
+     ],
+     "whyFa": "در پیشنهاد some می‌آید."
+    }
+   ],
+   "errors": [
+    {
+     "wrong": "I have much friends.",
+     "right": "I have many friends.",
+     "whyFa": "friends جمع است، پس many."
+    },
+    {
+     "wrong": "I don't have some time.",
+     "right": "I don't have any time.",
+     "whyFa": "در جملهٔ منفی any می‌آید."
+    },
+    {
+     "wrong": "Can I have an information?",
+     "right": "Can I have some information?",
+     "whyFa": "information غیرقابل‌شمارش است."
+    }
+   ],
+   "negative": {
+    "en": "We do not have any bread.",
+    "fa": "هیچ نانی نداریم."
+   },
+   "ask": {
+    "en": "Do you have any questions?",
+    "fa": "سؤالی داری؟"
+   },
+   "compareFa": "much با اسم غیرقابل‌شمارش (much water) و many با اسم جمع (many books) می‌آید."
+  },
+  "comparatives-superlatives": {
+   "requires": [
+    "be-affirmative-negative"
+   ],
+   "gaps": [
+    {
+     "sentence": "My brother is ___ than me.",
+     "options": [
+      "taller",
+      "tall",
+      "tallest"
+     ],
+     "whyFa": "برای مقایسهٔ دو نفر er می‌آید."
+    },
+    {
+     "sentence": "This is the ___ day of the week.",
+     "options": [
+      "best",
+      "better",
+      "good"
+     ],
+     "whyFa": "عالیِ good می‌شود the best."
+    },
+    {
+     "sentence": "The train is ___ than the bus.",
+     "options": [
+      "more expensive",
+      "expensiver",
+      "most expensive"
+     ],
+     "whyFa": "صفت بلند more می‌گیرد."
+    },
+    {
+     "sentence": "Today is ___ than yesterday.",
+     "options": [
+      "worse",
+      "bad",
+      "worst"
+     ],
+     "whyFa": "تفضیلیِ bad می‌شود worse."
+    },
+    {
+     "sentence": "She is the ___ person I know.",
+     "options": [
+      "kindest",
+      "kinder",
+      "kind"
+     ],
+     "whyFa": "بعد از the صفت عالی می‌آید."
+    }
+   ],
+   "errors": [
+    {
+     "wrong": "He is more old than you.",
+     "right": "He is older than you.",
+     "whyFa": "صفت کوتاه er می‌گیرد."
+    },
+    {
+     "wrong": "This film is gooder.",
+     "right": "This film is better.",
+     "whyFa": "تفضیلیِ good می‌شود better."
+    },
+    {
+     "wrong": "My car is faster as your car.",
+     "right": "My car is faster than your car.",
+     "whyFa": "بعد از صفت تفضیلی than می‌آید."
+    }
+   ],
+   "negative": {
+    "en": "My bag is not as heavy as yours.",
+    "fa": "کیف من به سنگینی کیف تو نیست."
+   },
+   "ask": {
+    "en": "Which one is cheaper?",
+    "fa": "کدام ارزان‌تر است؟"
+   },
+   "compareFa": "برای دو چیز: bigger than؛ برای یکی از همه: the biggest."
+  },
+  "future-going-to-will": {
+   "requires": [
+    "present-continuous-now"
+   ],
+   "gaps": [
+    {
+     "sentence": "We are going to ___ our friends.",
+     "options": [
+      "visit",
+      "visiting",
+      "visited"
+     ],
+     "whyFa": "بعد از going to فعل ساده می‌آید."
+    },
+    {
+     "sentence": "The phone is ringing. I ___ answer it.",
+     "options": [
+      "will",
+      "am",
+      "going"
+     ],
+     "whyFa": "تصمیم همین لحظه: will."
+    },
+    {
+     "sentence": "She ___ going to study tonight.",
+     "options": [
+      "is",
+      "will",
+      "does"
+     ],
+     "whyFa": "ساختار: is going to."
+    },
+    {
+     "sentence": "I think it ___ rain tomorrow.",
+     "options": [
+      "will",
+      "is",
+      "does"
+     ],
+     "whyFa": "پیش‌بینی با I think: will."
+    },
+    {
+     "sentence": "___ they going to buy the flat?",
+     "options": [
+      "Are",
+      "Will",
+      "Do"
+     ],
+     "whyFa": "سؤال going to با Are."
+    }
+   ],
+   "errors": [
+    {
+     "wrong": "I will to help you.",
+     "right": "I will help you.",
+     "whyFa": "بعد از will بدون to می‌آید."
+    },
+    {
+     "wrong": "He going to travel.",
+     "right": "He is going to travel.",
+     "whyFa": "is جا افتاده است."
+    },
+    {
+     "wrong": "She wills come later.",
+     "right": "She will come later.",
+     "whyFa": "will هیچ‌وقت s نمی‌گیرد."
+    }
+   ],
+   "negative": {
+    "en": "I will not tell anyone.",
+    "fa": "به کسی نمی‌گویم."
+   },
+   "ask": {
+    "en": "Are you going to call her?",
+    "fa": "می‌خواهی به او زنگ بزنی؟"
+   },
+   "compareFa": "going to برای برنامهٔ از پیش گرفته‌شده است؛ will برای تصمیم همین لحظه یا قول."
+  },
+  "modal-aux-might": {
+   "requires": [
+    "future-going-to-will"
+   ],
+   "gaps": [
+    {
+     "sentence": "Take a coat. It ___ be cold.",
+     "options": [
+      "might",
+      "must to",
+      "mights"
+     ],
+     "whyFa": "احتمال: might."
+    },
+    {
+     "sentence": "She might ___ late today.",
+     "options": [
+      "be",
+      "is",
+      "being"
+     ],
+     "whyFa": "بعد از might فعل ساده می‌آید."
+    },
+    {
+     "sentence": "We might ___ go out tonight.",
+     "options": [
+      "not",
+      "don't",
+      "doesn't"
+     ],
+     "whyFa": "منفی: might not."
+    },
+    {
+     "sentence": "I'm not sure. I ___ stay at home.",
+     "options": [
+      "might",
+      "am",
+      "do"
+     ],
+     "whyFa": "I'm not sure یعنی مطمئن نیستم."
+    },
+    {
+     "sentence": "He ___ know the answer. Ask him.",
+     "options": [
+      "might",
+      "mights",
+      "might to"
+     ],
+     "whyFa": "might برای همه یکسان است."
+    }
+   ],
+   "errors": [
+    {
+     "wrong": "It might rains.",
+     "right": "It might rain.",
+     "whyFa": "بعد از might فعل ساده می‌آید."
+    },
+    {
+     "wrong": "I might to go.",
+     "right": "I might go.",
+     "whyFa": "بعد از might، to نمی‌آید."
+    },
+    {
+     "wrong": "She doesn't might come.",
+     "right": "She might not come.",
+     "whyFa": "منفی با might not ساخته می‌شود."
+    }
+   ],
+   "negative": {
+    "en": "He might not come.",
+    "fa": "شاید نیاید."
+   },
+   "ask": {
+    "en": "Do you think it might snow?",
+    "fa": "فکر می‌کنی شاید برف بیاید؟"
+   },
+   "compareFa": "might یعنی «شاید»؛ will یعنی مطمئن‌تر هستیم."
+  },
+  "modal-aux-must": {
+   "requires": [
+    "modal-aux-need-to"
+   ],
+   "gaps": [
+    {
+     "sentence": "You ___ stop at a red light.",
+     "options": [
+      "must",
+      "might",
+      "can"
+     ],
+     "whyFa": "قانون: must."
+    },
+    {
+     "sentence": "You must ___ your seat belt.",
+     "options": [
+      "wear",
+      "wearing",
+      "to wear"
+     ],
+     "whyFa": "بعد از must فعل ساده می‌آید."
+    },
+    {
+     "sentence": "Children ___ play with fire.",
+     "options": [
+      "must not",
+      "don't have to",
+      "must"
+     ],
+     "whyFa": "ممنوع است: must not."
+    },
+    {
+     "sentence": "It's free. You ___ pay.",
+     "options": [
+      "don't have to",
+      "must not",
+      "must"
+     ],
+     "whyFa": "لازم نیست: don't have to."
+    },
+    {
+     "sentence": "She ___ be tired after that long trip.",
+     "options": [
+      "must",
+      "mustn't",
+      "can't"
+     ],
+     "whyFa": "حدس مطمئن: must be."
+    }
+   ],
+   "errors": [
+    {
+     "wrong": "You must to be quiet.",
+     "right": "You must be quiet.",
+     "whyFa": "بعد از must، to نمی‌آید."
+    },
+    {
+     "wrong": "He musts work.",
+     "right": "He must work.",
+     "whyFa": "must هیچ‌وقت s نمی‌گیرد."
+    },
+    {
+     "wrong": "You don't must park here.",
+     "right": "You must not park here.",
+     "whyFa": "ممنوعیت با must not می‌آید."
+    }
+   ],
+   "negative": {
+    "en": "You must not smoke here.",
+    "fa": "اینجا نباید سیگار بکشی."
+   },
+   "ask": {
+    "en": "Must I finish it today?",
+    "fa": "باید امروز تمامش کنم؟"
+   },
+   "compareFa": "must not یعنی ممنوع است؛ don't have to یعنی لازم نیست."
+  },
+  "present-perfect-experience": {
+   "requires": [
+    "past-simple-regular-irregular"
+   ],
+   "gaps": [
+    {
+     "sentence": "I have ___ this film before.",
+     "options": [
+      "seen",
+      "saw",
+      "see"
+     ],
+     "whyFa": "have + قسمت سوم: seen."
+    },
+    {
+     "sentence": "She ___ just finished her work.",
+     "options": [
+      "has",
+      "have",
+      "is"
+     ],
+     "whyFa": "با she از has استفاده می‌کنیم."
+    },
+    {
+     "sentence": "Have you ___ been to Spain?",
+     "options": [
+      "ever",
+      "never",
+      "yet"
+     ],
+     "whyFa": "در سؤال تجربه ever می‌آید."
+    },
+    {
+     "sentence": "We have lived here ___ 2015.",
+     "options": [
+      "since",
+      "for",
+      "ago"
+     ],
+     "whyFa": "since برای نقطهٔ شروع است."
+    },
+    {
+     "sentence": "They have known each other ___ ten years.",
+     "options": [
+      "for",
+      "since",
+      "ago"
+     ],
+     "whyFa": "for برای طول مدت است."
+    }
+   ],
+   "errors": [
+    {
+     "wrong": "I have saw him yesterday.",
+     "right": "I saw him yesterday.",
+     "whyFa": "yesterday زمان مشخص است: گذشتهٔ ساده."
+    },
+    {
+     "wrong": "She has went home.",
+     "right": "She has gone home.",
+     "whyFa": "قسمت سوم go می‌شود gone."
+    },
+    {
+     "wrong": "I live here since three years.",
+     "right": "I have lived here for three years.",
+     "whyFa": "تا حالا ادامه دارد: have lived + for."
+    }
+   ],
+   "negative": {
+    "en": "I have never eaten sushi.",
+    "fa": "هیچ‌وقت سوشی نخورده‌ام."
+   },
+   "ask": {
+    "en": "Have you ever been to London?",
+    "fa": "تا حالا لندن بوده‌ای؟"
+   },
+   "compareFa": "زمان مشخص (yesterday، in 2020) گذشتهٔ ساده می‌خواهد؛ تجربه یا نتیجهٔ تا حالا، حال کامل."
+  },
+  "past-continuous-interruptions": {
+   "requires": [
+    "past-simple-regular-irregular",
+    "present-continuous-now"
+   ],
+   "gaps": [
+    {
+     "sentence": "I ___ when the phone rang.",
+     "options": [
+      "was cooking",
+      "cooked",
+      "cook"
+     ],
+     "whyFa": "کار در حال انجام: was + ing."
+    },
+    {
+     "sentence": "They were playing when it ___ to rain.",
+     "options": [
+      "started",
+      "was starting",
+      "starts"
+     ],
+     "whyFa": "اتفاق کوتاه: گذشتهٔ ساده."
+    },
+    {
+     "sentence": "We ___ watching TV at nine.",
+     "options": [
+      "were",
+      "was",
+      "are"
+     ],
+     "whyFa": "با we از were استفاده می‌کنیم."
+    },
+    {
+     "sentence": "While she was driving, she ___ a deer.",
+     "options": [
+      "saw",
+      "was seeing",
+      "sees"
+     ],
+     "whyFa": "اتفاق کوتاه: saw."
+    },
+    {
+     "sentence": "What ___ he doing last night?",
+     "options": [
+      "was",
+      "were",
+      "did"
+     ],
+     "whyFa": "با he از was استفاده می‌کنیم."
+    }
+   ],
+   "errors": [
+    {
+     "wrong": "I was read a book when you called.",
+     "right": "I was reading a book when you called.",
+     "whyFa": "بعد از was فعل ing می‌گیرد."
+    },
+    {
+     "wrong": "They was sleeping.",
+     "right": "They were sleeping.",
+     "whyFa": "با they از were استفاده می‌کنیم."
+    },
+    {
+     "wrong": "He was falling when he ran.",
+     "right": "He fell while he was running.",
+     "whyFa": "افتادن کوتاه است و دویدن طولانی."
+    }
+   ],
+   "negative": {
+    "en": "I was not sleeping.",
+    "fa": "خواب نبودم."
+   },
+   "ask": {
+    "en": "What were you doing at eight?",
+    "fa": "ساعت هشت چه کار می‌کردی؟"
+   },
+   "compareFa": "کار طولانی‌تر was/were + ing می‌گیرد؛ کار کوتاهی که وسطش می‌آید گذشتهٔ ساده."
+  },
+  "first-conditional": {
+   "requires": [
+    "future-going-to-will"
+   ],
+   "gaps": [
+    {
+     "sentence": "If you ___ early, call me.",
+     "options": [
+      "arrive",
+      "will arrive",
+      "arrived"
+     ],
+     "whyFa": "بعد از if حال ساده می‌آید."
+    },
+    {
+     "sentence": "If it is sunny, we ___ to the beach.",
+     "options": [
+      "will go",
+      "went",
+      "would go"
+     ],
+     "whyFa": "در نتیجه will می‌آید."
+    },
+    {
+     "sentence": "She will be angry if we ___ late.",
+     "options": [
+      "are",
+      "will be",
+      "were"
+     ],
+     "whyFa": "بعد از if حال ساده."
+    },
+    {
+     "sentence": "If he ___ study, he won't pass.",
+     "options": [
+      "doesn't",
+      "won't",
+      "didn't"
+     ],
+     "whyFa": "منفی حال ساده: doesn't."
+    },
+    {
+     "sentence": "I will help you if I ___ time.",
+     "options": [
+      "have",
+      "will have",
+      "had"
+     ],
+     "whyFa": "بعد از if حال ساده."
+    }
+   ],
+   "errors": [
+    {
+     "wrong": "If it will rain, I will stay home.",
+     "right": "If it rains, I will stay home.",
+     "whyFa": "بعد از if، will نمی‌آید."
+    },
+    {
+     "wrong": "If you ask her, she helps you tomorrow.",
+     "right": "If you ask her, she will help you tomorrow.",
+     "whyFa": "برای نتیجه در آینده will لازم است."
+    },
+    {
+     "wrong": "We will wait if he will be late.",
+     "right": "We will wait if he is late.",
+     "whyFa": "بعد از if حال ساده می‌آید."
+    }
+   ],
+   "negative": {
+    "en": "If it rains, we will not go.",
+    "fa": "اگر باران ببارد، نمی‌رویم."
+   },
+   "ask": {
+    "en": "What will you do if you miss the bus?",
+    "fa": "اگر از اتوبوس جا بمانی چه می‌کنی؟"
+   },
+   "compareFa": "if برای «اگر» و when برای چیزی است که حتماً اتفاق می‌افتد."
+  },
+  "modals-obligation-advice": {
+   "requires": [
+    "modal-aux-must"
+   ],
+   "gaps": [
+    {
+     "sentence": "You look ill. You ___ see a doctor.",
+     "options": [
+      "should",
+      "shouldn't",
+      "would"
+     ],
+     "whyFa": "نصیحت: should."
+    },
+    {
+     "sentence": "I ___ to wear a uniform at work.",
+     "options": [
+      "have",
+      "must",
+      "should"
+     ],
+     "whyFa": "پیش از to فقط have می‌آید."
+    },
+    {
+     "sentence": "You shouldn't ___ so late.",
+     "options": [
+      "go to bed",
+      "going to bed",
+      "to go to bed"
+     ],
+     "whyFa": "بعد از shouldn't فعل ساده می‌آید."
+    },
+    {
+     "sentence": "He ___ to get up at five every day.",
+     "options": [
+      "has",
+      "have",
+      "must"
+     ],
+     "whyFa": "با he از has to استفاده می‌کنیم."
+    },
+    {
+     "sentence": "What ___ I do now?",
+     "options": [
+      "should",
+      "ought",
+      "have"
+     ],
+     "whyFa": "برای خواستن نصیحت: What should I do?"
+    }
+   ],
+   "errors": [
+    {
+     "wrong": "You should to rest.",
+     "right": "You should rest.",
+     "whyFa": "بعد از should، to نمی‌آید."
+    },
+    {
+     "wrong": "She have to work on Sunday.",
+     "right": "She has to work on Sunday.",
+     "whyFa": "با she از has to استفاده می‌کنیم."
+    },
+    {
+     "wrong": "He shoulds ask his teacher.",
+     "right": "He should ask his teacher.",
+     "whyFa": "should هیچ‌وقت s نمی‌گیرد."
+    }
+   ],
+   "negative": {
+    "en": "You should not eat so much sugar.",
+    "fa": "نباید این‌قدر شکر بخوری."
+   },
+   "ask": {
+    "en": "Should I see a doctor?",
+    "fa": "بهتر است پیش دکتر بروم؟"
+   },
+   "compareFa": "should نصیحت است؛ must و have to اجبار."
+  },
+  "relative-clauses-who-which-that": {
+   "requires": [
+    "present-simple-routines"
+   ],
+   "gaps": [
+    {
+     "sentence": "The woman ___ lives next door is a nurse.",
+     "options": [
+      "who",
+      "which",
+      "where"
+     ],
+     "whyFa": "زن آدم است: who."
+    },
+    {
+     "sentence": "This is the bus ___ goes to the airport.",
+     "options": [
+      "which",
+      "who",
+      "where"
+     ],
+     "whyFa": "اتوبوس چیز است: which."
+    },
+    {
+     "sentence": "The café ___ we met is closed.",
+     "options": [
+      "where",
+      "which",
+      "who"
+     ],
+     "whyFa": "کافه اینجا جا است: where."
+    },
+    {
+     "sentence": "I lost the pen ___ you gave me.",
+     "options": [
+      "that",
+      "who",
+      "where"
+     ],
+     "whyFa": "خودکار چیز است: that."
+    },
+    {
+     "sentence": "He is the man ___ car was stolen.",
+     "options": [
+      "whose",
+      "who",
+      "which"
+     ],
+     "whyFa": "مالکیت: whose."
+    }
+   ],
+   "errors": [
+    {
+     "wrong": "The man which called you is my boss.",
+     "right": "The man who called you is my boss.",
+     "whyFa": "برای آدم who می‌آید."
+    },
+    {
+     "wrong": "The film that I saw it was good.",
+     "right": "The film that I saw was good.",
+     "whyFa": "it اضافی است."
+    },
+    {
+     "wrong": "I know a girl she speaks five languages.",
+     "right": "I know a girl who speaks five languages.",
+     "whyFa": "برای وصل کردن دو جمله who لازم است."
+    }
+   ],
+   "negative": {
+    "en": "People who do not sleep enough get ill.",
+    "fa": "کسانی که کافی نمی‌خوابند مریض می‌شوند."
+   },
+   "ask": {
+    "en": "Is this the book that you wanted?",
+    "fa": "این همان کتابی است که می‌خواستی؟"
+   },
+   "compareFa": "who برای آدم، which برای چیز و that برای هر دو؛ where برای جا."
+  },
+  "passive-voice-present-past": {
+   "requires": [
+    "past-simple-regular-irregular"
+   ],
+   "gaps": [
+    {
+     "sentence": "English is ___ in many countries.",
+     "options": [
+      "spoken",
+      "spoke",
+      "speaking"
+     ],
+     "whyFa": "is + قسمت سوم: spoken."
+    },
+    {
+     "sentence": "The window ___ broken last night.",
+     "options": [
+      "was",
+      "is",
+      "has"
+     ],
+     "whyFa": "گذشته و مفرد: was."
+    },
+    {
+     "sentence": "These cars ___ made in Japan.",
+     "options": [
+      "are",
+      "is",
+      "was"
+     ],
+     "whyFa": "cars جمع و حال: are."
+    },
+    {
+     "sentence": "The film was directed ___ a young woman.",
+     "options": [
+      "by",
+      "from",
+      "with"
+     ],
+     "whyFa": "کننده با by می‌آید."
+    },
+    {
+     "sentence": "The results will ___ announced tomorrow.",
+     "options": [
+      "be",
+      "been",
+      "being"
+     ],
+     "whyFa": "بعد از will شکل be می‌آید."
+    }
+   ],
+   "errors": [
+    {
+     "wrong": "The bread is make every morning.",
+     "right": "The bread is made every morning.",
+     "whyFa": "مجهول قسمت سوم فعل را می‌خواهد."
+    },
+    {
+     "wrong": "The thief caught by the police.",
+     "right": "The thief was caught by the police.",
+     "whyFa": "was جا افتاده است."
+    },
+    {
+     "wrong": "This song was wrote in 1970.",
+     "right": "This song was written in 1970.",
+     "whyFa": "قسمت سوم write می‌شود written."
+    }
+   ],
+   "negative": {
+    "en": "The letter was not sent.",
+    "fa": "نامه فرستاده نشد."
+   },
+   "ask": {
+    "en": "When was this house built?",
+    "fa": "این خانه کِی ساخته شد؟"
+   },
+   "compareFa": "معلوم: کننده مهم است (Tom built it)؛ مجهول: خود کار یا چیز مهم است (It was built)."
+  },
+  "reported-speech-basics": {
+   "requires": [
+    "past-simple-regular-irregular"
+   ],
+   "gaps": [
+    {
+     "sentence": "He said that he ___ tired.",
+     "options": [
+      "was",
+      "is",
+      "be"
+     ],
+     "whyFa": "نقل‌قول در گذشته: is → was."
+    },
+    {
+     "sentence": "She ___ me that she liked the food.",
+     "options": [
+      "told",
+      "said",
+      "spoke"
+     ],
+     "whyFa": "وقتی شخص می‌آید: told."
+    },
+    {
+     "sentence": "They said they ___ come later.",
+     "options": [
+      "would",
+      "will",
+      "can"
+     ],
+     "whyFa": "will → would."
+    },
+    {
+     "sentence": "He asked me where I ___.",
+     "options": [
+      "lived",
+      "did live",
+      "do live"
+     ],
+     "whyFa": "در سؤال نقل‌شده ترتیب جملهٔ خبری می‌آید."
+    },
+    {
+     "sentence": "She told us ___ wait outside.",
+     "options": [
+      "to",
+      "that",
+      "for"
+     ],
+     "whyFa": "دستور نقل‌شده: tell + شخص + to."
+    }
+   ],
+   "errors": [
+    {
+     "wrong": "He said me the truth.",
+     "right": "He told me the truth.",
+     "whyFa": "با شخص told می‌آید."
+    },
+    {
+     "wrong": "She asked where was the station.",
+     "right": "She asked where the station was.",
+     "whyFa": "در سؤال نقل‌شده فعل بعد از فاعل می‌آید."
+    },
+    {
+     "wrong": "Yesterday he said that he will call me.",
+     "right": "Yesterday he said that he would call me.",
+     "whyFa": "will به would تبدیل می‌شود."
+    }
+   ],
+   "negative": {
+    "en": "She said she did not know.",
+    "fa": "گفت نمی‌داند."
+   },
+   "ask": {
+    "en": "Did he say when he would arrive?",
+    "fa": "گفت کِی می‌رسد؟"
+   },
+   "compareFa": "say بدون شخص (He said that …)؛ tell با شخص (He told me that …)."
+  },
+  "second-conditional": {
+   "requires": [
+    "first-conditional"
+   ],
+   "gaps": [
+    {
+     "sentence": "If I ___ more time, I would learn the guitar.",
+     "options": [
+      "had",
+      "have",
+      "would have"
+     ],
+     "whyFa": "بعد از if گذشتهٔ ساده می‌آید."
+    },
+    {
+     "sentence": "If she knew the answer, she ___ tell us.",
+     "options": [
+      "would",
+      "will",
+      "did"
+     ],
+     "whyFa": "در نتیجه would می‌آید."
+    },
+    {
+     "sentence": "What would you do if you ___ me?",
+     "options": [
+      "were",
+      "are",
+      "would be"
+     ],
+     "whyFa": "حالت خیالی: if you were me."
+    },
+    {
+     "sentence": "We ___ move if the rent were lower.",
+     "options": [
+      "would",
+      "will",
+      "did"
+     ],
+     "whyFa": "نتیجهٔ خیالی: would."
+    },
+    {
+     "sentence": "If he ___ so far away, we would meet more often.",
+     "options": [
+      "didn't live",
+      "doesn't live",
+      "wouldn't live"
+     ],
+     "whyFa": "بعد از if گذشتهٔ منفی می‌آید."
+    }
+   ],
+   "errors": [
+    {
+     "wrong": "If I would be rich, I would travel.",
+     "right": "If I were rich, I would travel.",
+     "whyFa": "بعد از if، would نمی‌آید."
+    },
+    {
+     "wrong": "If I had money, I will buy it.",
+     "right": "If I had money, I would buy it.",
+     "whyFa": "در نتیجه would لازم است."
+    },
+    {
+     "wrong": "I would help you if I can.",
+     "right": "I would help you if I could.",
+     "whyFa": "بعد از if گذشته می‌آید: could."
+    }
+   ],
+   "negative": {
+    "en": "If I had a car, I would not take the bus.",
+    "fa": "اگر ماشین داشتم، سوار اتوبوس نمی‌شدم."
+   },
+   "ask": {
+    "en": "What would you do if you won?",
+    "fa": "اگر برنده می‌شدی چه می‌کردی؟"
+   },
+   "compareFa": "شرطی اول ممکن است (If it rains, I will …)؛ شرطی دوم خیالی یا دور از انتظار (If I had …, I would …)."
+  },
+  "gerund-vs-infinitive": {
+   "requires": [
+    "present-simple-routines"
+   ],
+   "gaps": [
+    {
+     "sentence": "I enjoy ___ in the rain.",
+     "options": [
+      "walking",
+      "to walk",
+      "walk"
+     ],
+     "whyFa": "بعد از enjoy شکل ing می‌آید."
+    },
+    {
+     "sentence": "She decided ___ her job.",
+     "options": [
+      "to change",
+      "changing",
+      "change"
+     ],
+     "whyFa": "بعد از decide شکل to می‌آید."
+    },
+    {
+     "sentence": "He is good at ___ people laugh.",
+     "options": [
+      "making",
+      "to make",
+      "make"
+     ],
+     "whyFa": "بعد از حرف اضافه ing می‌آید."
+    },
+    {
+     "sentence": "We hope ___ you soon.",
+     "options": [
+      "to see",
+      "seeing",
+      "see"
+     ],
+     "whyFa": "بعد از hope شکل to می‌آید."
+    },
+    {
+     "sentence": "I stopped ___ two years ago, and I feel better.",
+     "options": [
+      "smoking",
+      "to smoke",
+      "smoke"
+     ],
+     "whyFa": "ترک کردن: stop + ing."
+    }
+   ],
+   "errors": [
+    {
+     "wrong": "I want learning English.",
+     "right": "I want to learn English.",
+     "whyFa": "بعد از want شکل to می‌آید."
+    },
+    {
+     "wrong": "He avoids to answer.",
+     "right": "He avoids answering.",
+     "whyFa": "بعد از avoid شکل ing می‌آید."
+    },
+    {
+     "wrong": "Thank you for help me.",
+     "right": "Thank you for helping me.",
+     "whyFa": "بعد از for فعل ing می‌گیرد."
+    }
+   ],
+   "negative": {
+    "en": "I avoid driving at night.",
+    "fa": "از رانندگی در شب پرهیز می‌کنم."
+   },
+   "ask": {
+    "en": "Would you mind opening the window?",
+    "fa": "می‌شود پنجره را باز کنی؟"
+   },
+   "compareFa": "بعد از enjoy، avoid و finish شکل ing؛ بعد از want، decide و hope شکل to."
+  },
+  "advanced-inversion-negative-adverbials": {
+   "requires": [
+    "present-perfect-experience"
+   ],
+   "gaps": [
+    {
+     "sentence": "Rarely ___ such a calm child.",
+     "options": [
+      "have I met",
+      "I have met",
+      "I met"
+     ],
+     "whyFa": "بعد از Rarely فعل کمکی پیش از فاعل می‌آید."
+    },
+    {
+     "sentence": "Not only ___ late, but he also forgot the keys.",
+     "options": [
+      "was he",
+      "he was",
+      "he is"
+     ],
+     "whyFa": "بعد از Not only ترتیب سؤالی می‌آید."
+    },
+    {
+     "sentence": "Under no circumstances ___ open this door.",
+     "options": [
+      "should you",
+      "you should",
+      "you must"
+     ],
+     "whyFa": "بعد از عبارت منفی ترتیب سؤالی."
+    },
+    {
+     "sentence": "No sooner had we sat down ___ the bell rang.",
+     "options": [
+      "than",
+      "when",
+      "that"
+     ],
+     "whyFa": "no sooner … than."
+    },
+    {
+     "sentence": "Only then ___ what had happened.",
+     "options": [
+      "did I realise",
+      "I realised",
+      "I did realise"
+     ],
+     "whyFa": "بعد از Only then ترتیب سؤالی با did."
+    }
+   ],
+   "errors": [
+    {
+     "wrong": "Never I have been so tired.",
+     "right": "Never have I been so tired.",
+     "whyFa": "بعد از Never فعل کمکی پیش از فاعل می‌آید."
+    },
+    {
+     "wrong": "Seldom she complains.",
+     "right": "Seldom does she complain.",
+     "whyFa": "در حال ساده does لازم است."
+    },
+    {
+     "wrong": "Not until midnight they arrived.",
+     "right": "Not until midnight did they arrive.",
+     "whyFa": "در گذشتهٔ ساده did لازم است."
+    }
+   ],
+   "negative": {
+    "en": "Never have I seen such a mess.",
+    "fa": "هرگز چنین آشفتگی‌ای ندیده‌ام."
+   },
+   "ask": {
+    "en": "Had she known, would she have come?",
+    "fa": "اگر می‌دانست، می‌آمد؟"
+   },
+   "compareFa": "بعد از قید منفی در اول جمله ترتیب سؤالی می‌آید: I have never seen → Never have I seen."
+  },
+  "cleft-sentences-emphasis": {
+   "requires": [
+    "relative-clauses-who-which-that"
+   ],
+   "gaps": [
+    {
+     "sentence": "It was Maria ___ found the solution.",
+     "options": [
+      "who",
+      "which",
+      "what"
+     ],
+     "whyFa": "برای آدم who یا that."
+    },
+    {
+     "sentence": "___ I need is a long holiday.",
+     "options": [
+      "What",
+      "That",
+      "Which"
+     ],
+     "whyFa": "جمله با What شروع می‌شود."
+    },
+    {
+     "sentence": "It ___ in 2010 that they first met.",
+     "options": [
+      "was",
+      "is",
+      "has"
+     ],
+     "whyFa": "زمان گذشته: was."
+    },
+    {
+     "sentence": "What annoys me ___ the noise.",
+     "options": [
+      "is",
+      "are",
+      "do"
+     ],
+     "whyFa": "فعل بعد از What-جمله مفرد است."
+    },
+    {
+     "sentence": "It is patience ___ makes a good teacher.",
+     "options": [
+      "that",
+      "what",
+      "who"
+     ],
+     "whyFa": "برای چیز that می‌آید."
+    }
+   ],
+   "errors": [
+    {
+     "wrong": "It was yesterday when I need you.",
+     "right": "It was yesterday that I needed you.",
+     "whyFa": "بعد از It was … جمله با that و در گذشته می‌آید."
+    },
+    {
+     "wrong": "That I want is some peace.",
+     "right": "What I want is some peace.",
+     "whyFa": "«آنچه» با What گفته می‌شود."
+    },
+    {
+     "wrong": "It were my parents who helped.",
+     "right": "It was my parents who helped.",
+     "whyFa": "بعد از It همیشه was می‌آید."
+    }
+   ],
+   "negative": {
+    "en": "It was not me who called.",
+    "fa": "من نبودم که زنگ زدم."
+   },
+   "ask": {
+    "en": "What was it that surprised you?",
+    "fa": "چه چیزی بود که غافلگیرت کرد؟"
+   },
+   "compareFa": "It is/was … that یک بخش را پررنگ می‌کند؛ What … is کل خبر را برای آخر جمله نگه می‌دارد."
+  },
+  "modal-deduction-present-past": {
+   "requires": [
+    "modal-aux-might",
+    "modal-aux-must",
+    "present-perfect-experience"
+   ],
+   "gaps": [
+    {
+     "sentence": "The lights are off. They ___ be at home.",
+     "options": [
+      "can't",
+      "must",
+      "should"
+     ],
+     "whyFa": "چراغ‌ها خاموش است، پس محال است."
+    },
+    {
+     "sentence": "The ground is wet. It must ___ last night.",
+     "options": [
+      "have rained",
+      "rain",
+      "rained"
+     ],
+     "whyFa": "حدس دربارهٔ گذشته: must have + قسمت سوم."
+    },
+    {
+     "sentence": "I can't find my keys. I ___ have left them at work.",
+     "options": [
+      "might",
+      "can't",
+      "shouldn't"
+     ],
+     "whyFa": "احتمال: might have."
+    },
+    {
+     "sentence": "She ___ be the new teacher. She has all the books.",
+     "options": [
+      "must",
+      "can't",
+      "mustn't"
+     ],
+     "whyFa": "نشانهٔ قوی: must."
+    },
+    {
+     "sentence": "He can't ___ the message, or he would have replied.",
+     "options": [
+      "have read",
+      "read",
+      "has read"
+     ],
+     "whyFa": "بعد از can't شکل have + قسمت سوم."
+    }
+   ],
+   "errors": [
+    {
+     "wrong": "She must has forgotten.",
+     "right": "She must have forgotten.",
+     "whyFa": "بعد از must همیشه have می‌آید."
+    },
+    {
+     "wrong": "He mustn't be Italian; he speaks no Italian.",
+     "right": "He can't be Italian; he speaks no Italian.",
+     "whyFa": "حدس منفی با can't می‌آید."
+    },
+    {
+     "wrong": "They might went home.",
+     "right": "They might have gone home.",
+     "whyFa": "برای گذشته might have + قسمت سوم."
+    }
+   ],
+   "negative": {
+    "en": "He can't have left already.",
+    "fa": "ممکن نیست رفته باشد."
+   },
+   "ask": {
+    "en": "Could she have missed the train?",
+    "fa": "ممکن است از قطار جا مانده باشد؟"
+   },
+   "compareFa": "must یعنی تقریباً مطمئنم؛ might/could یعنی شاید؛ can't یعنی تقریباً محال است."
+  }
+ }
+}

@@ -8,6 +8,7 @@ const config = {
     "./components/**/*.{ts,tsx}",
     "./app/**/*.{ts,tsx}",
     "./src/**/*.{ts,tsx}",
+    "./lib/**/*.{ts,tsx}",
   ],
   prefix: "",
   theme: {
@@ -21,6 +22,14 @@ const config = {
     extend: {
       fontFamily: {
         fa: ["Vazirmatn", "system-ui", "sans-serif"],
+      },
+      // the brand greens are too dark for text in the dark theme
+      textColor: {
+        brand: {
+          200: "hsl(var(--brand-text-200))",
+          600: "hsl(var(--brand-text-600))",
+          700: "hsl(var(--brand-text-700))",
+        },
       },
       colors: {
         // Design tokens from globals.css.
@@ -48,6 +57,9 @@ const config = {
           gold: "hsl(var(--lingo-gold))",
           goldSoft: "hsl(var(--lingo-gold-soft))",
           goldForeground: "hsl(var(--lingo-gold-foreground))",
+          info: "hsl(var(--lingo-info))",
+          infoSoft: "hsl(var(--lingo-info-soft))",
+          infoForeground: "hsl(var(--lingo-info-foreground))",
         },
         border: "hsl(var(--border))",
         input: "hsl(var(--input))",
@@ -87,6 +99,11 @@ const config = {
         lg: "var(--radius)",
         md: "calc(var(--radius) - 2px)",
         sm: "calc(var(--radius) - 4px)",
+      },
+      // two shadows only: resting cards and things that float
+      boxShadow: {
+        card: "0 1px 2px hsl(var(--shadow) / 0.06), 0 4px 12px hsl(var(--shadow) / 0.05)",
+        float: "0 4px 10px hsl(var(--shadow) / 0.12), 0 16px 40px hsl(var(--shadow) / 0.16)",
       },
       transitionTimingFunction: {
         spring: "cubic-bezier(.34,1.56,.64,1)",

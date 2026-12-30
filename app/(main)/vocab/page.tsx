@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import { and, count, eq, inArray, isNotNull, sql } from "drizzle-orm";
 
 import { Quiz } from "@/app/lesson/quiz";
-import { FeedWrapper } from "@/components/feed-wrapper";
+import { Page } from "@/components/ui/page-header";
 import db from "@/db/drizzle";
 import { getUserProgress } from "@/db/queries";
 import { reviews, words } from "@/db/schema";
@@ -39,7 +39,9 @@ const randomWords = (level: string, limit: number) =>
   db
     .select(quizColumns)
     .from(words)
-    .where(and(eq(words.level, level), isNotNull(words.meaningFa)))
+    .where(
+      and(eq(words.level, level), isNotNull(words.meaningFa), words.taught)
+    )
     .orderBy(sql`random()`)
     .limit(limit);
 
@@ -88,9 +90,8 @@ const VocabPage = async ({ searchParams }: VocabPageProps) => {
     ];
 
     return (
-      <div className="px-6">
-        <FeedWrapper>
-          <h1 className="text-2xl font-bold text-neutral-800">
+      <Page>
+          <h1 className="text-2xl font-extrabold sm:text-3xl">
             {t.vocab.title}
           </h1>
           <p className="mb-6 text-muted-foreground">{t.vocab.subtitle}</p>
@@ -100,9 +101,9 @@ const VocabPage = async ({ searchParams }: VocabPageProps) => {
                 key={choice.href}
                 href={choice.href}
                 style={{ animationDelay: `${i * 60}ms` }}
-                className="rounded-2xl border-2 border-b-4 border-slate-200 bg-white p-4 transition hover:-translate-y-0.5 hover:bg-slate-50 hover:shadow-md active:translate-y-0 active:border-b-2 motion-safe:animate-rise-in dark:border-border dark:bg-card dark:hover:bg-accent"
+                className="rounded-2xl border border-border bg-card shadow-card p-4 transition hover:-translate-y-0.5 hover:bg-muted hover:shadow-md motion-safe:animate-rise-in"
               >
-                <p className="text-xl font-black text-brand-700 dark:text-brand-200">
+                <p className="text-xl font-extrabold text-brand-700">
                   {choice.title}
                 </p>
                 <p className="text-sm text-muted-foreground">{choice.text}</p>
@@ -110,8 +111,7 @@ const VocabPage = async ({ searchParams }: VocabPageProps) => {
             ))}
           </div>
           <p className="mt-6 text-sm text-muted-foreground">{t.vocab.hint}</p>
-        </FeedWrapper>
-      </div>
+        </Page>
     );
   }
 
@@ -162,7 +162,7 @@ const VocabPage = async ({ searchParams }: VocabPageProps) => {
   if (challenges.length === 0)
     return (
       <div className="mx-auto max-w-lg px-6 text-center">
-        <h1 className="mb-2 text-2xl font-bold text-neutral-800">
+        <h1 className="mb-2 text-2xl font-extrabold sm:text-3xl">
           {t.vocab.title}
         </h1>
         <p className="mb-4 text-muted-foreground">{t.vocab.empty}</p>

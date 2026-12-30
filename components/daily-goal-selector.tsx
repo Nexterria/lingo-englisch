@@ -21,7 +21,7 @@ export const DailyGoalSelector = ({ initialGoal }: { initialGoal: number }) => {
     });
 
   return (
-    <section className="mb-5 rounded-xl border-2 p-4">
+    <section className="mb-5 rounded-xl border border-border bg-card p-4">
       <h2 className="mb-3 font-bold">{t.settings.dailyGoal}</h2>
       <div className="flex flex-wrap gap-2" role="group">
         {GOALS.map((value) => (

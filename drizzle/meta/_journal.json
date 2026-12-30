@@ -15,6 +15,20 @@
       "when": 1798458071967,
       "tag": "0001_narrow_frank_castle",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1798619144936,
+      "tag": "0002_current_state",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1798619147220,
+      "tag": "0003_skills_and_notebooks",
+      "breakpoints": true
     }
   ]
 }
