@@ -345,17 +345,16 @@ export const ChatView = ({
           <h2 className="text-lg font-bold">{t.chat.setupTitle}</h2>
           <p>{t.chat.setupIntro}</p>
           <ul className="list-disc space-y-1 ps-5" dir="ltr">
-            <li>Groq: console.groq.com/keys → GROQ_API_KEY</li>
-            <li>Cerebras: cloud.cerebras.ai → CEREBRAS_API_KEY</li>
-            <li>Google Gemini: aistudio.google.com/apikey → GEMINI_API_KEY</li>
-            <li>Mistral: console.mistral.ai → MISTRAL_API_KEY</li>
-            <li>OpenRouter: openrouter.ai → OPENROUTER_API_KEY</li>
-            <li>NVIDIA: build.nvidia.com → NVIDIA_API_KEY</li>
-            <li>
-              Cloudflare: dash.cloudflare.com → CLOUDFLARE_ACCOUNT_ID +
-              CLOUDFLARE_API_TOKEN
-            </li>
-            <li>Cohere: dashboard.cohere.com → COHERE_API_KEY</li>
+            <li>Requesty: app.requesty.ai/api-keys → REQUESTY_API_KEY</li>
+            <li>Z.ai: z.ai/manage-apikey/apikey-list → ZAI_API_KEY</li>
+            <li>AIHubMix: console.aihubmix.com → AIHUBMIX_API_KEY</li>
+            <li>SEA-LION: playground.sea-lion.ai → SEALION_API_KEY</li>
+            <li>Agnes AI: platform.agnes-ai.com → AGNES_API_KEY</li>
+            <li>OrcaRouter: orcarouter.ai → ORCAROUTER_API_KEY</li>
+            <li>Runcrate: runcrate.ai/inference/free → RUNCRATE_API_KEY</li>
+            <li>Vercel: vercel.com/ai-gateway → VERCEL_AI_API_KEY</li>
+            <li>AxForge: console.axforge.ai → AXFORGE_API_KEY</li>
+            <li>Kilo + OVHcloud: AI_KEYLESS=kilo,ovh</li>
             <li>Ollama: OLLAMA_URL + OLLAMA_MODEL</li>
           </ul>
           <p>

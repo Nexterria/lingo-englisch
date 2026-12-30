@@ -46,6 +46,30 @@ services:
       LESSON_MIN_STATUS: ${LESSON_MIN_STATUS:-all}
       # Optional AI chat (menu "KI"). Empty = no AI at all. Keys stay on
       # the server; the browser never sees them.
+      REQUESTY_API_KEY: ${REQUESTY_API_KEY:-}
+      REQUESTY_MODELS: ${REQUESTY_MODELS:-}
+      ZAI_API_KEY: ${ZAI_API_KEY:-}
+      ZAI_MODELS: ${ZAI_MODELS:-}
+      AIHUBMIX_API_KEY: ${AIHUBMIX_API_KEY:-}
+      AIHUBMIX_MODELS: ${AIHUBMIX_MODELS:-}
+      SEALION_API_KEY: ${SEALION_API_KEY:-}
+      SEALION_MODELS: ${SEALION_MODELS:-}
+      AGNES_API_KEY: ${AGNES_API_KEY:-}
+      AGNES_MODELS: ${AGNES_MODELS:-}
+      ORCAROUTER_API_KEY: ${ORCAROUTER_API_KEY:-}
+      ORCAROUTER_MODELS: ${ORCAROUTER_MODELS:-}
+      RUNCRATE_API_KEY: ${RUNCRATE_API_KEY:-}
+      RUNCRATE_MODELS: ${RUNCRATE_MODELS:-}
+      VERCEL_AI_API_KEY: ${VERCEL_AI_API_KEY:-}
+      VERCEL_AI_MODELS: ${VERCEL_AI_MODELS:-}
+      AXFORGE_API_KEY: ${AXFORGE_API_KEY:-}
+      AXFORGE_MODELS: ${AXFORGE_MODELS:-}
+      # Providers without an account: kilo, ovh (comma separated)
+      AI_KEYLESS: ${AI_KEYLESS:-}
+      KILO_MODELS: ${KILO_MODELS:-}
+      OVH_MODELS: ${OVH_MODELS:-}
+      # Old providers, only used when named here (e.g. groq,gemini)
+      AI_OLD_PROVIDERS: ${AI_OLD_PROVIDERS:-}
       GROQ_API_KEY: ${GROQ_API_KEY:-}
       GROQ_MODELS: ${GROQ_MODELS:-}
       GEMINI_API_KEY: ${GEMINI_API_KEY:-}

@@ -13,6 +13,8 @@ export type Provider = {
   /** empty for a local model (Ollama) */
   apiKey: string;
   timeoutMs: number;
+  /** extra fields for the request, e.g. to switch off thinking */
+  extraBody?: Record<string, unknown>;
 };
 
 export type PauseKind = "limit" | "key" | "denied" | "error";
@@ -62,6 +64,10 @@ export const parseRetryAfter = (value: string | null, now: Date) => {
 export const limitPause = (strikes: number) =>
   Math.min(MINUTE * 4 ** strikes, MAX_LIMIT_PAUSE);
 
+/** Errors: 1, 4, then 15 minutes, so a dead provider stops costing time. */
+export const errorPause = (strikes: number) =>
+  Math.min(MINUTE * 4 ** strikes, 15 * MINUTE);
+
 /** Reasoning models write their thoughts in <think>…</think>. */
 export const stripThinking = (text: string) =>
   text
@@ -92,7 +98,12 @@ const call = async (
             ? { Authorization: `Bearer ${provider.apiKey}` }
             : {}),
         },
-        body: JSON.stringify({ model, messages, max_tokens: MAX_TOKENS }),
+        body: JSON.stringify({
+          ...provider.extraBody,
+          model,
+          messages,
+          max_tokens: MAX_TOKENS,
+        }),
         signal: controller.signal,
       }
     );
@@ -155,7 +166,7 @@ export const askAi = async ({
   let earliestLimit: Date | undefined;
 
   for (const provider of providers)
-    for (const model of provider.models) {
+    models: for (const model of provider.models) {
       const key = pauseKey(provider, model);
       const pause = await store.get(key);
       const paused = pause && pause.until.getTime() > now().getTime();
@@ -187,16 +198,21 @@ export const askAi = async ({
         await store.set(key, { until, strikes: strikes + 1, kind: "limit" });
         if (!earliestLimit || until < earliestLimit) earliestLimit = until;
       } else {
-        await store.set(key, {
-          until: new Date(at.getTime() + MINUTE),
-          strikes: 0,
+        const strikes = pause && pause.kind !== "limit" ? pause.strikes : 0;
+        const failure = {
+          until: new Date(at.getTime() + errorPause(strikes)),
+          strikes: strikes + 1,
           kind: result.kind,
-        });
+        };
+        // a wrong key is wrong for every model of this provider
+        const failed = result.kind === "key" ? provider.models : [model];
+        for (const m of failed) await store.set(pauseKey(provider, m), failure);
         reasons.push({
           provider: provider.name,
           kind: result.kind,
           detail: result.detail,
         });
+        if (result.kind === "key") break models;
       }
     }
 

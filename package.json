@@ -22,6 +22,7 @@
     "content:sentences": "tsx ./scripts/import/ai-sentences.ts",
     "content:wiktionary": "tsx ./scripts/import/wiktionary.ts",
     "content:check-meanings": "tsx ./scripts/import/check-meanings.ts",
+    "ai:check": "tsx ./scripts/ai-check.ts",
     "test": "tsx --test lib/*.test.ts lib/practice/*.test.ts"
   },
   "dependencies": {

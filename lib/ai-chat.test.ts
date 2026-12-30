@@ -215,21 +215,21 @@ test("all limits reached: the earliest time comes back", async () => {
 
 test("local model as last resort; no key needed", async () => {
   const providers = configuredProviders({
-    GROQ_API_KEY: "g",
+    REQUESTY_API_KEY: "g",
     OLLAMA_URL: "http://host.docker.internal:11434/v1",
     OLLAMA_MODEL: "llama3.2",
-    GEMINI_MODELS: "x",
+    ZAI_MODELS: "x",
   });
   assert.deepEqual(
     providers.map((p) => p.id),
-    ["groq", "ollama"]
+    ["requesty", "ollama"]
   );
   assert.equal(providers.at(-1)!.apiKey, "");
   assert.equal(providers.at(-1)!.timeoutMs, 300_000);
   assert.deepEqual(configuredProviders({}), []);
 
-  // all eight in order; Cloudflare only with its account ID
-  const all = configuredProviders({
+  // old keys alone switch nothing on
+  const oldKeys = {
     GROQ_API_KEY: "1",
     CEREBRAS_API_KEY: "2",
     GEMINI_API_KEY: "3",
@@ -238,12 +238,50 @@ test("local model as last resort; no key needed", async () => {
     NVIDIA_API_KEY: "6",
     CLOUDFLARE_API_TOKEN: "7",
     COHERE_API_KEY: "8",
+  };
+  assert.deepEqual(configuredProviders(oldKeys), []);
+
+  // new ones in order, then those without an account, then chosen old ones
+  const all = configuredProviders({
+    ...oldKeys,
+    AI_OLD_PROVIDERS: "gemini, groq, cloudflare",
+    AI_KEYLESS: "ovh,kilo",
+    AXFORGE_API_KEY: "9",
+    VERCEL_AI_API_KEY: "8",
+    RUNCRATE_API_KEY: "7",
+    ORCAROUTER_API_KEY: "6",
+    AGNES_API_KEY: "5",
+    SEALION_API_KEY: "4",
+    AIHUBMIX_API_KEY: "3",
+    ZAI_API_KEY: "2",
+    REQUESTY_API_KEY: "1",
   });
   assert.deepEqual(
     all.map((p) => p.id),
-    ["groq", "cerebras", "gemini", "mistral", "openrouter", "nvidia", "cohere"]
+    [
+      "requesty",
+      "zai",
+      "aihubmix",
+      "sealion",
+      "agnes",
+      "orcarouter",
+      "runcrate",
+      "vercel",
+      "axforge",
+      "kilo",
+      "ovh",
+      "groq",
+      "gemini",
+    ]
   );
+  assert.equal(all.find((p) => p.id === "ovh")!.apiKey, "");
+  // names without "-free" would cost money there
+  for (const id of ["aihubmix", "orcarouter"])
+    assert.ok(
+      all.find((p) => p.id === id)!.models.every((m) => m.endsWith("-free"))
+    );
   const cf = configuredProviders({
+    AI_OLD_PROVIDERS: "cloudflare",
     CLOUDFLARE_API_TOKEN: "7",
     CLOUDFLARE_ACCOUNT_ID: "abc123",
   });
@@ -255,7 +293,7 @@ test("local model as last resort; no key needed", async () => {
   const store = memoryStore();
   let auth: string | null = "unset";
   const impl = (async (url: string, init: RequestInit) => {
-    if (url.includes("groq")) return new Response("", { status: 429 });
+    if (url.includes("requesty")) return new Response("", { status: 429 });
     auth = new Headers(init.headers).get("authorization");
     return new Response(
       JSON.stringify({ choices: [{ message: { content: "local" } }] })
@@ -308,6 +346,61 @@ test("retry (Nochmal): at once after a failure, never past a limit", async () =>
   });
   assert.equal(forced.ok && forced.text, "fixed");
   assert.deepEqual(calls, ["a m"]); // b (limit) was not asked
+});
+
+test("wrong key: the other models of this provider are skipped", async () => {
+  const store = memoryStore();
+  const { impl, calls } = fakeFetch({
+    "a m": { status: 401 },
+    "b m": answer("ok"),
+  });
+  const providers = [P("a", ["m", "n"]), P("b", ["m"])];
+  const ask = (at: Date) =>
+    askAi({
+      messages: msgs,
+      providers,
+      store,
+      fetchImpl: impl,
+      now: clock(at),
+    });
+  await ask(t0);
+  assert.deepEqual(calls, ["a m", "b m"]);
+  assert.equal(store.data.get("a:n")!.kind, "key");
+});
+
+test("repeated errors: 1, 4, then 15 minutes", async () => {
+  const store = memoryStore();
+  const { impl } = fakeFetch({ "b m": answer("ok") });
+  const providers = [P("a", ["m"]), P("b", ["m"])];
+  let at = t0;
+  for (const minutes of [1, 4, 15, 15]) {
+    await askAi({
+      messages: msgs,
+      providers,
+      store,
+      fetchImpl: impl,
+      now: clock(at),
+    });
+    const { until } = store.data.get("a:m")!;
+    assert.equal(until.getTime(), at.getTime() + minutes * 60_000);
+    at = new Date(until.getTime() + 1);
+  }
+});
+
+test("extra fields go along, but never replace the model", async () => {
+  let sent: Record<string, unknown> = {};
+  const impl = (async (_url: string, init: RequestInit) => {
+    sent = JSON.parse(String(init.body));
+    return new Response(JSON.stringify(answer("ok").body));
+  }) as unknown as typeof fetch;
+  await askAi({
+    messages: msgs,
+    providers: configuredProviders({ ZAI_API_KEY: "k" }),
+    store: memoryStore(),
+    fetchImpl: impl,
+  });
+  assert.deepEqual(sent.thinking, { type: "disabled" });
+  assert.equal(sent.model, "glm-4.7-flash");
 });
 
 test("context: system prompt, empty history, only the last 8000 characters", () => {
