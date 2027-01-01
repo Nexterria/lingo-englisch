@@ -9,7 +9,7 @@ import {
   useTransition,
 } from "react";
 
-import { Mic, RotateCcw, SendHorizontal, Trash2, Volume2 } from "lucide-react";
+import { RotateCcw, SendHorizontal, Trash2, Volume2 } from "lucide-react";
 import { toast } from "sonner";
 
 import {
@@ -20,7 +20,12 @@ import {
   type ChatState,
 } from "@/actions/chat";
 import { MixedText } from "@/components/mixed-text";
-import { useSpeechSupport } from "@/components/practice/speak-task";
+import {
+  useVoice,
+  VoiceButton,
+  VoiceNote,
+  voiceProblem,
+} from "@/components/practice/voice";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -37,8 +42,6 @@ import {
   type ChatMode,
 } from "@/lib/ai/prompts";
 import { chipClass } from "@/components/ui/field";
-import { p } from "@/lib/i18n/practice";
-import { recognise } from "@/lib/recognition";
 import { WORD } from "@/lib/gloss-tokens";
 import { formatNumber, locale, t } from "@/lib/i18n";
 import {
@@ -187,8 +190,7 @@ export const ChatView = ({
   const inBrowser = useSyncExternalStore(noChanges, () => true, () => false);
   const [mode, setMode] = useState<ChatMode>(initialMode);
   const [draft, setDraft] = useState("");
-  const [listening, setListening] = useState(false);
-  const support = useSpeechSupport();
+  const voice = useVoice();
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [pending, startTransition] = useTransition();
   const listEnd = useRef<HTMLDivElement>(null);
@@ -246,12 +248,10 @@ export const ChatView = ({
 
   // spoken round: say it, the AI answers, the answer is read aloud
   const speak = async () => {
-    stopSpeaking();
-    setListening(true);
-    const { heard, blocked } = await recognise().result;
-    setListening(false);
-    if (heard[0]) send(heard[0]);
-    else toast(blocked ? p.speaking.blocked : p.speaking.nothing);
+    const result = await voice.start();
+    if (!result) return;
+    if (result.heard[0]) send(result.heard[0]);
+    else toast(voiceProblem(result));
   };
   const last = state.messages.at(-1);
   const lastId = last?.status === "done" ? last.id : undefined;
@@ -467,12 +467,10 @@ export const ChatView = ({
                 </button>
               ))}
             </div>
-            {mode === "speaking" && support && support !== "recognise" && (
-              <p className="mb-2 text-sm text-muted-foreground">
-                {support === "insecure"
-                  ? p.speaking.insecure
-                  : p.speaking.unsupported}
-              </p>
+            {mode === "speaking" && (
+              <div className="mb-2">
+                <VoiceNote voice={voice} />
+              </div>
             )}
             <div className="flex items-end gap-2">
               <textarea
@@ -486,18 +484,15 @@ export const ChatView = ({
                 onKeyDown={onKeyDown}
                 className="min-h-12 min-w-0 flex-1 resize-none rounded-xl border border-input bg-card px-4 py-3 text-base"
               />
-              {mode === "speaking" && support === "recognise" && (
-                <Button
-                  type="button"
+              {mode === "speaking" && voice.mode !== "record" && (
+                <VoiceButton
+                  voice={voice}
+                  compact
                   size="icon"
-                  variant={listening ? "danger" : "default"}
                   className="h-12 w-12 shrink-0"
-                  onClick={speak}
-                  disabled={busy || listening}
-                  aria-label={p.speaking.speak}
-                >
-                  <Mic className="h-5 w-5" aria-hidden />
-                </Button>
+                  disabled={busy}
+                  onStart={speak}
+                />
               )}
               <Button
                 variant="secondary"

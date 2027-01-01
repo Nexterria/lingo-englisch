@@ -1,20 +1,22 @@
 "use client";
 
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
-
-import { Mic, Square } from "lucide-react";
+import { useEffect, useState } from "react";
 
 import { Button } from "@/components/ui/button";
+import type { Verdict } from "@/lib/ai/judge";
 import { p } from "@/lib/i18n/practice";
 import { diffWords, sameSentence } from "@/lib/practice/diff";
-import { recognise, speechSupport, type SpeechSupport } from "@/lib/recognition";
-import { pronounce, stopSpeaking } from "@/lib/speech";
+import { pronounce } from "@/lib/speech";
+import { cn } from "@/lib/utils";
 
 import { ListenButtons } from "./session";
-
-const never = () => () => {};
-export const useSpeechSupport = () =>
-  useSyncExternalStore<SpeechSupport | null>(never, speechSupport, () => null);
+import {
+  useVoice,
+  VoiceButton,
+  VoiceNote,
+  voiceProblem,
+  type VoiceResult,
+} from "./voice";
 
 /** Most of the words understood is enough: recognition is not perfect. */
 const ENOUGH = 0.8;
@@ -23,9 +25,15 @@ const understoodShare = (target: string, heard: string) => {
   return parts.filter((x) => x.state === "ok").length / Math.max(parts.length, 1);
 };
 
+const LOOK: Record<Verdict["rating"], string> = {
+  good: "border-lingo-success bg-lingo-successSoft",
+  almost: "border-lingo-gold bg-lingo-goldSoft",
+  again: "border-border bg-card",
+};
+
 /**
- * Listen, repeat, compare. With speech recognition the app says what was
- * understood; without it the learner compares and decides.
+ * Listen, repeat, compare. The AI says what it understood and gives a tip;
+ * without it the browser compares the words or the learner decides.
  */
 export const SpeakTask = ({
   text,
@@ -38,19 +46,13 @@ export const SpeakTask = ({
   done: boolean;
   onResult: (good: boolean) => void;
 }) => {
-  const support = useSpeechSupport();
-  const [listening, setListening] = useState(false);
-  const [heard, setHeard] = useState<string | null>(null);
-  const [blocked, setBlocked] = useState(false);
+  const voice = useVoice();
+  const [result, setResult] = useState<VoiceResult | null>(null);
   const [recording, setRecording] = useState<string | null>(null);
-  const stop = useRef<() => void>(() => {});
 
   useEffect(() => {
     const timer = setTimeout(() => pronounce(text), 400);
-    return () => {
-      clearTimeout(timer);
-      stop.current();
-    };
+    return () => clearTimeout(timer);
   }, [text]);
   useEffect(
     () => () => {
@@ -59,45 +61,28 @@ export const SpeakTask = ({
     [recording]
   );
 
-  const listen = async () => {
-    stopSpeaking();
-    setHeard(null);
-    setListening(true);
-    const run = recognise();
-    stop.current = run.stop;
-    const answer = await run.result;
-    setListening(false);
-    if (answer.blocked) return setBlocked(true);
-    const best = answer.heard.sort(
+  const speak = async () => {
+    setResult(null);
+    const answer = await voice.start(text);
+    if (!answer) return;
+    const heard = [...answer.heard].sort(
       (a, b) => understoodShare(text, b) - understoodShare(text, a)
-    )[0];
-    setHeard(best ?? "");
-    if (best && (sameSentence(text, best) || understoodShare(text, best) >= ENOUGH))
-      onResult(true);
+    );
+    setResult({ ...answer, heard });
+    setRecording(answer.recording ? URL.createObjectURL(answer.recording) : null);
+    const best = heard[0];
+    if (!best) return;
+    const good = answer.verdict
+      ? answer.verdict.rating === "good"
+      : sameSentence(text, best) || understoodShare(text, best) >= ENOUGH;
+    if (good) onResult(true);
   };
 
-  const record = async () => {
-    stopSpeaking();
-    try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      const recorder = new MediaRecorder(stream);
-      const chunks: Blob[] = [];
-      recorder.ondataavailable = (event) => chunks.push(event.data);
-      recorder.onstop = () => {
-        stream.getTracks().forEach((track) => track.stop());
-        setListening(false);
-        setRecording(URL.createObjectURL(new Blob(chunks, { type: recorder.mimeType })));
-      };
-      stop.current = () => recorder.state === "recording" && recorder.stop();
-      recorder.start();
-      setListening(true);
-    } catch {
-      setBlocked(true);
-    }
-  };
-
-  const recogniseNow = support === "recognise" && !blocked;
-  const recordNow = support === "record" && !blocked;
+  const heard = result?.heard[0];
+  const verdict = result?.verdict;
+  // the learner decides only when nothing else can, or disagrees
+  const ownChoice =
+    !done && (result !== null || (voice.mode && !["ai", "browser"].includes(voice.mode)));
   return (
     <div className="flex flex-col gap-5">
       <h1 className="text-xl font-extrabold sm:text-2xl">{p.practice.speak}</h1>
@@ -111,38 +96,22 @@ export const SpeakTask = ({
       )}
       <ListenButtons text={text} />
 
-      {!done && (recogniseNow || recordNow) && (
-        <Button
-          type="button"
-          size="lg"
-          variant={listening ? "danger" : "primary"}
-          onClick={
-            listening
-              ? () => stop.current()
-              : recogniseNow
-                ? listen
-                : record
-          }
-        >
-          {listening ? (
-            <Square className="h-5 w-5" aria-hidden />
-          ) : (
-            <Mic className="h-5 w-5" aria-hidden />
-          )}
-          {listening
-            ? recogniseNow
-              ? p.speaking.listening
-              : p.speaking.stop
-            : recogniseNow
-              ? p.speaking.speak
-              : p.speaking.record}
-        </Button>
+      {!done && (
+        <VoiceButton voice={voice} size="lg" variant="primary" onStart={speak} />
       )}
 
-      {heard !== null && (
-        <div role="status">
+      {result && (
+        <div role="status" className="space-y-3">
+          {verdict && (
+            <div className={cn("rounded-2xl border p-4", LOOK[verdict.rating])}>
+              <p className="text-lg font-extrabold">
+                {p.speaking.ratings[verdict.rating]}
+              </p>
+              {verdict.tip && <p dir="auto">{verdict.tip}</p>}
+            </div>
+          )}
           {heard ? (
-            <>
+            <div>
               <p className="text-sm text-muted-foreground">{p.speaking.heard}</p>
               <p dir="ltr" lang="en" className="flex flex-wrap gap-x-2 text-xl">
                 {diffWords(text, heard).map((part, i) => (
@@ -160,9 +129,11 @@ export const SpeakTask = ({
                   </span>
                 ))}
               </p>
-            </>
+            </div>
           ) : (
-            <p>{p.speaking.nothing}</p>
+            (result.problem || voice.mode !== "record") && (
+              <p>{voiceProblem(result)}</p>
+            )
           )}
         </div>
       )}
@@ -173,11 +144,12 @@ export const SpeakTask = ({
         </div>
       )}
 
-      {/* the learner decides: without recognition, or when it fails */}
-      {!done && support && (!recogniseNow || heard !== null) && (
+      {ownChoice && (
         <div className="space-y-3 rounded-2xl border border-border bg-card p-4">
-          <p className="font-bold">{p.speaking.self}</p>
-          <p className="text-sm text-muted-foreground">{p.speaking.selfText}</p>
+          <p className="font-bold">{verdict ? p.speaking.next : p.speaking.self}</p>
+          <p className="text-sm text-muted-foreground">
+            {verdict ? p.speaking.nextText : p.speaking.selfText}
+          </p>
           <div className="flex flex-wrap gap-3">
             <Button type="button" onClick={() => onResult(true)}>
               👍 {p.speaking.good}
@@ -188,17 +160,7 @@ export const SpeakTask = ({
           </div>
         </div>
       )}
-      {support && (
-        <p className="text-sm text-muted-foreground">
-          {recogniseNow
-            ? `${p.speaking.honest} ${p.speaking.cloud}`
-            : blocked
-              ? p.speaking.blocked
-              : support === "insecure"
-                ? p.speaking.insecure
-                : p.speaking.unsupported}
-        </p>
-      )}
+      <VoiceNote voice={voice} />
     </div>
   );
 };

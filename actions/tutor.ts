@@ -5,9 +5,16 @@ import db from "@/db/drizzle";
 import { aiExercises } from "@/db/schema";
 import { dbPauseStore } from "@/lib/ai/chat-service";
 import { readAiExercises, type AiExercise } from "@/lib/ai/exercises";
-import { configuredProviders } from "@/lib/ai/providers";
+import {
+  answerPrompt,
+  readAnswerCheck,
+  type AnswerCheck,
+} from "@/lib/ai/judge";
+import { configuredProviders, quickProviders } from "@/lib/ai/providers";
 import { askAi } from "@/lib/ai/router";
 import { auth } from "@/lib/auth";
+import { locale } from "@/lib/i18n";
+import { situationById } from "@/lib/practice/situations";
 
 const user = async () => {
   const { userId } = await auth();
@@ -40,6 +47,27 @@ export const makeExercises = async (
   });
   const exercises = result.ok ? readAiExercises(result.text) : [];
   return exercises.length ? { exercises } : { exercises, error: "ai" };
+};
+
+/**
+ * Second look at an answer in a situation that the word list did not
+ * understand. null: no AI available, the page offers choices.
+ */
+export const checkAnswer = async (
+  situationId: string,
+  stepId: string,
+  answer: string
+): Promise<AnswerCheck | null> => {
+  await user();
+  const step = situationById(situationId)?.steps[stepId];
+  if (!step?.branches || typeof answer !== "string" || !answer.trim())
+    return null;
+  const result = await askAi({
+    messages: answerPrompt(step, answer.trim().slice(0, 200), locale.lang),
+    providers: quickProviders(),
+    store: dbPauseStore,
+  });
+  return result.ok ? readAnswerCheck(result.text, step.branches.length) : null;
 };
 
 /** The learner keeps one exercise; it stays marked as unverified. */

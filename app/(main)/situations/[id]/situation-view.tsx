@@ -2,12 +2,18 @@
 
 import { useEffect, useRef, useState } from "react";
 
-import { Mic, Volume2 } from "lucide-react";
+import { Loader2, Volume2 } from "lucide-react";
 import Link from "next/link";
 import { toast } from "sonner";
 
 import { answerPractice, finishSituation } from "@/actions/practice";
-import { useSpeechSupport } from "@/components/practice/speak-task";
+import { checkAnswer } from "@/actions/tutor";
+import {
+  useVoice,
+  VoiceButton,
+  VoiceNote,
+  voiceProblem,
+} from "@/components/practice/voice";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -17,8 +23,12 @@ import { Progress } from "@/components/ui/progress";
 import { localDateKey } from "@/lib/daily-date";
 import { locale, t } from "@/lib/i18n";
 import { p } from "@/lib/i18n/practice";
-import { understand, type Situation } from "@/lib/practice/situations";
-import { recognise } from "@/lib/recognition";
+import {
+  understand,
+  type Branch,
+  type Situation,
+} from "@/lib/practice/situations";
+import { sameSentence } from "@/lib/practice/diff";
 import { pronounce, stopSpeaking } from "@/lib/speech";
 import { cn } from "@/lib/utils";
 
@@ -28,6 +38,9 @@ type Line = {
   fa?: string;
   /** after my line: what else one could say */
   tip?: string;
+  /** my line without mistakes, and why */
+  better?: string;
+  why?: string;
   impolite?: boolean;
 };
 
@@ -47,13 +60,12 @@ export const SituationView = ({ situation }: { situation: Situation }) => {
   const [draft, setDraft] = useState("");
   const [choices, setChoices] = useState<string[] | null>(null);
   const [notThis, setNotThis] = useState<string[]>([]);
-  const [unsure, setUnsure] = useState(false);
-  const [listening, setListening] = useState(false);
+  const [unsure, setUnsure] = useState<string | null>(null);
+  const [checking, setChecking] = useState(false);
   const [counts, setCounts] = useState({ own: 0, helped: 0 });
   const [showFa, setShowFa] = useState(false);
-  const support = useSpeechSupport();
+  const voice = useVoice();
   const shownAt = useRef(0);
-  const stopMic = useRef<() => void>(() => {});
   const end = useRef<HTMLDivElement>(null);
 
   const lang = locale.lang;
@@ -63,13 +75,7 @@ export const SituationView = ({ situation }: { situation: Situation }) => {
   useEffect(() => {
     end.current?.scrollIntoView({ block: "nearest" });
   }, [lines.length, choices]);
-  useEffect(
-    () => () => {
-      stopSpeaking();
-      stopMic.current();
-    },
-    []
-  );
+  useEffect(() => () => stopSpeaking(), []);
 
   const enter = (id: string, before: Line[]) => {
     const next = situation.steps[id];
@@ -78,20 +84,44 @@ export const SituationView = ({ situation }: { situation: Situation }) => {
     setDraft("");
     setChoices(null);
     setNotThis([]);
-    setUnsure(false);
+    setUnsure(null);
     shownAt.current = Date.now();
     pronounce(next.en);
   };
 
-  const say = (text: string, helped: boolean, spoken = false) => {
-    if (!step || !stepId || !text.trim()) return;
+  const say = async (text: string, helped: boolean, spoken = false) => {
+    if (!step || !stepId || !text.trim() || checking) return;
     const understood = understand(step, text);
-    if (!understood) {
-      setUnsure(true);
-      offerHelp();
-      return;
-    }
-    const { branch, impolite } = understood;
+    if (understood)
+      return goOn(text, understood.branch, helped, spoken, {
+        impolite: understood.impolite,
+      });
+    // not in the word list: the AI takes a second look
+    setUnsure(null);
+    setChecking(true);
+    const check = await checkAnswer(situation.id, stepId, text).catch(() => null);
+    setChecking(false);
+    const branch =
+      check && check.branch !== null ? step.branches?.[check.branch] : null;
+    if (branch) return goOn(text, branch, helped, spoken, check!);
+    setUnsure(
+      check ? `${check.why} ${p.situations.notFit}`.trim() : p.situations.unsure
+    );
+    offerHelp();
+  };
+
+  const goOn = (
+    text: string,
+    branch: Branch,
+    helped: boolean,
+    spoken: boolean,
+    remark: { impolite?: boolean; better?: string; why?: string }
+  ) => {
+    if (!stepId) return;
+    const better =
+      remark.better && !sameSentence(remark.better, text)
+        ? remark.better
+        : undefined;
     const next = {
       own: counts.own + (helped ? 0 : 1),
       helped: counts.helped + (helped ? 1 : 0),
@@ -113,8 +143,11 @@ export const SituationView = ({ situation }: { situation: Situation }) => {
       {
         who: "me",
         en: text.trim(),
-        impolite,
-        tip: branch.say.includes(text.trim()) ? undefined : branch.say[0],
+        impolite: remark.impolite,
+        better,
+        why: better && remark.why,
+        tip:
+          better || branch.say.includes(text.trim()) ? undefined : branch.say[0],
       },
     ]);
     if (situation.steps[branch.next].end)
@@ -133,17 +166,13 @@ export const SituationView = ({ situation }: { situation: Situation }) => {
   };
 
   const speak = async () => {
-    stopSpeaking();
-    setListening(true);
-    const run = recognise();
-    stopMic.current = run.stop;
-    const { heard, blocked } = await run.result;
-    setListening(false);
-    if (blocked) return void toast.error(p.speaking.blocked);
-    if (!heard.length) return void toast(p.speaking.nothing);
-    const fits = heard.find((text) => step && understand(step, text));
-    setDraft(fits ?? heard[0]);
-    if (fits) say(fits, false, true);
+    const result = await voice.start();
+    if (!result) return;
+    const { heard } = result;
+    if (!heard.length) return void toast(voiceProblem(result));
+    const text = heard.find((x) => step && understand(step, x)) ?? heard[0];
+    setDraft(text);
+    await say(text, false, true);
   };
 
   const header = (
@@ -236,6 +265,15 @@ export const SituationView = ({ situation }: { situation: Situation }) => {
                   <p className="font-bold text-lingo-success">
                     ✓ {p.situations.understood}
                   </p>
+                  {line.better && (
+                    <p>
+                      {p.situations.better}{" "}
+                      <bdi lang="en" className="font-bold text-foreground">
+                        {line.better}
+                      </bdi>
+                      {line.why && <span dir="auto"> {line.why}</span>}
+                    </p>
+                  )}
                   {line.impolite && <p>{p.situations.polite}</p>}
                   {line.tip && (
                     <p>
@@ -280,12 +318,16 @@ export const SituationView = ({ situation }: { situation: Situation }) => {
             <span className="font-extrabold">{p.situations.task}:</span>{" "}
             {step.task?.[lang]}
           </p>
-          {unsure && <p role="alert">{p.situations.unsure}</p>}
+          {unsure && (
+            <p role="alert" dir="auto">
+              {unsure}
+            </p>
+          )}
           <form
             className="flex flex-wrap gap-3"
             onSubmit={(event) => {
               event.preventDefault();
-              say(draft, false);
+              void say(draft, false);
             }}
           >
             <input
@@ -299,20 +341,21 @@ export const SituationView = ({ situation }: { situation: Situation }) => {
               placeholder={p.situations.input}
               className={cn(fieldClass, "min-w-0 flex-1 basis-60")}
             />
-            {support === "recognise" && (
-              <Button
-                type="button"
-                variant={listening ? "danger" : "default"}
-                aria-label={p.speaking.speak}
-                onClick={listening ? () => stopMic.current() : speak}
-              >
-                <Mic className="h-5 w-5" aria-hidden />
-              </Button>
+            {voice.mode !== "record" && (
+              <VoiceButton voice={voice} disabled={checking} onStart={speak} />
             )}
-            <Button type="submit" variant="primary" disabled={!draft.trim()}>
-              {p.situations.send}
+            <Button
+              type="submit"
+              variant="primary"
+              disabled={!draft.trim() || checking || voice.phase !== "idle"}
+            >
+              {checking && (
+                <Loader2 className="h-5 w-5 animate-spin" aria-hidden />
+              )}
+              {checking ? p.situations.checking : p.situations.send}
             </Button>
           </form>
+          {voice.mode !== "record" && <VoiceNote voice={voice} />}
           {choices ? (
             <ul className="grid gap-2" dir="ltr" lang="en">
               {choices.map((choice) => {
@@ -325,7 +368,7 @@ export const SituationView = ({ situation }: { situation: Situation }) => {
                       onClick={() =>
                         wrong
                           ? setNotThis((list) => [...list, choice])
-                          : say(choice, true)
+                          : void say(choice, true)
                       }
                     >
                       {choice}

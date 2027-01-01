@@ -119,6 +119,13 @@ export const configuredProviders = (
   return providers;
 };
 
+/** For short checks while the learner waits: the first three, 10 s each. */
+export const quickProviders = () =>
+  configuredProviders()
+    .filter((p) => p.id !== "ollama")
+    .slice(0, 3)
+    .map((p) => ({ ...p, models: p.models.slice(0, 2), timeoutMs: 10_000 }));
+
 /** Longest wait for one answer: every model once, plus a margin. */
 export const longestAnswerMs = (providers: Provider[]) =>
   providers.reduce((sum, p) => sum + p.timeoutMs * p.models.length, 0) + 60_000;

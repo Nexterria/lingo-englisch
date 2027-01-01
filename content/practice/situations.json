@@ -249,7 +249,7 @@
      "branches": [
       {
        "keys": [
-        "coffee"
+        "coffee/espresso/cappuccino/latte/americano/macchiato/mocha"
        ],
        "next": "milk",
        "say": [

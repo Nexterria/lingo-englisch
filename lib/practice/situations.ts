@@ -1,5 +1,6 @@
 import content from "@/content/practice/situations.json";
 import { CEFR_LEVELS } from "@/lib/grammar-content";
+import { sameSentence } from "@/lib/practice/diff";
 
 type Text = { de: string; fa: string };
 export type Branch = { keys: string[]; next: string; say: string[] };
@@ -95,6 +96,8 @@ const POLITE = /\b(please|could|would|can i|can you|excuse me|thank)/i;
  * not if every detail is right. null: not sure, then the page offers choices.
  */
 export const understand = (step: SituationStep, answer: string) => {
+  // "Where is the coffee?" has the right word but orders nothing
+  if (step.wrong?.some((wrong) => sameSentence(wrong, answer))) return null;
   const said = wordsOf(answer);
   const negative = said.includes("not") || said[0] === "no";
   for (const branch of step.branches ?? []) {

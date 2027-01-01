@@ -44,6 +44,8 @@ services:
       LOCAL_USER_NAME: ${LOCAL_USER_NAME:-Lernende}
       # Which content appears in lessons: all, unverified or verified
       LESSON_MIN_STATUS: ${LESSON_MIN_STATUS:-all}
+      # Secure address of this app (https), needed for the microphone
+      HTTPS_URL: ${HTTPS_URL:-}
       # Optional AI chat (menu "KI"). Empty = no AI at all. Keys stay on
       # the server; the browser never sees them.
       GROQ_API_KEY: ${GROQ_API_KEY:-}
